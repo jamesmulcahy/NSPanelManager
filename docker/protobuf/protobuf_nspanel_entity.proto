@@ -156,10 +156,17 @@ message NSPanelEntityState {
     int32 tilt_preset3 = 22;
   }
 
+  message Switch {
+    int32 switch_id = 1;
+    string name = 2;
+    bool state = 3;
+  }
+
   oneof entity {
     Light light = 1;
     Thermostat thermostat = 2;
     MediaPlayer media_player = 3;
     Cover cover = 4;
+    Switch switch = 5;
   }
 }
