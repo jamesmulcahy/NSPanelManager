@@ -93,3 +93,25 @@ TEST(LightConfig, DISABLED_non_string_controller_does_not_throw) {
 
   EXPECT_NO_THROW({ HomeAssistantLight light(row.id); });
 }
+
+TEST(LightConfig, light_type_follows_the_light_group) {
+  nlohmann::json data = django_light_data();
+  data["is_ceiling_light"] = false;
+  data["light_group"] = "";
+  ScopedEntity ungrouped("light", "Floor lamp", data);
+  HomeAssistantLight floor_lamp(ungrouped.id);
+  EXPECT_EQ(floor_lamp.get_light_group(), MQTT_MANAGER_LIGHT_GROUP::NO_GROUP);
+  EXPECT_EQ(floor_lamp.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::UNGROUPED);
+
+  data["light_group"] = "a";
+  data["is_ceiling_light"] = true;
+  ScopedEntity group_a("light", "Spots", data);
+  HomeAssistantLight spots(group_a.id);
+  EXPECT_EQ(spots.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::CEILING);
+
+  data["light_group"] = "b";
+  data["is_ceiling_light"] = false;
+  ScopedEntity group_b("light", "Lamp", data);
+  HomeAssistantLight lamp(group_b.id);
+  EXPECT_EQ(lamp.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::TABLE);
+}
