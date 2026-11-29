@@ -5,6 +5,7 @@
 #include "protobuf_nspanel.pb.h"
 #include "room/room_entities_page.hpp"
 #include <atomic>
+#include <boost/signals2.hpp>
 #include <chrono>
 #include <condition_variable>
 #include <expected>
@@ -53,28 +54,31 @@ public:
   void post_init();
 
   /**
-   * Get all entities in the room.
+   * Get all entities in the room: every light, switch, button, media player, cover, thermostat and
+   * scene whose database row belongs to the room, in the room's tile order (Entity.room_order and
+   * Scene.room_order, rows not placed yet last, then by id). That is the set the room layout
+   * publishes, whether or not the entity is on a RoomEntitiesPage.
    * Return a std::vector of std::shared_ptr to all entities in room.
    */
   std::vector<std::shared_ptr<MqttManagerEntity>> get_all_entities();
 
   /**
-   * Get all entities matching the specified type that has the specified ID.
+   * Get all entities in the room (see get_all_entities) of the specified type, in room order.
    * Return std::vector of pointers to entities.
    */
   template <class EntityClass>
   std::vector<std::shared_ptr<EntityClass>> get_all_entities_by_type(MQTT_MANAGER_ENTITY_TYPE type) {
-    std::lock_guard<std::mutex> mutex_guard(this->_entities_pages_mutex);
     std::vector<std::shared_ptr<EntityClass>> entities;
-    for (std::shared_ptr<RoomEntitiesPage> &page : this->_entity_pages) {
-      std::vector<std::shared_ptr<EntityClass>> page_entities = page->get_entities_by_type<EntityClass>(type);
-      entities.insert(entities.end(), page_entities.begin(), page_entities.end());
+    for (auto &entity : this->get_all_entities()) {
+      if (entity->get_type() == type) {
+        entities.push_back(std::static_pointer_cast<EntityClass>(entity));
+      }
     }
     return entities;
   }
 
   /**
-   * The room's first media player: entity page order, then slot order. nullptr when the room has none.
+   * The room's first media player in room order. nullptr when the room has none.
    * The button modes that open a media player and the screensaver's now-playing card both follow it.
    */
   std::shared_ptr<MediaPlayerEntity> first_media_player();
@@ -120,6 +124,11 @@ public:
   void page_changed_callback(RoomEntitiesPage *page);
 
   /**
+   * Callback for when one of the room's entities, on a page or not, has changed state.
+   */
+  void entity_changed_callback(MqttManagerEntity *entity);
+
+  /**
    * Callback for NSPanelMQTTManagerCommands sent over MQTT
    */
   void command_callback(NSPanelMQTTManagerCommand &command);
@@ -161,6 +170,20 @@ private:
   void _send_room_state_update();
 
   /*
+   * Load the room's tiles from the database (every Entity and Scene row with this room), build the
+   * NSPanelRoomLayout and publish it if it changed.
+   */
+  void _reload_layout(int tile_density, const std::string &light_group_a_name, const std::string &light_group_b_name);
+
+  /*
+   * Publish the layout built last to _mqtt_layout_topic, unless it is what was published last.
+   */
+  void _publish_layout();
+
+  // Requires _layout_mutex.
+  void _publish_layout_locked();
+
+  /*
    * When the room temperature changes, send an update to the panel.
    */
   void _room_temperature_state_change_callback(nlohmann::json data);
@@ -172,6 +195,26 @@ private:
 
   // In what place in the display order is this room shown?
   uint32_t _display_order;
+
+  // The room's tiles in room order, as loaded by _reload_layout. Entities are looked up by these
+  // when needed, so a removed entity is simply missing. Only ever held briefly (to copy or swap),
+  // as MQTT command callbacks take it through get_all_entities().
+  struct TileRef {
+    NSPanelRoomLayout_Tile_Kind kind;
+    int id;
+  };
+  std::vector<TileRef> _tiles;
+  // The room's connections to the entities of _tiles, so that a change to any of them (not just the
+  // ones on a page) updates the room status. Guarded by _tiles_mutex.
+  std::vector<boost::signals2::connection> _entity_connections;
+  std::mutex _tiles_mutex;
+
+  // The layout built last, the one published last and where it is published. Held across the publish
+  // so that two layouts can't be published out of order, which is why no MQTT callback takes it.
+  std::mutex _layout_mutex;
+  NSPanelRoomLayout _layout;
+  NSPanelRoomLayout _last_published_layout;
+  std::string _mqtt_layout_topic;
 
   // All pages with entities for this room
   std::vector<std::shared_ptr<RoomEntitiesPage>> _entity_pages;

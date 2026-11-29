@@ -24,7 +24,7 @@ namespace nspm_test {
 // the fixture goes out of scope, so each test starts from the rows it creates itself.
 class ScopedEntity {
 public:
-  ScopedEntity(const std::string &entity_type, const std::string &friendly_name, const nlohmann::json &entity_data, int room_id = 1, int entities_page_id = 1, int room_view_position = 0) {
+  ScopedEntity(const std::string &entity_type, const std::string &friendly_name, const nlohmann::json &entity_data, int room_id = 1, int entities_page_id = 1, int room_view_position = 0, std::optional<int> room_order = std::nullopt) {
     database_manager::Entity entity;
     entity.entity_type = entity_type;
     entity.friendly_name = friendly_name;
@@ -32,6 +32,7 @@ public:
     entity.entities_page_id = entities_page_id;
     entity.room_view_position = room_view_position;
     entity.entity_data = entity_data.dump();
+    entity.room_order = room_order;
     id = database_manager::database.insert(entity);
   }
 
@@ -65,7 +66,7 @@ inline nlohmann::json django_light_data(const std::string &controller = "home_as
 // A Scene row. room_id is empty for a global scene.
 class ScopedScene {
 public:
-  ScopedScene(const std::string &scene_type, const std::string &friendly_name, const std::string &backend_name, std::optional<int> room_id, int entities_page_id = 1, int room_view_position = 0) {
+  ScopedScene(const std::string &scene_type, const std::string &friendly_name, const std::string &backend_name, std::optional<int> room_id, int entities_page_id = 1, int room_view_position = 0, std::optional<int> room_order = std::nullopt) {
     database_manager::Scene scene;
     scene.scene_type = scene_type;
     scene.friendly_name = friendly_name;
@@ -73,6 +74,7 @@ public:
     scene.room_id = room_id ? std::make_unique<int>(*room_id) : nullptr;
     scene.entities_page_id = entities_page_id;
     scene.room_view_position = room_view_position;
+    scene.room_order = room_order;
     id = database_manager::database.insert(scene);
   }
 

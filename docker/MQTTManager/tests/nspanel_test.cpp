@@ -447,8 +447,8 @@ void load_media_players_and_rooms() {
 
 TEST_F(NSPanelTest, open_media_player_button_opens_the_first_media_player_in_the_panels_room) {
   OnExit unload{[] { load_media_players_and_rooms(); }}; // Runs after the rows are removed.
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
   load_media_players_and_rooms();
   update_row([](auto &settings) {
     settings.button1_mode = OPEN_MEDIA_PLAYER;
@@ -467,14 +467,14 @@ TEST_F(NSPanelTest, open_media_player_button_opens_the_first_media_player_in_the
   EXPECT_EQ(config->button2_entity_page_topic(), (*player)->get_mqtt_state_topic());
 }
 
-TEST_F(NSPanelTest, first_media_player_is_the_first_by_entity_page_then_slot) {
+TEST_F(NSPanelTest, first_media_player_is_the_first_in_room_order) {
   OnExit unload{[] { load_media_players_and_rooms(); }}; // Runs after the rows are removed.
   auto room = EntityManager::get_room(panel_rooms().room_id);
   ASSERT_TRUE(room);
   EXPECT_FALSE((*room)->first_media_player());
 
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
   load_media_players_and_rooms();
   room = EntityManager::get_room(panel_rooms().room_id);
   ASSERT_TRUE(room);
@@ -486,8 +486,8 @@ TEST_F(NSPanelTest, first_media_player_is_the_first_by_entity_page_then_slot) {
 
 TEST_F(NSPanelTest, now_playing_card_follows_the_first_media_player_in_the_panels_room) {
   OnExit unload{[] { load_media_players_and_rooms(); }};
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
   load_media_players_and_rooms();
   set_panel_setting("screensaver_cards", "calendar:10,now_playing:15");
 

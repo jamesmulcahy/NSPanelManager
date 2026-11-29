@@ -83,16 +83,16 @@ public:
   /**
    * Register a entity_changed callback listener.
    */
-  void attach_entity_changed_callback(void (*callback)(MqttManagerEntity *)) {
-    this->_entity_changed_callbacks.connect(callback);
+  boost::signals2::connection attach_entity_changed_callback(void (*callback)(MqttManagerEntity *)) {
+    return this->_entity_changed_callbacks.connect(callback);
   }
 
   /**
    * Register a entity_changed callback listener.
    */
   template <typename CALLBACK_BIND>
-  void attach_entity_changed_callback(CALLBACK_BIND callback) {
-    this->_entity_changed_callbacks.connect(callback);
+  boost::signals2::connection attach_entity_changed_callback(CALLBACK_BIND callback) {
+    return this->_entity_changed_callbacks.connect(callback);
   }
 
   /**

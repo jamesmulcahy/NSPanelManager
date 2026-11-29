@@ -63,6 +63,11 @@ public:
   virtual void pause() = 0;
 
   /**
+   * Pause when playing (or buffering), otherwise start or resume playback.
+   */
+  void play_pause();
+
+  /**
    * Skip to the next track.
    */
   virtual void next_track() = 0;

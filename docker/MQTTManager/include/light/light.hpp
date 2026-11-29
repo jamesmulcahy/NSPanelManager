@@ -23,6 +23,14 @@ enum MQTT_MANAGER_LIGHT_TYPE {
   TABLE
 };
 
+// The light group a light belongs to (entity_data "light_group": "a", "b" or ""). Group A is what
+// the panel's old pages call the ceiling lights, group B the table lights.
+enum MQTT_MANAGER_LIGHT_GROUP {
+  NO_GROUP,
+  GROUP_A,
+  GROUP_B
+};
+
 class Light : public MqttManagerEntity {
 public:
   Light(uint32_t light_id);
@@ -41,6 +49,11 @@ public:
    * Get light type (ceiling or table)
    */
   MQTT_MANAGER_LIGHT_TYPE get_light_type();
+
+  /**
+   * The light's group. Read from "light_group", or from "is_ceiling_light" when a row has no such key.
+   */
+  MQTT_MANAGER_LIGHT_GROUP get_light_group();
 
   /**
    * Turn on the light
@@ -222,6 +235,7 @@ protected:
   uint8_t _current_saturation = 0;
   MQTT_MANAGER_LIGHT_MODE _current_mode = MQTT_MANAGER_LIGHT_MODE::DEFAULT;
   MQTT_MANAGER_LIGHT_TYPE _light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
+  MQTT_MANAGER_LIGHT_GROUP _light_group = MQTT_MANAGER_LIGHT_GROUP::NO_GROUP;
 
   bool _requested_state = false;
   uint8_t _requested_brightness = 0;

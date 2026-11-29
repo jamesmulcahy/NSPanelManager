@@ -44,6 +44,10 @@ MQTT_MANAGER_LIGHT_TYPE Light::get_light_type() {
   return this->_light_type;
 }
 
+MQTT_MANAGER_LIGHT_GROUP Light::get_light_group() {
+  return this->_light_group;
+}
+
 uint16_t Light::get_room_id() {
   return this->_room_id;
 }
@@ -80,6 +84,20 @@ void Light::reload_config() {
     this->_light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
   } else {
     this->_light_type = MQTT_MANAGER_LIGHT_TYPE::TABLE;
+  }
+
+  if (entity_data.contains("light_group") && entity_data["light_group"].is_string()) {
+    std::string light_group = entity_data["light_group"];
+    if (light_group.compare("a") == 0) {
+      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_A;
+    } else if (light_group.compare("b") == 0) {
+      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
+    } else {
+      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::NO_GROUP;
+    }
+  } else {
+    // A row written before light groups existed. The migration puts a ceiling light in group A and any other in group B.
+    this->_light_group = this->_light_type == MQTT_MANAGER_LIGHT_TYPE::CEILING ? MQTT_MANAGER_LIGHT_GROUP::GROUP_A : MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
   }
 
   if (entity_data.contains("controller")) {

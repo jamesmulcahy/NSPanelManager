@@ -2,6 +2,7 @@
 #include "command_manager/command_manager.hpp"
 #include "database_manager/database_manager.hpp"
 #include "entity_manager/entity_manager.hpp"
+#include "mqtt_manager/mqtt_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
 #include "protobuf_general.pb.h"
 #include "protobuf_nspanel.pb.h"
@@ -10,6 +11,7 @@
 #include <cstdint>
 #include <entity/entity.hpp>
 #include <entity/entity_icons.hpp>
+#include <google/protobuf/util/message_differencer.h>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <string>
@@ -26,6 +28,7 @@ SwitchEntity::SwitchEntity(uint32_t light_id) {
   CommandManager::attach_callback(boost::bind(&SwitchEntity::command_callback, this, _1));
 
   SPDLOG_DEBUG("Switch {}::{} base loaded.", this->_id, this->_name);
+  this->send_state_update_to_nspanel(); // Send initial state to NSPanel
 }
 
 uint16_t SwitchEntity::get_room_id() {
@@ -165,5 +168,21 @@ uint16_t SwitchEntity::get_icon_active_color() {
 }
 
 std::string SwitchEntity::get_mqtt_state_topic() {
-  return "";
+  std::string manager_address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS);
+  return fmt::format("nspanel/mqttmanager_{}/entities/switches/{}/state", manager_address, this->get_id());
+}
+
+void SwitchEntity::send_state_update_to_nspanel() {
+  NSPanelEntityState state;
+  NSPanelEntityState_Switch *switch_state = state.mutable_switch_();
+  switch_state->set_switch_id(this->_id);
+  switch_state->set_name(this->_name);
+  switch_state->set_state(this->_current_state);
+
+  std::lock_guard<std::mutex> lock_guard(this->_nspanel_state_mutex);
+  google::protobuf::util::MessageDifferencer differencer;
+  if (!differencer.Equals(this->_last_entity_state, state)) {
+    MQTT_Manager::publish_protobuf(this->get_mqtt_state_topic(), state, true);
+    this->_last_entity_state = state;
+  }
 }

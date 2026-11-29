@@ -66,6 +66,12 @@ struct Room {
   std::string room_temp_provider;
   std::string room_temp_sensor;
   int display_order = 0;
+  // How the room's tiles are laid out (see ROOM_PAGES_CONTRACT.md section 4): tiles per page, the
+  // names of the two light groups. custom_order is only read by the web interface.
+  int tile_density = 6;
+  bool custom_order = false;
+  std::string light_group_a_name = "Ceiling";
+  std::string light_group_b_name = "Table";
 };
 
 struct Scene {
@@ -76,6 +82,8 @@ struct Scene {
   std::string backend_name;
   int room_view_position;
   int entities_page_id;
+  // Place in the room's tile order. Null until the web interface has placed the row.
+  std::optional<int> room_order;
 };
 
 struct SceneLightState {
@@ -108,6 +116,8 @@ struct Entity {
   int room_view_position;
   int room_id;
   std::string entity_data;
+  // Place in the room's tile order. Null until the web interface has placed the row.
+  std::optional<int> room_order;
 
   nlohmann::json get_entity_data_json() const;
   void set_entity_data_json(const nlohmann::json &json);
@@ -174,7 +184,11 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("friendly_name", &Room::friendly_name),
                                                                               sqlite_orm::make_column("room_temp_provider", &Room::room_temp_provider),
                                                                               sqlite_orm::make_column("room_temp_sensor", &Room::room_temp_sensor),
-                                                                              sqlite_orm::make_column("displayOrder", &Room::display_order)),
+                                                                              sqlite_orm::make_column("displayOrder", &Room::display_order),
+                                                                              sqlite_orm::make_column("tile_density", &Room::tile_density),
+                                                                              sqlite_orm::make_column("custom_order", &Room::custom_order),
+                                                                              sqlite_orm::make_column("light_group_a_name", &Room::light_group_a_name),
+                                                                              sqlite_orm::make_column("light_group_b_name", &Room::light_group_b_name)),
                                                        sqlite_orm::make_table("web_scene",
                                                                               sqlite_orm::make_column("id", &Scene::id, sqlite_orm::primary_key().autoincrement()),
                                                                               sqlite_orm::make_column("room_id", &Scene::room_id),
@@ -182,7 +196,8 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("scene_type", &Scene::scene_type),
                                                                               sqlite_orm::make_column("backend_name", &Scene::backend_name),
                                                                               sqlite_orm::make_column("entities_page_id", &Scene::entities_page_id),
-                                                                              sqlite_orm::make_column("room_view_position", &Scene::room_view_position)),
+                                                                              sqlite_orm::make_column("room_view_position", &Scene::room_view_position),
+                                                                              sqlite_orm::make_column("room_order", &Scene::room_order)),
                                                        sqlite_orm::make_table("web_lightstate",
                                                                               sqlite_orm::make_column("id", &SceneLightState::id, sqlite_orm::primary_key().autoincrement()),
                                                                               sqlite_orm::make_column("scene_id", &SceneLightState::scene_id),
@@ -199,7 +214,8 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("entity_type", &Entity::entity_type),
                                                                               sqlite_orm::make_column("entities_page_id", &Entity::entities_page_id),
                                                                               sqlite_orm::make_column("entity_data", &Entity::entity_data),
-                                                                              sqlite_orm::make_column("room_id", &Entity::room_id)));
+                                                                              sqlite_orm::make_column("room_id", &Entity::room_id),
+                                                                              sqlite_orm::make_column("room_order", &Entity::room_order)));
   // Without a busy timeout SQLite fails at once while the web interface is writing. A save
   // in the web interface is also what triggers a reload, so a reload often reads while the
   // write that triggered it is still committing. The failed reads used to return settings

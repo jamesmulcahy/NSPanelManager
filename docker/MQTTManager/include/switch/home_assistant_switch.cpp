@@ -82,6 +82,7 @@ void HomeAssistantSwitch::send_state_update_to_controller() {
   }
 
   if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
+    this->send_state_update_to_nspanel();
     this->_entity_changed_callbacks(this);
   }
 }
@@ -118,6 +119,7 @@ void HomeAssistantSwitch::home_assistant_event_callback(nlohmann::json data) {
       }
 
       if (changed_attribute) {
+        this->send_state_update_to_nspanel();
         this->_signal_entity_changed();
       }
     }

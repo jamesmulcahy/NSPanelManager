@@ -2,9 +2,11 @@
 #define MQTT_MANAGER_SWITCH
 
 #include "protobuf_nspanel.pb.h"
+#include "protobuf_nspanel_entity.pb.h"
 #include <boost/signals2.hpp>
 #include <cstdint>
 #include <entity/entity.hpp>
+#include <mutex>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <string>
@@ -60,6 +62,11 @@ public:
   uint8_t get_entity_page_slot();
 
   /**
+   * Publish the switch's state to its MQTT state topic (retained), unless it is what was published last.
+   */
+  void send_state_update_to_nspanel();
+
+  /**
    * Go through the requested states and compare them with the current states.
    * If there is any difference, send the updated values to the controller.
    */
@@ -106,6 +113,11 @@ protected:
 
   bool _current_state;
   bool _requested_state;
+
+  // Guards _last_entity_state, and keeps comparing it and publishing one step, as the controller's
+  // thread and the command thread both send state updates. Never taken by an MQTT callback.
+  std::mutex _nspanel_state_mutex;
+  NSPanelEntityState _last_entity_state;
 
   boost::signals2::signal<void(SwitchEntity *)> _switch_destroyed_callbacks;
 };
