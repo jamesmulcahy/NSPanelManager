@@ -6,6 +6,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView, exception_handler
 
+from web import room_layout
 from web.apps import send_mqttmanager_reload_command
 from web.models import NSPanel, Room
 
@@ -291,3 +292,160 @@ class RoomDetailView(JsonErrorAPIView):
         except Exception as ex:
             logging.exception(ex)
             return Response(status=status.HTTP_400_BAD_REQUEST, data={"status": "error", "message": ex})
+
+
+###################################
+### Layout: order, density, groups ###
+###################################
+
+_GROUP_NAME_MAX = min(_max_length("light_group_a_name"), _max_length("light_group_b_name"))
+
+
+class LayoutItemSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=[room_layout.KIND_ENTITY, room_layout.KIND_SCENE])
+    id = serializers.IntegerField()
+    domain = serializers.CharField(help_text='The entity type, or "scene".')
+    name = serializers.CharField()
+
+
+class LayoutChipSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=[room_layout.KIND_ENTITY, room_layout.KIND_SCENE])
+    id = serializers.IntegerField()
+
+
+class LayoutGroupNamesSerializer(serializers.Serializer):
+    a = serializers.CharField()
+    b = serializers.CharField()
+
+
+class RoomLayoutSerializer(serializers.Serializer):
+    """A room's layout. order is the order of the tiles on the panel, which pages them density at a time."""
+
+    density = serializers.ChoiceField(choices=room_layout.DENSITIES, help_text="Tiles per page.")
+    custom = serializers.BooleanField(help_text="False: the order is computed (lights, media players, covers, climate, switches, buttons, scenes; then by name). True: as set by the user.")
+    group_names = LayoutGroupNamesSerializer()
+    order = LayoutItemSerializer(many=True)
+    overview_chips = LayoutChipSerializer(many=True, help_text="The scenes shown as chips on the panel's overview: the first scenes in order.")
+
+
+class LayoutOrderKeySerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=[room_layout.KIND_ENTITY, room_layout.KIND_SCENE])
+    id = StrictIntegerField()
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            _reject_unknown_keys(self, data)
+        return super().to_internal_value(data)
+
+
+class LayoutGroupNamesUpdateSerializer(serializers.Serializer):
+    a = TrimmedCharField(allow_blank=False, max_length=_GROUP_NAME_MAX, required=False, help_text=_TRIMMED)
+    b = TrimmedCharField(allow_blank=False, max_length=_GROUP_NAME_MAX, required=False, help_text=_TRIMMED)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            _reject_unknown_keys(self, data)
+        return super().to_internal_value(data)
+
+
+def _reject_unknown_keys(serializer, data):
+    unknown = {key: ["Unknown field."] for key in data if key not in serializer.fields}
+    if unknown:
+        raise serializers.ValidationError(unknown)
+
+
+class RoomLayoutUpdateSerializer(serializers.Serializer):
+    density = StrictIntegerField(required=False, help_text="Tiles per page: 4, 6 or 8.")
+    order = LayoutOrderKeySerializer(many=True, required=False, help_text="Every tile of the room, each once. Sets custom to true.")
+    group_names = LayoutGroupNamesUpdateSerializer(required=False)
+
+    def validate_density(self, value):
+        if value not in room_layout.DENSITIES:
+            raise serializers.ValidationError(f"density must be one of {', '.join(str(d) for d in room_layout.DENSITIES)}.")
+        return value
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            _reject_unknown_keys(self, data)
+        return super().to_internal_value(data)
+
+
+class RoomLayoutErrorsSerializer(serializers.Serializer):
+    """A 400 from PUT: error messages by field name."""
+
+    density = serializers.ListField(child=serializers.CharField(), required=False)
+    order = serializers.ListField(child=serializers.CharField(), required=False, help_text='For example "Missing: entity 12." and "Not in this room: scene 9."')
+    group_names = serializers.DictField(child=serializers.ListField(child=serializers.CharField()), required=False)
+    non_field_errors = serializers.ListField(child=serializers.CharField(), required=False)
+    detail = serializers.CharField(required=False)
+
+
+def _layout_response(room):
+    order = room_layout.current_order(room)
+    return {
+        "density": room.tile_density,
+        "custom": room.custom_order,
+        "group_names": {"a": room.light_group_a_name, "b": room.light_group_b_name},
+        "order": [{"kind": item.kind, "id": item.id, "domain": item.domain, "name": item.name} for item in order],
+        "overview_chips": [{"kind": item.kind, "id": item.id} for item in room_layout.overview_chips(order)],
+    }
+
+
+def _split_problems(message):
+    """set_custom_order raises one ValueError with its messages joined by spaces; every message ends in a full stop."""
+    return [problem if problem.endswith(".") else problem + "." for problem in message.split(". ")]
+
+
+class RoomLayoutView(APIView):
+    """DRF's own error shape ({"field": [messages]}, {"detail": ...}), as the layout editor maps it onto its fields."""
+
+    http_method_names = ["get", "put", "head"]
+
+    @extend_schema(responses={200: RoomLayoutSerializer, 404: RoomDetailSerializer}, operation_id="get_room_layout")
+    def get(self, request, pk):
+        return Response(_layout_response(get_object_or_404(Room, pk=pk)))
+
+    @extend_schema(
+        request=RoomLayoutUpdateSerializer,
+        responses={200: RoomLayoutSerializer, 400: RoomLayoutErrorsSerializer, 403: RoomDetailSerializer, 404: RoomDetailSerializer, 415: RoomDetailSerializer},
+        operation_id="update_room_layout",
+    )
+    def put(self, request, pk):
+        serializer = RoomLayoutUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        # One transaction, so a 400 on order leaves density and group names as they were.
+        with transaction.atomic():
+            room = get_object_or_404(Room.objects.select_for_update(), pk=pk)
+            if "order" in data:
+                try:
+                    room_layout.set_custom_order(room, [(item["kind"], item["id"]) for item in data["order"]])
+                except ValueError as e:
+                    raise serializers.ValidationError({"order": _split_problems(str(e))}) from e
+            fields = {}
+            if "density" in data:
+                fields["tile_density"] = data["density"]
+            for key, value in data.get("group_names", {}).items():
+                fields[f"light_group_{key}_name"] = value
+            if fields:
+                Room.objects.filter(pk=room.pk).update(**fields)
+            room.refresh_from_db()
+
+        logger.info("Room %s layout changed: %s", room.id, ", ".join(data))
+        send_mqttmanager_reload_command()
+        return Response(_layout_response(room))
+
+
+class RoomLayoutResetView(APIView):
+    http_method_names = ["post", "head"]
+
+    @extend_schema(request=None, responses={200: RoomLayoutSerializer, 403: RoomDetailSerializer, 404: RoomDetailSerializer}, operation_id="reset_room_layout")
+    def post(self, request, pk):
+        with transaction.atomic():
+            room = get_object_or_404(Room.objects.select_for_update(), pk=pk)
+            room_layout.reset(room)
+            room.refresh_from_db()
+        logger.info("Room %s layout reset to the automatic order", room.id)
+        send_mqttmanager_reload_command()
+        return Response(_layout_response(room))

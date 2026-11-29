@@ -204,6 +204,40 @@ export interface paths {
         patch: operations["rooms_partial_update"];
         trace?: never;
     };
+    "/rest/v2/rooms/{id}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description DRF's own error shape ({"field": [messages]}, {"detail": ...}), as the layout editor maps it onto its fields. */
+        get: operations["get_room_layout"];
+        /** @description DRF's own error shape ({"field": [messages]}, {"detail": ...}), as the layout editor maps it onto its fields. */
+        put: operations["update_room_layout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/v2/rooms/{id}/layout/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reset_room_layout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/v2/settings": {
         parameters: {
             query?: never;
@@ -260,6 +294,13 @@ export interface components {
          * @enum {string}
          */
         DefaultNspanelTypeEnum: "eu" | "us";
+        /**
+         * @description * `4` - 4
+         *     * `6` - 6
+         *     * `8` - 8
+         * @enum {integer}
+         */
+        DensityEnum: 4 | 6 | 8;
         /** @description DRF's error body for a request it rejects before validation, e.g. invalid JSON or a failed CSRF check. */
         Detail: {
             detail: string;
@@ -396,6 +437,14 @@ export interface components {
         ImportRequestRequest: {
             /** @description In the order they should be placed in each room: the order of the candidates table. */
             items: components["schemas"]["ImportItemRequest"][];
+            /**
+             * @description Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
+             *
+             *     * `group` - group
+             *     * `end` - end
+             * @default group
+             */
+            placement: components["schemas"]["PlacementEnum"];
         };
         ImportResult: {
             created: components["schemas"]["ImportedEntity"][];
@@ -410,6 +459,37 @@ export interface components {
             room_id: number;
             page_id: number;
             position: number;
+        };
+        /**
+         * @description * `entity` - entity
+         *     * `scene` - scene
+         * @enum {string}
+         */
+        KindEnum: "entity" | "scene";
+        LayoutChip: {
+            kind: components["schemas"]["KindEnum"];
+            id: number;
+        };
+        LayoutGroupNames: {
+            a: string;
+            b: string;
+        };
+        LayoutGroupNamesUpdateRequest: {
+            /** @description Leading and trailing whitespace is removed. */
+            a?: string;
+            /** @description Leading and trailing whitespace is removed. */
+            b?: string;
+        };
+        LayoutItem: {
+            kind: components["schemas"]["KindEnum"];
+            id: number;
+            /** @description The entity type, or "scene". */
+            domain: string;
+            name: string;
+        };
+        LayoutOrderKeyRequest: {
+            kind: components["schemas"]["KindEnum"];
+            id: number;
         };
         /**
          * @description * `home_assistant` - home_assistant
@@ -694,6 +774,12 @@ export interface components {
             openhab_token?: string;
         };
         /**
+         * @description * `group` - group
+         *     * `end` - end
+         * @enum {string}
+         */
+        PlacementEnum: "group" | "end";
+        /**
          * @description * `already_imported` - already_imported
          * @enum {string}
          */
@@ -753,6 +839,41 @@ export interface components {
             area_id: string;
             /** @description Leading and trailing whitespace is removed. */
             friendly_name: string;
+        };
+        /** @description A room's layout. order is the order of the tiles on the panel, which pages them density at a time. */
+        RoomLayout: {
+            /**
+             * @description Tiles per page.
+             *
+             *     * `4` - 4
+             *     * `6` - 6
+             *     * `8` - 8
+             */
+            density: components["schemas"]["DensityEnum"];
+            /** @description False: the order is computed (lights, media players, covers, climate, switches, buttons, scenes; then by name). True: as set by the user. */
+            custom: boolean;
+            group_names: components["schemas"]["LayoutGroupNames"];
+            order: components["schemas"]["LayoutItem"][];
+            /** @description The scenes shown as chips on the panel's overview: the first scenes in order. */
+            overview_chips: components["schemas"]["LayoutChip"][];
+        };
+        /** @description A 400 from PUT: error messages by field name. */
+        RoomLayoutErrors: {
+            density?: string[];
+            /** @description For example "Missing: entity 12." and "Not in this room: scene 9." */
+            order?: string[];
+            group_names?: {
+                [key: string]: string[];
+            };
+            non_field_errors?: string[];
+            detail?: string;
+        };
+        RoomLayoutUpdateRequest: {
+            /** @description Tiles per page: 4, 6 or 8. */
+            density?: number;
+            /** @description Every tile of the room, each once. Sets custom to true. */
+            order?: components["schemas"]["LayoutOrderKeyRequest"][];
+            group_names?: components["schemas"]["LayoutGroupNamesUpdateRequest"];
         };
         RoomLink: {
             room_id: number;
@@ -1786,6 +1907,129 @@ export interface operations {
                 };
             };
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+        };
+    };
+    get_room_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLayout"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+        };
+    };
+    update_room_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RoomLayoutUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLayout"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLayoutErrors"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+        };
+    };
+    reset_room_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLayout"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetail"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

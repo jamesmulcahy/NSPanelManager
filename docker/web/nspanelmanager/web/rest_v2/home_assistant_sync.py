@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from web.apps import send_mqttmanager_reload_command
 from web.entity_data import NSPM_TYPE_BY_HA_DOMAIN, build_entity_data_from_state, is_light_group, ha_domain
 from web.entity_names import suggest_entity_name
+from web import room_layout
 from web.entity_placement import place_in_room
 from web.ha_area_matching import suggest_area
 from web.home_assistant_api import HomeAssistantError, fetch_home_assistant_registry
@@ -442,6 +443,12 @@ class ImportItemSerializer(StrictSerializer):
 
 class ImportRequestSerializer(StrictSerializer):
     items = ImportItemSerializer(many=True, allow_empty=False, help_text="In the order they should be placed in each room: the order of the candidates table.")
+    placement = StrictChoiceField(
+        choices=["group", "end"],
+        required=False,
+        default="group",
+        help_text='Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.',
+    )
 
 
 class ImportedEntitySerializer(serializers.Serializer):
@@ -471,6 +478,7 @@ class ImportView(APIView):
         serializer = ImportRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         items = serializer.validated_data["items"]
+        placement = serializer.validated_data["placement"]
 
         entity_ids = [item["entity_id"] for item in items]
         duplicates = sorted({e for e in entity_ids if entity_ids.count(e) > 1})
@@ -521,6 +529,7 @@ class ImportView(APIView):
                     made[item["entity_id"]] = (
                         Entity.objects.create(
                             room=rooms[room_id],
+                            room_order=room_layout.next_end_order(rooms[room_id]) if placement == "end" else None,
                             friendly_name=item["friendly_name"],
                             entities_page=page,
                             room_view_position=position,
