@@ -239,8 +239,6 @@ message NSPanelRoomEntitiesPage {
   repeated EntitySlot entities = 4;
 }
 
-// Data showed on the main page.
-// When pressing "next room" it will request a new NSPanelRoomStatus from the manager.
 // The room's tiles in order (overview + tile pages). Retained on
 // nspanel/mqttmanager_<address>/room/<room_id>/layout and republished only when it changes
 // (config, not state). Tile state comes from each tile's own NSPanelEntityState topic.
@@ -269,6 +267,8 @@ message NSPanelRoomLayout {
   repeated Tile tiles = 5;        // In room order. Scenes among them are also the overview chips
 }
 
+// Data showed on the main page.
+// When pressing "next room" it will request a new NSPanelRoomStatus from the manager.
 message NSPanelRoomStatus {
   int32 id = 1;
   string name = 2;
@@ -313,7 +313,7 @@ message NSPanelRoomStatus {
   // M4. Covers in the room and what they add up to.
   enum RoomCoversState {
     ROOM_COVERS_UNKNOWN = 0;
-    ROOM_COVERS_OPEN = 1;     // Aggregation rule below
+    ROOM_COVERS_OPEN = 1;     // Aggregated by the manager (Room in MQTTManager)
     ROOM_COVERS_CLOSED = 2;
     ROOM_COVERS_OPENING = 3;
     ROOM_COVERS_CLOSING = 4;
