@@ -23,8 +23,8 @@ struct NSPanelModelInfo {
 
 inline constexpr std::array<NSPanelModelInfo, 3> NSPANEL_MODELS = {{
     {MQTT_MANAGER_NSPANEL_MODEL::SONOFF, "sonoff", true},
-    {MQTT_MANAGER_NSPANEL_MODEL::CUSTOM, "custom", true}, // The legacy ESP32-S3 custom PCB, kept so existing panels and DB rows work.
-    {MQTT_MANAGER_NSPANEL_MODEL::WAVESHARE_P4, "waveshare_p4", false},
+    {MQTT_MANAGER_NSPANEL_MODEL::CUSTOM, "custom", false}, // The legacy ESP32-S3 custom PCB, kept so existing panels and DB rows work.
+    {MQTT_MANAGER_NSPANEL_MODEL::WAVESHARE_P4, "waveshare_p4", true},
 }};
 
 // The model with this id, or nullopt for an unknown one.
