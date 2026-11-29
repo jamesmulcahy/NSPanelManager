@@ -239,6 +239,34 @@ message NSPanelRoomEntitiesPage {
   repeated EntitySlot entities = 4;
 }
 
+// The room's tiles in order (overview + tile pages). Retained on
+// nspanel/mqttmanager_<address>/room/<room_id>/layout and republished only when it changes
+// (config, not state). Tile state comes from each tile's own NSPanelEntityState topic.
+message NSPanelRoomLayout {
+  int32 room_id = 1;
+  int32 tile_density = 2;          // 4, 6 or 8 tiles per page
+  string light_group_a_name = 3;   // "Ceiling" for migrated rooms
+  string light_group_b_name = 4;   // "Table"
+
+  message Tile {
+    enum Kind {
+      KIND_UNSPECIFIED = 0;
+      LIGHT = 1;
+      SWITCH = 2;
+      BUTTON = 3;
+      MEDIA_PLAYER = 4;
+      COVER = 5;
+      THERMOSTAT = 6;
+      SCENE = 7;
+    }
+    Kind kind = 1;
+    int32 id = 2;                 // Entity id; Scene id for SCENE
+    string name = 3;
+    string mqtt_state_topic = 4;  // Its NSPanelEntityState topic; empty for BUTTON and SCENE
+  }
+  repeated Tile tiles = 5;        // In room order. Scenes among them are also the overview chips
+}
+
 // Data showed on the main page.
 // When pressing "next room" it will request a new NSPanelRoomStatus from the manager.
 message NSPanelRoomStatus {
@@ -267,6 +295,32 @@ message NSPanelRoomStatus {
   // "none". (Not proto3 `optional`: protoc-gen-c 1.4, which builds the firmware's code, can't.)
   int32 num_color_temperature_lights = 14;
   bool color_temperature_lights_known = 15;
+
+  // Main-page lights (controlled_from_main_page) by group. Ungrouped lights count only in num_lights.
+  int32 num_lights = 16;
+  int32 num_lights_on = 17;
+  int32 num_group_a_lights = 18;
+  int32 num_group_a_lights_on = 19;
+  int32 group_a_dim_level = 20;
+  int32 group_a_color_temperature_value = 21;
+  int32 num_group_b_lights = 22;
+  int32 num_group_b_lights_on = 23;
+  int32 group_b_dim_level = 24;
+  int32 group_b_color_temperature_value = 25;
+
+  // M4. The playing media player (else the room's first, in room order); 0 when the room has none.
+  int32 active_media_player_id = 26;
+  // M4. Covers in the room and what they add up to.
+  enum RoomCoversState {
+    ROOM_COVERS_UNKNOWN = 0;
+    ROOM_COVERS_OPEN = 1;     // Aggregated by the manager (Room in MQTTManager)
+    ROOM_COVERS_CLOSED = 2;
+    ROOM_COVERS_OPENING = 3;
+    ROOM_COVERS_CLOSING = 4;
+    ROOM_COVERS_MIXED = 5;
+  }
+  int32 num_covers = 27;
+  RoomCoversState covers_state = 28;
 }
 
 message NSPanelWeatherUpdate {
@@ -330,6 +384,8 @@ message NSPanelMQTTManagerCommand {
     TABLE_LIGHTS = 1;
     CEILING_LIGHTS = 2;
   }
+  // The group sliders on the room overview reuse FirstPageTurnLightOn/Off: CEILING_LIGHTS means
+  // light group A and TABLE_LIGHTS means light group B (the names change at cleanup).
   message FirstPageTurnLightOn {
     AffectLightsOptions affect_lights = 1;
     int32 brightness_slider_value = 2;
@@ -426,6 +482,19 @@ message NSPanelMQTTManagerCommand {
     int32 tilt_position = 6; // 0-100
   }
 
+  // A tap on a tile: the tile's primary action. Light/switch: toggle. Button: press. Scene: activate.
+  // Media player: play/pause. Cover: stop if moving, else close if open, else open.
+  // Thermostat taps open the detail page on the panel and send nothing.
+  message TileTap {
+    NSPanelRoomLayout.Tile.Kind kind = 1;
+    int32 id = 2;
+  }
+  // M4. Every cover in the room.
+  message RoomCoversCommand {
+    int32 room_id = 1;
+    CoverCommand.Action action = 2; // OPEN, CLOSE or STOP only
+  }
+
   // A look chosen on the panel (LVGL mode), to be saved as the panel's lvgl_theme and lvgl_background.
   // The manager confirms it with a config that carries the same look (NSPanelConfig fields 49 and 50).
   message LvglLook {
@@ -446,6 +515,8 @@ message NSPanelMQTTManagerCommand {
     MediaPlayerCommand media_player_command = 9;
     CoverCommand cover_command = 10;
     LvglLook lvgl_look = 11;
+    TileTap tile_tap = 12;
+    RoomCoversCommand room_covers_command = 13;
   }
 
   int32 nspanel_id = 100;
