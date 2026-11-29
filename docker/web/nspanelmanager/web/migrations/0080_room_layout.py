@@ -31,7 +31,7 @@ def fill_room_layout(apps, schema_editor):
             items.append((entity.entity_type, entity.friendly_name, "entity", entity.id))
         for scene in Scene.objects.filter(room=room):
             items.append(("scene", scene.friendly_name, "scene", scene.id))
-        items.sort(key=lambda item: (DOMAIN_ORDER.index(item[0]), item[1].casefold(), item[2], item[3]))
+        items.sort(key=lambda item: (DOMAIN_ORDER.index(item[0]) if item[0] in DOMAIN_ORDER else len(DOMAIN_ORDER), item[1].casefold(), item[2], item[3]))
         for position, (_, _, kind, item_id) in enumerate(items):
             (Entity if kind == "entity" else Scene).objects.filter(id=item_id).update(room_order=position)
 

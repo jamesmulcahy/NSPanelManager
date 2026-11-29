@@ -43,8 +43,13 @@ class Item:
 ###########
 
 
+def _rank(domain):
+    """The domain's place in DOMAIN_ORDER; a type this module doesn't know sorts after all of them rather than failing the save."""
+    return DOMAIN_ORDER.index(domain) if domain in DOMAIN_ORDER else len(DOMAIN_ORDER)
+
+
 def _automatic_key(item):
-    return (DOMAIN_ORDER.index(item.domain), item.name.casefold(), item.kind, item.id)
+    return (_rank(item.domain), item.name.casefold(), item.kind, item.id)
 
 
 def automatic_order(items):
@@ -58,11 +63,11 @@ def group_insert_index(order, item):
     After the last item of the same domain. With none of its domain, before the first item of a later
     domain in DOMAIN_ORDER. Otherwise at the end.
     """
-    rank = DOMAIN_ORDER.index(item.domain)
+    rank = _rank(item.domain)
     last_same = None
     first_later = None
     for index, other in enumerate(order):
-        other_rank = DOMAIN_ORDER.index(other.domain)
+        other_rank = _rank(other.domain)
         if other_rank == rank:
             last_same = index
         elif other_rank > rank and first_later is None:

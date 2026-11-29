@@ -27,6 +27,13 @@ def names(items):
 
 
 class OrderingTests(SimpleTestCase):
+    def test_unknown_domain_sorts_last_instead_of_failing(self):
+        odd = Item("entity", 9, "vacuum", "Robot")
+        scene = Item("scene", 1, "scene", "Dinner")
+        light = Item("entity", 2, "light", "Lamp")
+        self.assertEqual(automatic_order([odd, scene, light]), [light, scene, odd])
+        self.assertEqual(group_insert_index([light, scene], odd), 2)
+
     def test_domain_order(self):
         items = [scene(1, "A"), entity(2, "button", "A"), entity(3, "switch", "A"), entity(4, "thermostat", "A"), entity(5, "cover", "A"), entity(6, "media_player", "A"), entity(7, "light", "A")]
         self.assertEqual([item.domain for item in automatic_order(items)], list(DOMAIN_ORDER))
