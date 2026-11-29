@@ -112,6 +112,19 @@ inline constexpr NSPanelRoomStatus::Impl_::Impl_(
         num_table_lights_on_{0},
         num_color_temperature_lights_{0},
         color_temperature_lights_known_{false},
+        num_lights_{0},
+        num_lights_on_{0},
+        num_group_a_lights_{0},
+        num_group_a_lights_on_{0},
+        group_a_dim_level_{0},
+        group_a_color_temperature_value_{0},
+        num_group_b_lights_{0},
+        num_group_b_lights_on_{0},
+        group_b_dim_level_{0},
+        group_b_color_temperature_value_{0},
+        active_media_player_id_{0},
+        num_covers_{0},
+        covers_state_{static_cast< ::NSPanelRoomStatus_RoomCoversState >(0)},
         _cached_size_{0} {}
 
 template <typename>
@@ -133,6 +146,38 @@ struct NSPanelRoomStatusDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelRoomStatusDefaultTypeInternal _NSPanelRoomStatus_default_instance_;
+
+inline constexpr NSPanelRoomLayout_Tile::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        mqtt_state_topic_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        kind_{static_cast< ::NSPanelRoomLayout_Tile_Kind >(0)},
+        id_{0},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR NSPanelRoomLayout_Tile::NSPanelRoomLayout_Tile(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct NSPanelRoomLayout_TileDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR NSPanelRoomLayout_TileDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~NSPanelRoomLayout_TileDefaultTypeInternal() {}
+  union {
+    NSPanelRoomLayout_Tile _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelRoomLayout_TileDefaultTypeInternal _NSPanelRoomLayout_Tile_default_instance_;
 
 inline constexpr NSPanelRoomEntitiesPage_EntitySlot::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -198,6 +243,32 @@ struct NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPageDefaultTypeInternal
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPageDefaultTypeInternal _NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage_default_instance_;
+
+inline constexpr NSPanelMQTTManagerCommand_TileTap::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : kind_{static_cast< ::NSPanelRoomLayout_Tile_Kind >(0)},
+        id_{0},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_TileTap::NSPanelMQTTManagerCommand_TileTap(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal() {}
+  union {
+    NSPanelMQTTManagerCommand_TileTap _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal _NSPanelMQTTManagerCommand_TileTap_default_instance_;
 
 inline constexpr NSPanelMQTTManagerCommand_ThermostatTemperatureCommand::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -281,6 +352,32 @@ struct NSPanelMQTTManagerCommand_SaveSceneCommandDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelMQTTManagerCommand_SaveSceneCommandDefaultTypeInternal _NSPanelMQTTManagerCommand_SaveSceneCommand_default_instance_;
+
+inline constexpr NSPanelMQTTManagerCommand_RoomCoversCommand::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : room_id_{0},
+        action_{static_cast< ::NSPanelMQTTManagerCommand_CoverCommand_Action >(0)},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_RoomCoversCommand::NSPanelMQTTManagerCommand_RoomCoversCommand(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct NSPanelMQTTManagerCommand_RoomCoversCommandDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_RoomCoversCommandDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~NSPanelMQTTManagerCommand_RoomCoversCommandDefaultTypeInternal() {}
+  union {
+    NSPanelMQTTManagerCommand_RoomCoversCommand _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelMQTTManagerCommand_RoomCoversCommandDefaultTypeInternal _NSPanelMQTTManagerCommand_RoomCoversCommand_default_instance_;
 
 inline constexpr NSPanelMQTTManagerCommand_MediaPlayerCommand::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -803,6 +900,39 @@ struct NSPanelStatusReportDefaultTypeInternal {
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelStatusReportDefaultTypeInternal _NSPanelStatusReport_default_instance_;
 
+inline constexpr NSPanelRoomLayout::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : tiles_{},
+        light_group_a_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        light_group_b_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        room_id_{0},
+        tile_density_{0},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR NSPanelRoomLayout::NSPanelRoomLayout(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct NSPanelRoomLayoutDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR NSPanelRoomLayoutDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~NSPanelRoomLayoutDefaultTypeInternal() {}
+  union {
+    NSPanelRoomLayout _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelRoomLayoutDefaultTypeInternal _NSPanelRoomLayout_default_instance_;
+
 inline constexpr NSPanelRoomEntitiesPage::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
       : entities_{},
@@ -974,7 +1104,7 @@ struct NSPanelCalendarUpdateDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelCalendarUpdateDefaultTypeInternal _NSPanelCalendarUpdate_default_instance_;
-static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[13];
+static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[15];
 static constexpr const ::_pb::ServiceDescriptor**
     file_level_service_descriptors_protobuf_5fnspanel_2eproto = nullptr;
 const ::uint32_t
@@ -1170,6 +1300,31 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomEntitiesPage, _impl_.header_text_),
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomEntitiesPage, _impl_.entities_),
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout_Tile, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout_Tile, _impl_.kind_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout_Tile, _impl_.id_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout_Tile, _impl_.name_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout_Tile, _impl_.mqtt_state_topic_),
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _impl_.room_id_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _impl_.tile_density_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _impl_.light_group_a_name_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _impl_.light_group_b_name_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomLayout, _impl_.tiles_),
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -1192,6 +1347,19 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.entity_page_ids_),
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_color_temperature_lights_),
         PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.color_temperature_lights_known_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_lights_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_lights_on_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_group_a_lights_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_group_a_lights_on_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.group_a_dim_level_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.group_a_color_temperature_value_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_group_b_lights_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_group_b_lights_on_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.group_b_dim_level_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.group_b_color_temperature_value_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.active_media_player_id_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.num_covers_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelRoomStatus, _impl_.covers_state_),
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::NSPanelWeatherUpdate_ForecastItem, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -1388,6 +1556,26 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_CoverCommand, _impl_.has_tilt_position_),
         PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_CoverCommand, _impl_.tilt_position_),
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_TileTap, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_TileTap, _impl_.kind_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_TileTap, _impl_.id_),
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_RoomCoversCommand, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.room_id_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.action_),
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand_LvglLook, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -1416,6 +1604,8 @@ const ::uint32_t
         ::_pbi::kInvalidFieldOffsetTag,
         ::_pbi::kInvalidFieldOffsetTag,
         ::_pbi::kInvalidFieldOffsetTag,
+        ::_pbi::kInvalidFieldOffsetTag,
+        ::_pbi::kInvalidFieldOffsetTag,
         PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand, _impl_.nspanel_id_),
         PROTOBUF_FIELD_OFFSET(::NSPanelMQTTManagerCommand, _impl_.CommandData_),
 };
@@ -1431,24 +1621,28 @@ static const ::_pbi::MigrationSchema
         {144, -1, -1, sizeof(::BuildInfo)},
         {160, -1, -1, sizeof(::NSPanelRoomEntitiesPage_EntitySlot)},
         {177, -1, -1, sizeof(::NSPanelRoomEntitiesPage)},
-        {189, -1, -1, sizeof(::NSPanelRoomStatus)},
-        {212, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
-        {225, -1, -1, sizeof(::NSPanelWeatherUpdate)},
-        {241, -1, -1, sizeof(::NSPanelCalendarUpdate_Event)},
-        {254, -1, -1, sizeof(::NSPanelCalendarUpdate)},
-        {265, -1, -1, sizeof(::NSPanelEnergyUpdate)},
-        {283, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
-        {298, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
-        {308, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
-        {325, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage)},
-        {335, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveSceneCommand)},
-        {345, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
-        {354, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
-        {364, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
-        {375, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
-        {393, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
-        {407, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LvglLook)},
-        {417, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
+        {189, -1, -1, sizeof(::NSPanelRoomLayout_Tile)},
+        {201, -1, -1, sizeof(::NSPanelRoomLayout)},
+        {214, -1, -1, sizeof(::NSPanelRoomStatus)},
+        {250, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
+        {263, -1, -1, sizeof(::NSPanelWeatherUpdate)},
+        {279, -1, -1, sizeof(::NSPanelCalendarUpdate_Event)},
+        {292, -1, -1, sizeof(::NSPanelCalendarUpdate)},
+        {303, -1, -1, sizeof(::NSPanelEnergyUpdate)},
+        {321, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
+        {336, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
+        {346, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
+        {363, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage)},
+        {373, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveSceneCommand)},
+        {383, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
+        {392, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
+        {402, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
+        {413, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
+        {431, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
+        {445, -1, -1, sizeof(::NSPanelMQTTManagerCommand_TileTap)},
+        {455, -1, -1, sizeof(::NSPanelMQTTManagerCommand_RoomCoversCommand)},
+        {465, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LvglLook)},
+        {475, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::_NSPanelConfig_RoomInfo_default_instance_._instance,
@@ -1460,6 +1654,8 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::_BuildInfo_default_instance_._instance,
     &::_NSPanelRoomEntitiesPage_EntitySlot_default_instance_._instance,
     &::_NSPanelRoomEntitiesPage_default_instance_._instance,
+    &::_NSPanelRoomLayout_Tile_default_instance_._instance,
+    &::_NSPanelRoomLayout_default_instance_._instance,
     &::_NSPanelRoomStatus_default_instance_._instance,
     &::_NSPanelWeatherUpdate_ForecastItem_default_instance_._instance,
     &::_NSPanelWeatherUpdate_default_instance_._instance,
@@ -1476,6 +1672,8 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::_NSPanelMQTTManagerCommand_ThermostatCommand_default_instance_._instance,
     &::_NSPanelMQTTManagerCommand_MediaPlayerCommand_default_instance_._instance,
     &::_NSPanelMQTTManagerCommand_CoverCommand_default_instance_._instance,
+    &::_NSPanelMQTTManagerCommand_TileTap_default_instance_._instance,
+    &::_NSPanelMQTTManagerCommand_RoomCoversCommand_default_instance_._instance,
     &::_NSPanelMQTTManagerCommand_LvglLook_default_instance_._instance,
     &::_NSPanelMQTTManagerCommand_default_instance_._instance,
 };
@@ -1582,126 +1780,157 @@ const char descriptor_table_protodef_protobuf_5fnspanel_2eproto[] ABSL_ATTRIBUTE
     "TY_TYPE_SWITCH\020\002\022\026\n\022ENTITY_TYPE_BUTTON\020\003"
     "\022\032\n\026ENTITY_TYPE_THERMOSTAT\020\004\022\025\n\021ENTITY_T"
     "YPE_SCENE\020\005\022\034\n\030ENTITY_TYPE_MEDIA_PLAYER\020"
-    "\006\022\025\n\021ENTITY_TYPE_COVER\020\007\"\344\003\n\021NSPanelRoom"
-    "Status\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\031\n\021aver"
-    "age_dim_level\030\003 \001(\005\022 \n\030ceiling_lights_di"
-    "m_level\030\004 \001(\005\022\036\n\026table_lights_dim_level\030"
-    "\005 \001(\005\022!\n\031average_color_temperature\030\006 \001(\005"
-    "\022.\n&ceiling_lights_color_temperature_val"
-    "ue\030\007 \001(\005\022,\n$table_lights_color_temperatu"
-    "re_value\030\010 \001(\005\022\032\n\022num_ceiling_lights\030\t \001"
-    "(\005\022\030\n\020num_table_lights\030\n \001(\005\022\035\n\025num_ceil"
-    "ing_lights_on\030\013 \001(\005\022\033\n\023num_table_lights_"
-    "on\030\014 \001(\005\022\027\n\017entity_page_ids\030\r \003(\005\022$\n\034num"
-    "_color_temperature_lights\030\016 \001(\005\022&\n\036color"
-    "_temperature_lights_known\030\017 \001(\010\"\277\003\n\024NSPa"
-    "nelWeatherUpdate\022:\n\016forecast_items\030\001 \003(\013"
-    "2\".NSPanelWeatherUpdate.ForecastItem\022\034\n\024"
-    "current_weather_icon\030\002 \001(\t\022\"\n\032current_te"
-    "mperature_string\030\003 \001(\t\022\"\n\032current_maxmin"
-    "_temperature\030\004 \001(\t\022\033\n\023current_wind_strin"
-    "g\030\005 \001(\t\022\026\n\016sunrise_string\030\006 \001(\t\022\025\n\rsunse"
-    "t_string\030\007 \001(\t\022$\n\034current_precipitation_"
-    "string\030\010 \001(\t\032\222\001\n\014ForecastItem\022\024\n\014weather"
-    "_icon\030\001 \001(\t\022\034\n\024precipitation_string\030\002 \001("
-    "\t\022!\n\031temperature_maxmin_string\030\003 \001(\t\022\023\n\013"
-    "wind_string\030\004 \001(\t\022\026\n\016display_string\030\005 \001("
-    "\t\"\320\001\n\025NSPanelCalendarUpdate\022,\n\006events\030\001 "
-    "\003(\0132\034.NSPanelCalendarUpdate.Event\022\027\n\017loo"
-    "kahead_hours\030\002 \001(\005\022\024\n\014generated_at\030\003 \001(\003"
-    "\032Z\n\005Event\022\017\n\007summary\030\001 \001(\t\022\r\n\005start\030\002 \001("
-    "\003\022\013\n\003end\030\003 \001(\003\022\017\n\007all_day\030\004 \001(\010\022\023\n\013when_"
-    "string\030\005 \001(\t\"\204\003\n\023NSPanelEnergyUpdate\0220\n\005"
-    "power\030\001 \001(\0162!.NSPanelEnergyUpdate.Availa"
-    "bility\022\023\n\013power_watts\030\002 \001(\005\022/\n\004cost\030\003 \001("
-    "\0162!.NSPanelEnergyUpdate.Availability\022\024\n\014"
-    "cost_per_day\030\004 \001(\001\022\020\n\010currency\030\005 \001(\t\022\027\n\017"
-    "currency_symbol\030\006 \001(\t\0221\n\006lights\030\007 \001(\0162!."
-    "NSPanelEnergyUpdate.Availability\022\021\n\tligh"
-    "ts_on\030\010 \001(\005\022\024\n\014lights_alert\030\t \001(\010\022\024\n\014gen"
-    "erated_at\030\n \001(\003\"B\n\014Availability\022\022\n\016NOT_C"
-    "ONFIGURED\020\000\022\017\n\013UNAVAILABLE\020\001\022\r\n\tAVAILABL"
-    "E\020\002\"\306\024\n\031NSPanelMQTTManagerCommand\022M\n\022fir"
-    "st_page_turn_on\030\001 \001(\0132/.NSPanelMQTTManag"
-    "erCommand.FirstPageTurnLightOnH\000\022O\n\023firs"
-    "t_page_turn_off\030\002 \001(\01320.NSPanelMQTTManag"
-    "erCommand.FirstPageTurnLightOffH\000\022@\n\rlig"
-    "ht_command\030\003 \001(\0132\'.NSPanelMQTTManagerCom"
-    "mand.LightCommandH\000\022c\n toggle_entity_fro"
-    "m_entities_page\030\004 \001(\01327.NSPanelMQTTManag"
-    "erCommand.ToggleEntityFromEntitiesPageH\000"
-    "\022I\n\022save_scene_command\030\005 \001(\0132+.NSPanelMQ"
-    "TTManagerCommand.SaveSceneCommandH\000\022B\n\016b"
-    "utton_pressed\030\006 \001(\0132(.NSPanelMQTTManager"
-    "Command.ButtonPressedH\000\022a\n\036thermostat_te"
-    "mperature_command\030\007 \001(\01327.NSPanelMQTTMan"
-    "agerCommand.ThermostatTemperatureCommand"
-    "H\000\022J\n\022thermostat_command\030\010 \001(\0132,.NSPanel"
-    "MQTTManagerCommand.ThermostatCommandH\000\022M"
-    "\n\024media_player_command\030\t \001(\0132-.NSPanelMQ"
-    "TTManagerCommand.MediaPlayerCommandH\000\022@\n"
-    "\rcover_command\030\n \001(\0132\'.NSPanelMQTTManage"
-    "rCommand.CoverCommandH\000\0228\n\tlvgl_look\030\013 \001"
-    "(\0132#.NSPanelMQTTManagerCommand.LvglLookH"
-    "\000\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstPageTurnL"
-    "ightOn\022E\n\raffect_lights\030\001 \001(\0162..NSPanelM"
-    "QTTManagerCommand.AffectLightsOptions\022\037\n"
-    "\027brightness_slider_value\030\002 \001(\005\022\033\n\023kelvin"
-    "_slider_value\030\003 \001(\005\022\025\n\rselected_room\030\004 \001"
-    "(\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_brightness_val"
-    "ue\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001(\010\032n\n\025Fi"
-    "rstPageTurnLightOff\022E\n\raffect_lights\030\001 \001"
-    "(\0162..NSPanelMQTTManagerCommand.AffectLig"
-    "htsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014LightComm"
-    "and\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_brightness"
-    "\030\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025has_color_"
-    "temperature\030\004 \001(\010\022\031\n\021color_temperature\030\005"
-    " \001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001(\005\022\026\n\016ha"
-    "s_saturation\030\010 \001(\010\022\022\n\nsaturation\030\t \001(\005\032K"
-    "\n\034ToggleEntityFromEntitiesPage\022\026\n\016entity"
-    "_page_id\030\001 \001(\005\022\023\n\013entity_slot\030\002 \001(\005\032\?\n\020S"
-    "aveSceneCommand\022\026\n\016entity_page_id\030\001 \001(\005\022"
-    "\023\n\013entity_slot\030\002 \001(\005\032\"\n\rButtonPressed\022\021\n"
-    "\tbutton_id\030\002 \001(\005\032J\n\034ThermostatTemperatur"
-    "eCommand\022\025\n\rthermostat_id\030\001 \001(\005\022\023\n\013tempe"
-    "rature\030\002 \001(\002\032M\n\021ThermostatCommand\022\025\n\rthe"
-    "rmostat_id\030\001 \001(\005\022\016\n\006option\030\002 \001(\t\022\021\n\tnew_"
-    "value\030\003 \001(\t\032\224\003\n\022MediaPlayerCommand\022\027\n\017me"
-    "dia_player_id\030\001 \001(\005\022U\n\017playback_action\030\002"
-    " \001(\0162<.NSPanelMQTTManagerCommand.MediaPl"
-    "ayerCommand.PlaybackAction\022\022\n\nhas_volume"
-    "\030\003 \001(\010\022\016\n\006volume\030\004 \001(\005\022\031\n\021has_source_vol"
-    "ume\030\005 \001(\010\022\025\n\rsource_volume\030\006 \001(\005\022\021\n\thas_"
-    "muted\030\007 \001(\010\022\r\n\005muted\030\010 \001(\010\022\034\n\024select_pla"
-    "yer_source\030\t \001(\t\022#\n\033select_source_player"
-    "_source\030\n \001(\t\"S\n\016PlaybackAction\022\010\n\004NONE\020"
-    "\000\022\010\n\004PLAY\020\001\022\t\n\005PAUSE\020\002\022\016\n\nNEXT_TRACK\020\003\022\022"
-    "\n\016PREVIOUS_TRACK\020\004\032\233\002\n\014CoverCommand\022\020\n\010c"
-    "over_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..NSPanelM"
-    "QTTManagerCommand.CoverCommand.Action\022\024\n"
-    "\014has_position\030\003 \001(\010\022\020\n\010position\030\004 \001(\005\022\031\n"
-    "\021has_tilt_position\030\005 \001(\010\022\025\n\rtilt_positio"
-    "n\030\006 \001(\005\"_\n\006Action\022\010\n\004NONE\020\000\022\010\n\004OPEN\020\001\022\t\n"
-    "\005CLOSE\020\002\022\010\n\004STOP\020\003\022\r\n\tOPEN_TILT\020\004\022\016\n\nCLO"
-    "SE_TILT\020\005\022\r\n\tSTOP_TILT\020\006\032-\n\010LvglLook\022\r\n\005"
-    "theme\030\001 \001(\t\022\022\n\nbackground\030\002 \001(\t\"D\n\023Affec"
-    "tLightsOptions\022\007\n\003ALL\020\000\022\020\n\014TABLE_LIGHTS\020"
-    "\001\022\022\n\016CEILING_LIGHTS\020\002B\r\n\013CommandData*[\n\023"
-    "NSPanelWarningLevel\022\014\n\010CRITICAL\020\000\022\t\n\005ERR"
-    "OR\020\001\022\013\n\007WARNING\020\002\022\010\n\004INFO\020\003\022\t\n\005DEBUG\020\004\022\t"
-    "\n\005TRACE\020\005b\006proto3"
+    "\006\022\025\n\021ENTITY_TYPE_COVER\020\007\"\374\002\n\021NSPanelRoom"
+    "Layout\022\017\n\007room_id\030\001 \001(\005\022\024\n\014tile_density\030"
+    "\002 \001(\005\022\032\n\022light_group_a_name\030\003 \001(\t\022\032\n\022lig"
+    "ht_group_b_name\030\004 \001(\t\022&\n\005tiles\030\005 \003(\0132\027.N"
+    "SPanelRoomLayout.Tile\032\337\001\n\004Tile\022*\n\004kind\030\001"
+    " \001(\0162\034.NSPanelRoomLayout.Tile.Kind\022\n\n\002id"
+    "\030\002 \001(\005\022\014\n\004name\030\003 \001(\t\022\030\n\020mqtt_state_topic"
+    "\030\004 \001(\t\"w\n\004Kind\022\024\n\020KIND_UNSPECIFIED\020\000\022\t\n\005"
+    "LIGHT\020\001\022\n\n\006SWITCH\020\002\022\n\n\006BUTTON\020\003\022\020\n\014MEDIA"
+    "_PLAYER\020\004\022\t\n\005COVER\020\005\022\016\n\nTHERMOSTAT\020\006\022\t\n\005"
+    "SCENE\020\007\"\237\010\n\021NSPanelRoomStatus\022\n\n\002id\030\001 \001("
+    "\005\022\014\n\004name\030\002 \001(\t\022\031\n\021average_dim_level\030\003 \001"
+    "(\005\022 \n\030ceiling_lights_dim_level\030\004 \001(\005\022\036\n\026"
+    "table_lights_dim_level\030\005 \001(\005\022!\n\031average_"
+    "color_temperature\030\006 \001(\005\022.\n&ceiling_light"
+    "s_color_temperature_value\030\007 \001(\005\022,\n$table"
+    "_lights_color_temperature_value\030\010 \001(\005\022\032\n"
+    "\022num_ceiling_lights\030\t \001(\005\022\030\n\020num_table_l"
+    "ights\030\n \001(\005\022\035\n\025num_ceiling_lights_on\030\013 \001"
+    "(\005\022\033\n\023num_table_lights_on\030\014 \001(\005\022\027\n\017entit"
+    "y_page_ids\030\r \003(\005\022$\n\034num_color_temperatur"
+    "e_lights\030\016 \001(\005\022&\n\036color_temperature_ligh"
+    "ts_known\030\017 \001(\010\022\022\n\nnum_lights\030\020 \001(\005\022\025\n\rnu"
+    "m_lights_on\030\021 \001(\005\022\032\n\022num_group_a_lights\030"
+    "\022 \001(\005\022\035\n\025num_group_a_lights_on\030\023 \001(\005\022\031\n\021"
+    "group_a_dim_level\030\024 \001(\005\022\'\n\037group_a_color"
+    "_temperature_value\030\025 \001(\005\022\032\n\022num_group_b_"
+    "lights\030\026 \001(\005\022\035\n\025num_group_b_lights_on\030\027 "
+    "\001(\005\022\031\n\021group_b_dim_level\030\030 \001(\005\022\'\n\037group_"
+    "b_color_temperature_value\030\031 \001(\005\022\036\n\026activ"
+    "e_media_player_id\030\032 \001(\005\022\022\n\nnum_covers\030\033 "
+    "\001(\005\0228\n\014covers_state\030\034 \001(\0162\".NSPanelRoomS"
+    "tatus.RoomCoversState\"\241\001\n\017RoomCoversStat"
+    "e\022\027\n\023ROOM_COVERS_UNKNOWN\020\000\022\024\n\020ROOM_COVER"
+    "S_OPEN\020\001\022\026\n\022ROOM_COVERS_CLOSED\020\002\022\027\n\023ROOM"
+    "_COVERS_OPENING\020\003\022\027\n\023ROOM_COVERS_CLOSING"
+    "\020\004\022\025\n\021ROOM_COVERS_MIXED\020\005\"\277\003\n\024NSPanelWea"
+    "therUpdate\022:\n\016forecast_items\030\001 \003(\0132\".NSP"
+    "anelWeatherUpdate.ForecastItem\022\034\n\024curren"
+    "t_weather_icon\030\002 \001(\t\022\"\n\032current_temperat"
+    "ure_string\030\003 \001(\t\022\"\n\032current_maxmin_tempe"
+    "rature\030\004 \001(\t\022\033\n\023current_wind_string\030\005 \001("
+    "\t\022\026\n\016sunrise_string\030\006 \001(\t\022\025\n\rsunset_stri"
+    "ng\030\007 \001(\t\022$\n\034current_precipitation_string"
+    "\030\010 \001(\t\032\222\001\n\014ForecastItem\022\024\n\014weather_icon\030"
+    "\001 \001(\t\022\034\n\024precipitation_string\030\002 \001(\t\022!\n\031t"
+    "emperature_maxmin_string\030\003 \001(\t\022\023\n\013wind_s"
+    "tring\030\004 \001(\t\022\026\n\016display_string\030\005 \001(\t\"\320\001\n\025"
+    "NSPanelCalendarUpdate\022,\n\006events\030\001 \003(\0132\034."
+    "NSPanelCalendarUpdate.Event\022\027\n\017lookahead"
+    "_hours\030\002 \001(\005\022\024\n\014generated_at\030\003 \001(\003\032Z\n\005Ev"
+    "ent\022\017\n\007summary\030\001 \001(\t\022\r\n\005start\030\002 \001(\003\022\013\n\003e"
+    "nd\030\003 \001(\003\022\017\n\007all_day\030\004 \001(\010\022\023\n\013when_string"
+    "\030\005 \001(\t\"\204\003\n\023NSPanelEnergyUpdate\0220\n\005power\030"
+    "\001 \001(\0162!.NSPanelEnergyUpdate.Availability"
+    "\022\023\n\013power_watts\030\002 \001(\005\022/\n\004cost\030\003 \001(\0162!.NS"
+    "PanelEnergyUpdate.Availability\022\024\n\014cost_p"
+    "er_day\030\004 \001(\001\022\020\n\010currency\030\005 \001(\t\022\027\n\017curren"
+    "cy_symbol\030\006 \001(\t\0221\n\006lights\030\007 \001(\0162!.NSPane"
+    "lEnergyUpdate.Availability\022\021\n\tlights_on\030"
+    "\010 \001(\005\022\024\n\014lights_alert\030\t \001(\010\022\024\n\014generated"
+    "_at\030\n \001(\003\"B\n\014Availability\022\022\n\016NOT_CONFIGU"
+    "RED\020\000\022\017\n\013UNAVAILABLE\020\001\022\r\n\tAVAILABLE\020\002\"\364\026"
+    "\n\031NSPanelMQTTManagerCommand\022M\n\022first_pag"
+    "e_turn_on\030\001 \001(\0132/.NSPanelMQTTManagerComm"
+    "and.FirstPageTurnLightOnH\000\022O\n\023first_page"
+    "_turn_off\030\002 \001(\01320.NSPanelMQTTManagerComm"
+    "and.FirstPageTurnLightOffH\000\022@\n\rlight_com"
+    "mand\030\003 \001(\0132\'.NSPanelMQTTManagerCommand.L"
+    "ightCommandH\000\022c\n toggle_entity_from_enti"
+    "ties_page\030\004 \001(\01327.NSPanelMQTTManagerComm"
+    "and.ToggleEntityFromEntitiesPageH\000\022I\n\022sa"
+    "ve_scene_command\030\005 \001(\0132+.NSPanelMQTTMana"
+    "gerCommand.SaveSceneCommandH\000\022B\n\016button_"
+    "pressed\030\006 \001(\0132(.NSPanelMQTTManagerComman"
+    "d.ButtonPressedH\000\022a\n\036thermostat_temperat"
+    "ure_command\030\007 \001(\01327.NSPanelMQTTManagerCo"
+    "mmand.ThermostatTemperatureCommandH\000\022J\n\022"
+    "thermostat_command\030\010 \001(\0132,.NSPanelMQTTMa"
+    "nagerCommand.ThermostatCommandH\000\022M\n\024medi"
+    "a_player_command\030\t \001(\0132-.NSPanelMQTTMana"
+    "gerCommand.MediaPlayerCommandH\000\022@\n\rcover"
+    "_command\030\n \001(\0132\'.NSPanelMQTTManagerComma"
+    "nd.CoverCommandH\000\0228\n\tlvgl_look\030\013 \001(\0132#.N"
+    "SPanelMQTTManagerCommand.LvglLookH\000\0226\n\010t"
+    "ile_tap\030\014 \001(\0132\".NSPanelMQTTManagerComman"
+    "d.TileTapH\000\022K\n\023room_covers_command\030\r \001(\013"
+    "2,.NSPanelMQTTManagerCommand.RoomCoversC"
+    "ommandH\000\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstPa"
+    "geTurnLightOn\022E\n\raffect_lights\030\001 \001(\0162..N"
+    "SPanelMQTTManagerCommand.AffectLightsOpt"
+    "ions\022\037\n\027brightness_slider_value\030\002 \001(\005\022\033\n"
+    "\023kelvin_slider_value\030\003 \001(\005\022\025\n\rselected_r"
+    "oom\030\004 \001(\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_brightn"
+    "ess_value\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001("
+    "\010\032n\n\025FirstPageTurnLightOff\022E\n\raffect_lig"
+    "hts\030\001 \001(\0162..NSPanelMQTTManagerCommand.Af"
+    "fectLightsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014Li"
+    "ghtCommand\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_bri"
+    "ghtness\030\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025has"
+    "_color_temperature\030\004 \001(\010\022\031\n\021color_temper"
+    "ature\030\005 \001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001("
+    "\005\022\026\n\016has_saturation\030\010 \001(\010\022\022\n\nsaturation\030"
+    "\t \001(\005\032K\n\034ToggleEntityFromEntitiesPage\022\026\n"
+    "\016entity_page_id\030\001 \001(\005\022\023\n\013entity_slot\030\002 \001"
+    "(\005\032\?\n\020SaveSceneCommand\022\026\n\016entity_page_id"
+    "\030\001 \001(\005\022\023\n\013entity_slot\030\002 \001(\005\032\"\n\rButtonPre"
+    "ssed\022\021\n\tbutton_id\030\002 \001(\005\032J\n\034ThermostatTem"
+    "peratureCommand\022\025\n\rthermostat_id\030\001 \001(\005\022\023"
+    "\n\013temperature\030\002 \001(\002\032M\n\021ThermostatCommand"
+    "\022\025\n\rthermostat_id\030\001 \001(\005\022\016\n\006option\030\002 \001(\t\022"
+    "\021\n\tnew_value\030\003 \001(\t\032\224\003\n\022MediaPlayerComman"
+    "d\022\027\n\017media_player_id\030\001 \001(\005\022U\n\017playback_a"
+    "ction\030\002 \001(\0162<.NSPanelMQTTManagerCommand."
+    "MediaPlayerCommand.PlaybackAction\022\022\n\nhas"
+    "_volume\030\003 \001(\010\022\016\n\006volume\030\004 \001(\005\022\031\n\021has_sou"
+    "rce_volume\030\005 \001(\010\022\025\n\rsource_volume\030\006 \001(\005\022"
+    "\021\n\thas_muted\030\007 \001(\010\022\r\n\005muted\030\010 \001(\010\022\034\n\024sel"
+    "ect_player_source\030\t \001(\t\022#\n\033select_source"
+    "_player_source\030\n \001(\t\"S\n\016PlaybackAction\022\010"
+    "\n\004NONE\020\000\022\010\n\004PLAY\020\001\022\t\n\005PAUSE\020\002\022\016\n\nNEXT_TR"
+    "ACK\020\003\022\022\n\016PREVIOUS_TRACK\020\004\032\233\002\n\014CoverComma"
+    "nd\022\020\n\010cover_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..N"
+    "SPanelMQTTManagerCommand.CoverCommand.Ac"
+    "tion\022\024\n\014has_position\030\003 \001(\010\022\020\n\010position\030\004"
+    " \001(\005\022\031\n\021has_tilt_position\030\005 \001(\010\022\025\n\rtilt_"
+    "position\030\006 \001(\005\"_\n\006Action\022\010\n\004NONE\020\000\022\010\n\004OP"
+    "EN\020\001\022\t\n\005CLOSE\020\002\022\010\n\004STOP\020\003\022\r\n\tOPEN_TILT\020\004"
+    "\022\016\n\nCLOSE_TILT\020\005\022\r\n\tSTOP_TILT\020\006\032A\n\007TileT"
+    "ap\022*\n\004kind\030\001 \001(\0162\034.NSPanelRoomLayout.Til"
+    "e.Kind\022\n\n\002id\030\002 \001(\005\032d\n\021RoomCoversCommand\022"
+    "\017\n\007room_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..NSPan"
+    "elMQTTManagerCommand.CoverCommand.Action"
+    "\032-\n\010LvglLook\022\r\n\005theme\030\001 \001(\t\022\022\n\nbackgroun"
+    "d\030\002 \001(\t\"D\n\023AffectLightsOptions\022\007\n\003ALL\020\000\022"
+    "\020\n\014TABLE_LIGHTS\020\001\022\022\n\016CEILING_LIGHTS\020\002B\r\n"
+    "\013CommandData*[\n\023NSPanelWarningLevel\022\014\n\010C"
+    "RITICAL\020\000\022\t\n\005ERROR\020\001\022\013\n\007WARNING\020\002\022\010\n\004INF"
+    "O\020\003\022\t\n\005DEBUG\020\004\022\t\n\005TRACE\020\005b\006proto3"
 };
 static ::absl::once_flag descriptor_table_protobuf_5fnspanel_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_protobuf_5fnspanel_2eproto = {
     false,
     false,
-    8337,
+    9593,
     descriptor_table_protodef_protobuf_5fnspanel_2eproto,
     "protobuf_nspanel.proto",
     &descriptor_table_protobuf_5fnspanel_2eproto_once,
     nullptr,
     0,
-    27,
+    31,
     schemas,
     file_default_instances,
     TableStruct_protobuf_5fnspanel_2eproto::offsets,
@@ -1892,9 +2121,59 @@ constexpr int NSPanelRoomEntitiesPage_EntitySlot::EntityType_ARRAYSIZE;
 
 #endif  // (__cplusplus < 201703) &&
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
-const ::google::protobuf::EnumDescriptor* NSPanelEnergyUpdate_Availability_descriptor() {
+const ::google::protobuf::EnumDescriptor* NSPanelRoomLayout_Tile_Kind_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
   return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[8];
+}
+PROTOBUF_CONSTINIT const uint32_t NSPanelRoomLayout_Tile_Kind_internal_data_[] = {
+    524288u, 0u, };
+bool NSPanelRoomLayout_Tile_Kind_IsValid(int value) {
+  return 0 <= value && value <= 7;
+}
+#if (__cplusplus < 201703) && \
+  (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::KIND_UNSPECIFIED;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::LIGHT;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::SWITCH;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::BUTTON;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::MEDIA_PLAYER;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::COVER;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::THERMOSTAT;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::SCENE;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::Kind_MIN;
+constexpr NSPanelRoomLayout_Tile_Kind NSPanelRoomLayout_Tile::Kind_MAX;
+constexpr int NSPanelRoomLayout_Tile::Kind_ARRAYSIZE;
+
+#endif  // (__cplusplus < 201703) &&
+        // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+const ::google::protobuf::EnumDescriptor* NSPanelRoomStatus_RoomCoversState_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
+}
+PROTOBUF_CONSTINIT const uint32_t NSPanelRoomStatus_RoomCoversState_internal_data_[] = {
+    393216u, 0u, };
+bool NSPanelRoomStatus_RoomCoversState_IsValid(int value) {
+  return 0 <= value && value <= 5;
+}
+#if (__cplusplus < 201703) && \
+  (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_UNKNOWN;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_OPEN;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_CLOSED;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_OPENING;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_CLOSING;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::ROOM_COVERS_MIXED;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::RoomCoversState_MIN;
+constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::RoomCoversState_MAX;
+constexpr int NSPanelRoomStatus::RoomCoversState_ARRAYSIZE;
+
+#endif  // (__cplusplus < 201703) &&
+        // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+const ::google::protobuf::EnumDescriptor* NSPanelEnergyUpdate_Availability_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelEnergyUpdate_Availability_internal_data_[] = {
     196608u, 0u, };
@@ -1915,7 +2194,7 @@ constexpr int NSPanelEnergyUpdate::Availability_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_internal_data_[] = {
     327680u, 0u, };
@@ -1938,7 +2217,7 @@ constexpr int NSPanelMQTTManagerCommand_MediaPlayerCommand::PlaybackAction_ARRAY
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_CoverCommand_Action_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[12];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_CoverCommand_Action_internal_data_[] = {
     458752u, 0u, };
@@ -1963,7 +2242,7 @@ constexpr int NSPanelMQTTManagerCommand_CoverCommand::Action_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_AffectLightsOptions_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[13];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_AffectLightsOptions_internal_data_[] = {
     196608u, 0u, };
@@ -1984,7 +2263,7 @@ constexpr int NSPanelMQTTManagerCommand::AffectLightsOptions_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelWarningLevel_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[12];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[14];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelWarningLevel_internal_data_[] = {
     393216u, 0u, };
@@ -6302,6 +6581,701 @@ void NSPanelRoomEntitiesPage::InternalSwap(NSPanelRoomEntitiesPage* PROTOBUF_RES
 }
 // ===================================================================
 
+class NSPanelRoomLayout_Tile::_Internal {
+ public:
+};
+
+NSPanelRoomLayout_Tile::NSPanelRoomLayout_Tile(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:NSPanelRoomLayout.Tile)
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelRoomLayout_Tile::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::NSPanelRoomLayout_Tile& from_msg)
+      : name_(arena, from.name_),
+        mqtt_state_topic_(arena, from.mqtt_state_topic_),
+        _cached_size_{0} {}
+
+NSPanelRoomLayout_Tile::NSPanelRoomLayout_Tile(
+    ::google::protobuf::Arena* arena,
+    const NSPanelRoomLayout_Tile& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  NSPanelRoomLayout_Tile* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::memcpy(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, kind_),
+           reinterpret_cast<const char *>(&from._impl_) +
+               offsetof(Impl_, kind_),
+           offsetof(Impl_, id_) -
+               offsetof(Impl_, kind_) +
+               sizeof(Impl_::id_));
+
+  // @@protoc_insertion_point(copy_constructor:NSPanelRoomLayout.Tile)
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelRoomLayout_Tile::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : name_(arena),
+        mqtt_state_topic_(arena),
+        _cached_size_{0} {}
+
+inline void NSPanelRoomLayout_Tile::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, kind_),
+           0,
+           offsetof(Impl_, id_) -
+               offsetof(Impl_, kind_) +
+               sizeof(Impl_::id_));
+}
+NSPanelRoomLayout_Tile::~NSPanelRoomLayout_Tile() {
+  // @@protoc_insertion_point(destructor:NSPanelRoomLayout.Tile)
+  SharedDtor(*this);
+}
+inline void NSPanelRoomLayout_Tile::SharedDtor(MessageLite& self) {
+  NSPanelRoomLayout_Tile& this_ = static_cast<NSPanelRoomLayout_Tile&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.name_.Destroy();
+  this_._impl_.mqtt_state_topic_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+inline void* NSPanelRoomLayout_Tile::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) NSPanelRoomLayout_Tile(arena);
+}
+constexpr auto NSPanelRoomLayout_Tile::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(NSPanelRoomLayout_Tile),
+                                            alignof(NSPanelRoomLayout_Tile));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull NSPanelRoomLayout_Tile::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_NSPanelRoomLayout_Tile_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &NSPanelRoomLayout_Tile::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<NSPanelRoomLayout_Tile>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &NSPanelRoomLayout_Tile::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<NSPanelRoomLayout_Tile>(), &NSPanelRoomLayout_Tile::ByteSizeLong,
+            &NSPanelRoomLayout_Tile::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_._cached_size_),
+        false,
+    },
+    &NSPanelRoomLayout_Tile::kDescriptorMethods,
+    &descriptor_table_protobuf_5fnspanel_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* NSPanelRoomLayout_Tile::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<2, 4, 0, 51, 2> NSPanelRoomLayout_Tile::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    4, 24,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967280,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    4,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::NSPanelRoomLayout_Tile>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // string mqtt_state_topic = 4;
+    {::_pbi::TcParser::FastUS1,
+     {34, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.mqtt_state_topic_)}},
+    // .NSPanelRoomLayout.Tile.Kind kind = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelRoomLayout_Tile, _impl_.kind_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.kind_)}},
+    // int32 id = 2;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelRoomLayout_Tile, _impl_.id_), 63>(),
+     {16, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.id_)}},
+    // string name = 3;
+    {::_pbi::TcParser::FastUS1,
+     {26, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.name_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .NSPanelRoomLayout.Tile.Kind kind = 1;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.kind_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+    // int32 id = 2;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.id_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // string name = 3;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.name_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // string mqtt_state_topic = 4;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.mqtt_state_topic_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+  }},
+  // no aux_entries
+  {{
+    "\26\0\0\4\20\0\0\0"
+    "NSPanelRoomLayout.Tile"
+    "name"
+    "mqtt_state_topic"
+  }},
+};
+
+PROTOBUF_NOINLINE void NSPanelRoomLayout_Tile::Clear() {
+// @@protoc_insertion_point(message_clear_start:NSPanelRoomLayout.Tile)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.name_.ClearToEmpty();
+  _impl_.mqtt_state_topic_.ClearToEmpty();
+  ::memset(&_impl_.kind_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.id_) -
+      reinterpret_cast<char*>(&_impl_.kind_)) + sizeof(_impl_.id_));
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* NSPanelRoomLayout_Tile::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const NSPanelRoomLayout_Tile& this_ = static_cast<const NSPanelRoomLayout_Tile&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* NSPanelRoomLayout_Tile::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const NSPanelRoomLayout_Tile& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:NSPanelRoomLayout.Tile)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // .NSPanelRoomLayout.Tile.Kind kind = 1;
+          if (this_._internal_kind() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                1, this_._internal_kind(), target);
+          }
+
+          // int32 id = 2;
+          if (this_._internal_id() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<2>(
+                    stream, this_._internal_id(), target);
+          }
+
+          // string name = 3;
+          if (!this_._internal_name().empty()) {
+            const std::string& _s = this_._internal_name();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelRoomLayout.Tile.name");
+            target = stream->WriteStringMaybeAliased(3, _s, target);
+          }
+
+          // string mqtt_state_topic = 4;
+          if (!this_._internal_mqtt_state_topic().empty()) {
+            const std::string& _s = this_._internal_mqtt_state_topic();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelRoomLayout.Tile.mqtt_state_topic");
+            target = stream->WriteStringMaybeAliased(4, _s, target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:NSPanelRoomLayout.Tile)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t NSPanelRoomLayout_Tile::ByteSizeLong(const MessageLite& base) {
+          const NSPanelRoomLayout_Tile& this_ = static_cast<const NSPanelRoomLayout_Tile&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t NSPanelRoomLayout_Tile::ByteSizeLong() const {
+          const NSPanelRoomLayout_Tile& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:NSPanelRoomLayout.Tile)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+          ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+           {
+            // string name = 3;
+            if (!this_._internal_name().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_name());
+            }
+            // string mqtt_state_topic = 4;
+            if (!this_._internal_mqtt_state_topic().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_mqtt_state_topic());
+            }
+            // .NSPanelRoomLayout.Tile.Kind kind = 1;
+            if (this_._internal_kind() != 0) {
+              total_size += 1 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_kind());
+            }
+            // int32 id = 2;
+            if (this_._internal_id() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_id());
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void NSPanelRoomLayout_Tile::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<NSPanelRoomLayout_Tile*>(&to_msg);
+  auto& from = static_cast<const NSPanelRoomLayout_Tile&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:NSPanelRoomLayout.Tile)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (!from._internal_name().empty()) {
+    _this->_internal_set_name(from._internal_name());
+  }
+  if (!from._internal_mqtt_state_topic().empty()) {
+    _this->_internal_set_mqtt_state_topic(from._internal_mqtt_state_topic());
+  }
+  if (from._internal_kind() != 0) {
+    _this->_impl_.kind_ = from._impl_.kind_;
+  }
+  if (from._internal_id() != 0) {
+    _this->_impl_.id_ = from._impl_.id_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void NSPanelRoomLayout_Tile::CopyFrom(const NSPanelRoomLayout_Tile& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:NSPanelRoomLayout.Tile)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void NSPanelRoomLayout_Tile::InternalSwap(NSPanelRoomLayout_Tile* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.name_, &other->_impl_.name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.mqtt_state_topic_, &other->_impl_.mqtt_state_topic_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.id_)
+      + sizeof(NSPanelRoomLayout_Tile::_impl_.id_)
+      - PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout_Tile, _impl_.kind_)>(
+          reinterpret_cast<char*>(&_impl_.kind_),
+          reinterpret_cast<char*>(&other->_impl_.kind_));
+}
+
+::google::protobuf::Metadata NSPanelRoomLayout_Tile::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class NSPanelRoomLayout::_Internal {
+ public:
+};
+
+NSPanelRoomLayout::NSPanelRoomLayout(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:NSPanelRoomLayout)
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelRoomLayout::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::NSPanelRoomLayout& from_msg)
+      : tiles_{visibility, arena, from.tiles_},
+        light_group_a_name_(arena, from.light_group_a_name_),
+        light_group_b_name_(arena, from.light_group_b_name_),
+        _cached_size_{0} {}
+
+NSPanelRoomLayout::NSPanelRoomLayout(
+    ::google::protobuf::Arena* arena,
+    const NSPanelRoomLayout& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  NSPanelRoomLayout* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::memcpy(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, room_id_),
+           reinterpret_cast<const char *>(&from._impl_) +
+               offsetof(Impl_, room_id_),
+           offsetof(Impl_, tile_density_) -
+               offsetof(Impl_, room_id_) +
+               sizeof(Impl_::tile_density_));
+
+  // @@protoc_insertion_point(copy_constructor:NSPanelRoomLayout)
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelRoomLayout::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : tiles_{visibility, arena},
+        light_group_a_name_(arena),
+        light_group_b_name_(arena),
+        _cached_size_{0} {}
+
+inline void NSPanelRoomLayout::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, room_id_),
+           0,
+           offsetof(Impl_, tile_density_) -
+               offsetof(Impl_, room_id_) +
+               sizeof(Impl_::tile_density_));
+}
+NSPanelRoomLayout::~NSPanelRoomLayout() {
+  // @@protoc_insertion_point(destructor:NSPanelRoomLayout)
+  SharedDtor(*this);
+}
+inline void NSPanelRoomLayout::SharedDtor(MessageLite& self) {
+  NSPanelRoomLayout& this_ = static_cast<NSPanelRoomLayout&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.light_group_a_name_.Destroy();
+  this_._impl_.light_group_b_name_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+inline void* NSPanelRoomLayout::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) NSPanelRoomLayout(arena);
+}
+constexpr auto NSPanelRoomLayout::InternalNewImpl_() {
+  constexpr auto arena_bits = ::google::protobuf::internal::EncodePlacementArenaOffsets({
+      PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tiles_) +
+          decltype(NSPanelRoomLayout::_impl_.tiles_)::
+              InternalGetArenaOffset(
+                  ::google::protobuf::Message::internal_visibility()),
+  });
+  if (arena_bits.has_value()) {
+    return ::google::protobuf::internal::MessageCreator::CopyInit(
+        sizeof(NSPanelRoomLayout), alignof(NSPanelRoomLayout), *arena_bits);
+  } else {
+    return ::google::protobuf::internal::MessageCreator(&NSPanelRoomLayout::PlacementNew_,
+                                 sizeof(NSPanelRoomLayout),
+                                 alignof(NSPanelRoomLayout));
+  }
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull NSPanelRoomLayout::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_NSPanelRoomLayout_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &NSPanelRoomLayout::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<NSPanelRoomLayout>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &NSPanelRoomLayout::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<NSPanelRoomLayout>(), &NSPanelRoomLayout::ByteSizeLong,
+            &NSPanelRoomLayout::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_._cached_size_),
+        false,
+    },
+    &NSPanelRoomLayout::kDescriptorMethods,
+    &descriptor_table_protobuf_5fnspanel_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* NSPanelRoomLayout::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<3, 5, 1, 62, 2> NSPanelRoomLayout::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    5, 56,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967264,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    5,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::NSPanelRoomLayout>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+    // int32 room_id = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelRoomLayout, _impl_.room_id_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.room_id_)}},
+    // int32 tile_density = 2;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelRoomLayout, _impl_.tile_density_), 63>(),
+     {16, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tile_density_)}},
+    // string light_group_a_name = 3;
+    {::_pbi::TcParser::FastUS1,
+     {26, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.light_group_a_name_)}},
+    // string light_group_b_name = 4;
+    {::_pbi::TcParser::FastUS1,
+     {34, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.light_group_b_name_)}},
+    // repeated .NSPanelRoomLayout.Tile tiles = 5;
+    {::_pbi::TcParser::FastMtR1,
+     {42, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tiles_)}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // int32 room_id = 1;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.room_id_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 tile_density = 2;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tile_density_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // string light_group_a_name = 3;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.light_group_a_name_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // string light_group_b_name = 4;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.light_group_b_name_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // repeated .NSPanelRoomLayout.Tile tiles = 5;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tiles_), 0, 0,
+    (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::NSPanelRoomLayout_Tile>()},
+  }}, {{
+    "\21\0\0\22\22\0\0\0"
+    "NSPanelRoomLayout"
+    "light_group_a_name"
+    "light_group_b_name"
+  }},
+};
+
+PROTOBUF_NOINLINE void NSPanelRoomLayout::Clear() {
+// @@protoc_insertion_point(message_clear_start:NSPanelRoomLayout)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.tiles_.Clear();
+  _impl_.light_group_a_name_.ClearToEmpty();
+  _impl_.light_group_b_name_.ClearToEmpty();
+  ::memset(&_impl_.room_id_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.tile_density_) -
+      reinterpret_cast<char*>(&_impl_.room_id_)) + sizeof(_impl_.tile_density_));
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* NSPanelRoomLayout::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const NSPanelRoomLayout& this_ = static_cast<const NSPanelRoomLayout&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* NSPanelRoomLayout::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const NSPanelRoomLayout& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:NSPanelRoomLayout)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // int32 room_id = 1;
+          if (this_._internal_room_id() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<1>(
+                    stream, this_._internal_room_id(), target);
+          }
+
+          // int32 tile_density = 2;
+          if (this_._internal_tile_density() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<2>(
+                    stream, this_._internal_tile_density(), target);
+          }
+
+          // string light_group_a_name = 3;
+          if (!this_._internal_light_group_a_name().empty()) {
+            const std::string& _s = this_._internal_light_group_a_name();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelRoomLayout.light_group_a_name");
+            target = stream->WriteStringMaybeAliased(3, _s, target);
+          }
+
+          // string light_group_b_name = 4;
+          if (!this_._internal_light_group_b_name().empty()) {
+            const std::string& _s = this_._internal_light_group_b_name();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelRoomLayout.light_group_b_name");
+            target = stream->WriteStringMaybeAliased(4, _s, target);
+          }
+
+          // repeated .NSPanelRoomLayout.Tile tiles = 5;
+          for (unsigned i = 0, n = static_cast<unsigned>(
+                                   this_._internal_tiles_size());
+               i < n; i++) {
+            const auto& repfield = this_._internal_tiles().Get(i);
+            target =
+                ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                    5, repfield, repfield.GetCachedSize(),
+                    target, stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:NSPanelRoomLayout)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t NSPanelRoomLayout::ByteSizeLong(const MessageLite& base) {
+          const NSPanelRoomLayout& this_ = static_cast<const NSPanelRoomLayout&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t NSPanelRoomLayout::ByteSizeLong() const {
+          const NSPanelRoomLayout& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:NSPanelRoomLayout)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+          ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+           {
+            // repeated .NSPanelRoomLayout.Tile tiles = 5;
+            {
+              total_size += 1UL * this_._internal_tiles_size();
+              for (const auto& msg : this_._internal_tiles()) {
+                total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+              }
+            }
+          }
+           {
+            // string light_group_a_name = 3;
+            if (!this_._internal_light_group_a_name().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_light_group_a_name());
+            }
+            // string light_group_b_name = 4;
+            if (!this_._internal_light_group_b_name().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_light_group_b_name());
+            }
+            // int32 room_id = 1;
+            if (this_._internal_room_id() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_room_id());
+            }
+            // int32 tile_density = 2;
+            if (this_._internal_tile_density() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_tile_density());
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void NSPanelRoomLayout::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<NSPanelRoomLayout*>(&to_msg);
+  auto& from = static_cast<const NSPanelRoomLayout&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:NSPanelRoomLayout)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  _this->_internal_mutable_tiles()->MergeFrom(
+      from._internal_tiles());
+  if (!from._internal_light_group_a_name().empty()) {
+    _this->_internal_set_light_group_a_name(from._internal_light_group_a_name());
+  }
+  if (!from._internal_light_group_b_name().empty()) {
+    _this->_internal_set_light_group_b_name(from._internal_light_group_b_name());
+  }
+  if (from._internal_room_id() != 0) {
+    _this->_impl_.room_id_ = from._impl_.room_id_;
+  }
+  if (from._internal_tile_density() != 0) {
+    _this->_impl_.tile_density_ = from._impl_.tile_density_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void NSPanelRoomLayout::CopyFrom(const NSPanelRoomLayout& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:NSPanelRoomLayout)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void NSPanelRoomLayout::InternalSwap(NSPanelRoomLayout* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  _impl_.tiles_.InternalSwap(&other->_impl_.tiles_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.light_group_a_name_, &other->_impl_.light_group_a_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.light_group_b_name_, &other->_impl_.light_group_b_name_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.tile_density_)
+      + sizeof(NSPanelRoomLayout::_impl_.tile_density_)
+      - PROTOBUF_FIELD_OFFSET(NSPanelRoomLayout, _impl_.room_id_)>(
+          reinterpret_cast<char*>(&_impl_.room_id_),
+          reinterpret_cast<char*>(&other->_impl_.room_id_));
+}
+
+::google::protobuf::Metadata NSPanelRoomLayout::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 class NSPanelRoomStatus::_Internal {
  public:
 };
@@ -6340,9 +7314,9 @@ NSPanelRoomStatus::NSPanelRoomStatus(
                offsetof(Impl_, id_),
            reinterpret_cast<const char *>(&from._impl_) +
                offsetof(Impl_, id_),
-           offsetof(Impl_, color_temperature_lights_known_) -
+           offsetof(Impl_, covers_state_) -
                offsetof(Impl_, id_) +
-               sizeof(Impl_::color_temperature_lights_known_));
+               sizeof(Impl_::covers_state_));
 
   // @@protoc_insertion_point(copy_constructor:NSPanelRoomStatus)
 }
@@ -6359,9 +7333,9 @@ inline void NSPanelRoomStatus::SharedCtor(::_pb::Arena* arena) {
   ::memset(reinterpret_cast<char *>(&_impl_) +
                offsetof(Impl_, id_),
            0,
-           offsetof(Impl_, color_temperature_lights_known_) -
+           offsetof(Impl_, covers_state_) -
                offsetof(Impl_, id_) +
-               sizeof(Impl_::color_temperature_lights_known_));
+               sizeof(Impl_::covers_state_));
 }
 NSPanelRoomStatus::~NSPanelRoomStatus() {
   // @@protoc_insertion_point(destructor:NSPanelRoomStatus)
@@ -6423,15 +7397,15 @@ const ::google::protobuf::internal::ClassData* NSPanelRoomStatus::GetClassData()
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<4, 15, 0, 38, 2> NSPanelRoomStatus::_table_ = {
+const ::_pbi::TcParseTable<5, 28, 0, 54, 2> NSPanelRoomStatus::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    15, 120,  // max_field_number, fast_idx_mask
+    28, 248,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294934528,  // skipmap
+    4026531840,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    15,  // num_field_entries
+    28,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     _class_data_.base(),
@@ -6487,6 +7461,48 @@ const ::_pbi::TcParseTable<4, 15, 0, 38, 2> NSPanelRoomStatus::_table_ = {
     // bool color_temperature_lights_known = 15;
     {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(NSPanelRoomStatus, _impl_.color_temperature_lights_known_), 63>(),
      {120, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.color_temperature_lights_known_)}},
+    // int32 num_lights = 16;
+    {::_pbi::TcParser::FastV32S2,
+     {384, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_lights_)}},
+    // int32 num_lights_on = 17;
+    {::_pbi::TcParser::FastV32S2,
+     {392, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_lights_on_)}},
+    // int32 num_group_a_lights = 18;
+    {::_pbi::TcParser::FastV32S2,
+     {400, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_a_lights_)}},
+    // int32 num_group_a_lights_on = 19;
+    {::_pbi::TcParser::FastV32S2,
+     {408, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_a_lights_on_)}},
+    // int32 group_a_dim_level = 20;
+    {::_pbi::TcParser::FastV32S2,
+     {416, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_a_dim_level_)}},
+    // int32 group_a_color_temperature_value = 21;
+    {::_pbi::TcParser::FastV32S2,
+     {424, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_a_color_temperature_value_)}},
+    // int32 num_group_b_lights = 22;
+    {::_pbi::TcParser::FastV32S2,
+     {432, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_b_lights_)}},
+    // int32 num_group_b_lights_on = 23;
+    {::_pbi::TcParser::FastV32S2,
+     {440, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_b_lights_on_)}},
+    // int32 group_b_dim_level = 24;
+    {::_pbi::TcParser::FastV32S2,
+     {448, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_b_dim_level_)}},
+    // int32 group_b_color_temperature_value = 25;
+    {::_pbi::TcParser::FastV32S2,
+     {456, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_b_color_temperature_value_)}},
+    // int32 active_media_player_id = 26;
+    {::_pbi::TcParser::FastV32S2,
+     {464, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.active_media_player_id_)}},
+    // int32 num_covers = 27;
+    {::_pbi::TcParser::FastV32S2,
+     {472, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_covers_)}},
+    // .NSPanelRoomStatus.RoomCoversState covers_state = 28;
+    {::_pbi::TcParser::FastV32S2,
+     {480, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.covers_state_)}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
   }}, {{
     65535, 65535
   }}, {{
@@ -6535,10 +7551,49 @@ const ::_pbi::TcParseTable<4, 15, 0, 38, 2> NSPanelRoomStatus::_table_ = {
     // bool color_temperature_lights_known = 15;
     {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.color_temperature_lights_known_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kBool)},
+    // int32 num_lights = 16;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_lights_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_lights_on = 17;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_lights_on_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_group_a_lights = 18;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_a_lights_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_group_a_lights_on = 19;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_a_lights_on_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 group_a_dim_level = 20;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_a_dim_level_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 group_a_color_temperature_value = 21;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_a_color_temperature_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_group_b_lights = 22;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_b_lights_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_group_b_lights_on = 23;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_group_b_lights_on_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 group_b_dim_level = 24;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_b_dim_level_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 group_b_color_temperature_value = 25;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.group_b_color_temperature_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 active_media_player_id = 26;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.active_media_player_id_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 num_covers = 27;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.num_covers_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // .NSPanelRoomStatus.RoomCoversState covers_state = 28;
+    {PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.covers_state_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
   }},
   // no aux_entries
   {{
-    "\21\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0"
+    "\21\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
     "NSPanelRoomStatus"
     "name"
   }},
@@ -6554,8 +7609,8 @@ PROTOBUF_NOINLINE void NSPanelRoomStatus::Clear() {
   _impl_.entity_page_ids_.Clear();
   _impl_.name_.ClearToEmpty();
   ::memset(&_impl_.id_, 0, static_cast<::size_t>(
-      reinterpret_cast<char*>(&_impl_.color_temperature_lights_known_) -
-      reinterpret_cast<char*>(&_impl_.id_)) + sizeof(_impl_.color_temperature_lights_known_));
+      reinterpret_cast<char*>(&_impl_.covers_state_) -
+      reinterpret_cast<char*>(&_impl_.id_)) + sizeof(_impl_.covers_state_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -6682,6 +7737,97 @@ PROTOBUF_NOINLINE void NSPanelRoomStatus::Clear() {
                 15, this_._internal_color_temperature_lights_known(), target);
           }
 
+          // int32 num_lights = 16;
+          if (this_._internal_num_lights() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                16, this_._internal_num_lights(), target);
+          }
+
+          // int32 num_lights_on = 17;
+          if (this_._internal_num_lights_on() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                17, this_._internal_num_lights_on(), target);
+          }
+
+          // int32 num_group_a_lights = 18;
+          if (this_._internal_num_group_a_lights() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                18, this_._internal_num_group_a_lights(), target);
+          }
+
+          // int32 num_group_a_lights_on = 19;
+          if (this_._internal_num_group_a_lights_on() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                19, this_._internal_num_group_a_lights_on(), target);
+          }
+
+          // int32 group_a_dim_level = 20;
+          if (this_._internal_group_a_dim_level() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                20, this_._internal_group_a_dim_level(), target);
+          }
+
+          // int32 group_a_color_temperature_value = 21;
+          if (this_._internal_group_a_color_temperature_value() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                21, this_._internal_group_a_color_temperature_value(), target);
+          }
+
+          // int32 num_group_b_lights = 22;
+          if (this_._internal_num_group_b_lights() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                22, this_._internal_num_group_b_lights(), target);
+          }
+
+          // int32 num_group_b_lights_on = 23;
+          if (this_._internal_num_group_b_lights_on() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                23, this_._internal_num_group_b_lights_on(), target);
+          }
+
+          // int32 group_b_dim_level = 24;
+          if (this_._internal_group_b_dim_level() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                24, this_._internal_group_b_dim_level(), target);
+          }
+
+          // int32 group_b_color_temperature_value = 25;
+          if (this_._internal_group_b_color_temperature_value() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                25, this_._internal_group_b_color_temperature_value(), target);
+          }
+
+          // int32 active_media_player_id = 26;
+          if (this_._internal_active_media_player_id() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                26, this_._internal_active_media_player_id(), target);
+          }
+
+          // int32 num_covers = 27;
+          if (this_._internal_num_covers() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteInt32ToArray(
+                27, this_._internal_num_covers(), target);
+          }
+
+          // .NSPanelRoomStatus.RoomCoversState covers_state = 28;
+          if (this_._internal_covers_state() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                28, this_._internal_covers_state(), target);
+          }
+
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
             target =
                 ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -6785,6 +7931,71 @@ PROTOBUF_NOINLINE void NSPanelRoomStatus::Clear() {
             if (this_._internal_color_temperature_lights_known() != 0) {
               total_size += 2;
             }
+            // int32 num_lights = 16;
+            if (this_._internal_num_lights() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_lights());
+            }
+            // int32 num_lights_on = 17;
+            if (this_._internal_num_lights_on() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_lights_on());
+            }
+            // int32 num_group_a_lights = 18;
+            if (this_._internal_num_group_a_lights() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_group_a_lights());
+            }
+            // int32 num_group_a_lights_on = 19;
+            if (this_._internal_num_group_a_lights_on() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_group_a_lights_on());
+            }
+            // int32 group_a_dim_level = 20;
+            if (this_._internal_group_a_dim_level() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_group_a_dim_level());
+            }
+            // int32 group_a_color_temperature_value = 21;
+            if (this_._internal_group_a_color_temperature_value() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_group_a_color_temperature_value());
+            }
+            // int32 num_group_b_lights = 22;
+            if (this_._internal_num_group_b_lights() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_group_b_lights());
+            }
+            // int32 num_group_b_lights_on = 23;
+            if (this_._internal_num_group_b_lights_on() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_group_b_lights_on());
+            }
+            // int32 group_b_dim_level = 24;
+            if (this_._internal_group_b_dim_level() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_group_b_dim_level());
+            }
+            // int32 group_b_color_temperature_value = 25;
+            if (this_._internal_group_b_color_temperature_value() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_group_b_color_temperature_value());
+            }
+            // int32 active_media_player_id = 26;
+            if (this_._internal_active_media_player_id() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_active_media_player_id());
+            }
+            // int32 num_covers = 27;
+            if (this_._internal_num_covers() != 0) {
+              total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
+                                              this_._internal_num_covers());
+            }
+            // .NSPanelRoomStatus.RoomCoversState covers_state = 28;
+            if (this_._internal_covers_state() != 0) {
+              total_size += 2 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_covers_state());
+            }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
                                                      &this_._impl_._cached_size_);
@@ -6841,6 +8052,45 @@ void NSPanelRoomStatus::MergeImpl(::google::protobuf::MessageLite& to_msg, const
   if (from._internal_color_temperature_lights_known() != 0) {
     _this->_impl_.color_temperature_lights_known_ = from._impl_.color_temperature_lights_known_;
   }
+  if (from._internal_num_lights() != 0) {
+    _this->_impl_.num_lights_ = from._impl_.num_lights_;
+  }
+  if (from._internal_num_lights_on() != 0) {
+    _this->_impl_.num_lights_on_ = from._impl_.num_lights_on_;
+  }
+  if (from._internal_num_group_a_lights() != 0) {
+    _this->_impl_.num_group_a_lights_ = from._impl_.num_group_a_lights_;
+  }
+  if (from._internal_num_group_a_lights_on() != 0) {
+    _this->_impl_.num_group_a_lights_on_ = from._impl_.num_group_a_lights_on_;
+  }
+  if (from._internal_group_a_dim_level() != 0) {
+    _this->_impl_.group_a_dim_level_ = from._impl_.group_a_dim_level_;
+  }
+  if (from._internal_group_a_color_temperature_value() != 0) {
+    _this->_impl_.group_a_color_temperature_value_ = from._impl_.group_a_color_temperature_value_;
+  }
+  if (from._internal_num_group_b_lights() != 0) {
+    _this->_impl_.num_group_b_lights_ = from._impl_.num_group_b_lights_;
+  }
+  if (from._internal_num_group_b_lights_on() != 0) {
+    _this->_impl_.num_group_b_lights_on_ = from._impl_.num_group_b_lights_on_;
+  }
+  if (from._internal_group_b_dim_level() != 0) {
+    _this->_impl_.group_b_dim_level_ = from._impl_.group_b_dim_level_;
+  }
+  if (from._internal_group_b_color_temperature_value() != 0) {
+    _this->_impl_.group_b_color_temperature_value_ = from._impl_.group_b_color_temperature_value_;
+  }
+  if (from._internal_active_media_player_id() != 0) {
+    _this->_impl_.active_media_player_id_ = from._impl_.active_media_player_id_;
+  }
+  if (from._internal_num_covers() != 0) {
+    _this->_impl_.num_covers_ = from._impl_.num_covers_;
+  }
+  if (from._internal_covers_state() != 0) {
+    _this->_impl_.covers_state_ = from._impl_.covers_state_;
+  }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
 
@@ -6860,8 +8110,8 @@ void NSPanelRoomStatus::InternalSwap(NSPanelRoomStatus* PROTOBUF_RESTRICT other)
   _impl_.entity_page_ids_.InternalSwap(&other->_impl_.entity_page_ids_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.name_, &other->_impl_.name_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.color_temperature_lights_known_)
-      + sizeof(NSPanelRoomStatus::_impl_.color_temperature_lights_known_)
+      PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.covers_state_)
+      + sizeof(NSPanelRoomStatus::_impl_.covers_state_)
       - PROTOBUF_FIELD_OFFSET(NSPanelRoomStatus, _impl_.id_)>(
           reinterpret_cast<char*>(&_impl_.id_),
           reinterpret_cast<char*>(&other->_impl_.id_));
@@ -11785,6 +13035,488 @@ void NSPanelMQTTManagerCommand_CoverCommand::InternalSwap(NSPanelMQTTManagerComm
 }
 // ===================================================================
 
+class NSPanelMQTTManagerCommand_TileTap::_Internal {
+ public:
+};
+
+NSPanelMQTTManagerCommand_TileTap::NSPanelMQTTManagerCommand_TileTap(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:NSPanelMQTTManagerCommand.TileTap)
+}
+NSPanelMQTTManagerCommand_TileTap::NSPanelMQTTManagerCommand_TileTap(
+    ::google::protobuf::Arena* arena, const NSPanelMQTTManagerCommand_TileTap& from)
+    : NSPanelMQTTManagerCommand_TileTap(arena) {
+  MergeFrom(from);
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelMQTTManagerCommand_TileTap::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void NSPanelMQTTManagerCommand_TileTap::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, kind_),
+           0,
+           offsetof(Impl_, id_) -
+               offsetof(Impl_, kind_) +
+               sizeof(Impl_::id_));
+}
+NSPanelMQTTManagerCommand_TileTap::~NSPanelMQTTManagerCommand_TileTap() {
+  // @@protoc_insertion_point(destructor:NSPanelMQTTManagerCommand.TileTap)
+  SharedDtor(*this);
+}
+inline void NSPanelMQTTManagerCommand_TileTap::SharedDtor(MessageLite& self) {
+  NSPanelMQTTManagerCommand_TileTap& this_ = static_cast<NSPanelMQTTManagerCommand_TileTap&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* NSPanelMQTTManagerCommand_TileTap::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) NSPanelMQTTManagerCommand_TileTap(arena);
+}
+constexpr auto NSPanelMQTTManagerCommand_TileTap::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(NSPanelMQTTManagerCommand_TileTap),
+                                            alignof(NSPanelMQTTManagerCommand_TileTap));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull NSPanelMQTTManagerCommand_TileTap::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_NSPanelMQTTManagerCommand_TileTap_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &NSPanelMQTTManagerCommand_TileTap::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<NSPanelMQTTManagerCommand_TileTap>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &NSPanelMQTTManagerCommand_TileTap::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<NSPanelMQTTManagerCommand_TileTap>(), &NSPanelMQTTManagerCommand_TileTap::ByteSizeLong,
+            &NSPanelMQTTManagerCommand_TileTap::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_._cached_size_),
+        false,
+    },
+    &NSPanelMQTTManagerCommand_TileTap::kDescriptorMethods,
+    &descriptor_table_protobuf_5fnspanel_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* NSPanelMQTTManagerCommand_TileTap::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<1, 2, 0, 0, 2> NSPanelMQTTManagerCommand_TileTap::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    2, 8,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967292,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    2,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_TileTap>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // int32 id = 2;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelMQTTManagerCommand_TileTap, _impl_.id_), 63>(),
+     {16, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.id_)}},
+    // .NSPanelRoomLayout.Tile.Kind kind = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelMQTTManagerCommand_TileTap, _impl_.kind_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.kind_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .NSPanelRoomLayout.Tile.Kind kind = 1;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.kind_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+    // int32 id = 2;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.id_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+
+PROTOBUF_NOINLINE void NSPanelMQTTManagerCommand_TileTap::Clear() {
+// @@protoc_insertion_point(message_clear_start:NSPanelMQTTManagerCommand.TileTap)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  ::memset(&_impl_.kind_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.id_) -
+      reinterpret_cast<char*>(&_impl_.kind_)) + sizeof(_impl_.id_));
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* NSPanelMQTTManagerCommand_TileTap::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const NSPanelMQTTManagerCommand_TileTap& this_ = static_cast<const NSPanelMQTTManagerCommand_TileTap&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* NSPanelMQTTManagerCommand_TileTap::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const NSPanelMQTTManagerCommand_TileTap& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:NSPanelMQTTManagerCommand.TileTap)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // .NSPanelRoomLayout.Tile.Kind kind = 1;
+          if (this_._internal_kind() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                1, this_._internal_kind(), target);
+          }
+
+          // int32 id = 2;
+          if (this_._internal_id() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<2>(
+                    stream, this_._internal_id(), target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:NSPanelMQTTManagerCommand.TileTap)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t NSPanelMQTTManagerCommand_TileTap::ByteSizeLong(const MessageLite& base) {
+          const NSPanelMQTTManagerCommand_TileTap& this_ = static_cast<const NSPanelMQTTManagerCommand_TileTap&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t NSPanelMQTTManagerCommand_TileTap::ByteSizeLong() const {
+          const NSPanelMQTTManagerCommand_TileTap& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:NSPanelMQTTManagerCommand.TileTap)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+          ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+           {
+            // .NSPanelRoomLayout.Tile.Kind kind = 1;
+            if (this_._internal_kind() != 0) {
+              total_size += 1 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_kind());
+            }
+            // int32 id = 2;
+            if (this_._internal_id() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_id());
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void NSPanelMQTTManagerCommand_TileTap::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<NSPanelMQTTManagerCommand_TileTap*>(&to_msg);
+  auto& from = static_cast<const NSPanelMQTTManagerCommand_TileTap&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:NSPanelMQTTManagerCommand.TileTap)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from._internal_kind() != 0) {
+    _this->_impl_.kind_ = from._impl_.kind_;
+  }
+  if (from._internal_id() != 0) {
+    _this->_impl_.id_ = from._impl_.id_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void NSPanelMQTTManagerCommand_TileTap::CopyFrom(const NSPanelMQTTManagerCommand_TileTap& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:NSPanelMQTTManagerCommand.TileTap)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void NSPanelMQTTManagerCommand_TileTap::InternalSwap(NSPanelMQTTManagerCommand_TileTap* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.id_)
+      + sizeof(NSPanelMQTTManagerCommand_TileTap::_impl_.id_)
+      - PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_TileTap, _impl_.kind_)>(
+          reinterpret_cast<char*>(&_impl_.kind_),
+          reinterpret_cast<char*>(&other->_impl_.kind_));
+}
+
+::google::protobuf::Metadata NSPanelMQTTManagerCommand_TileTap::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class NSPanelMQTTManagerCommand_RoomCoversCommand::_Internal {
+ public:
+};
+
+NSPanelMQTTManagerCommand_RoomCoversCommand::NSPanelMQTTManagerCommand_RoomCoversCommand(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:NSPanelMQTTManagerCommand.RoomCoversCommand)
+}
+NSPanelMQTTManagerCommand_RoomCoversCommand::NSPanelMQTTManagerCommand_RoomCoversCommand(
+    ::google::protobuf::Arena* arena, const NSPanelMQTTManagerCommand_RoomCoversCommand& from)
+    : NSPanelMQTTManagerCommand_RoomCoversCommand(arena) {
+  MergeFrom(from);
+}
+inline PROTOBUF_NDEBUG_INLINE NSPanelMQTTManagerCommand_RoomCoversCommand::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void NSPanelMQTTManagerCommand_RoomCoversCommand::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, room_id_),
+           0,
+           offsetof(Impl_, action_) -
+               offsetof(Impl_, room_id_) +
+               sizeof(Impl_::action_));
+}
+NSPanelMQTTManagerCommand_RoomCoversCommand::~NSPanelMQTTManagerCommand_RoomCoversCommand() {
+  // @@protoc_insertion_point(destructor:NSPanelMQTTManagerCommand.RoomCoversCommand)
+  SharedDtor(*this);
+}
+inline void NSPanelMQTTManagerCommand_RoomCoversCommand::SharedDtor(MessageLite& self) {
+  NSPanelMQTTManagerCommand_RoomCoversCommand& this_ = static_cast<NSPanelMQTTManagerCommand_RoomCoversCommand&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* NSPanelMQTTManagerCommand_RoomCoversCommand::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) NSPanelMQTTManagerCommand_RoomCoversCommand(arena);
+}
+constexpr auto NSPanelMQTTManagerCommand_RoomCoversCommand::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(NSPanelMQTTManagerCommand_RoomCoversCommand),
+                                            alignof(NSPanelMQTTManagerCommand_RoomCoversCommand));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull NSPanelMQTTManagerCommand_RoomCoversCommand::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_NSPanelMQTTManagerCommand_RoomCoversCommand_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &NSPanelMQTTManagerCommand_RoomCoversCommand::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<NSPanelMQTTManagerCommand_RoomCoversCommand>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &NSPanelMQTTManagerCommand_RoomCoversCommand::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<NSPanelMQTTManagerCommand_RoomCoversCommand>(), &NSPanelMQTTManagerCommand_RoomCoversCommand::ByteSizeLong,
+            &NSPanelMQTTManagerCommand_RoomCoversCommand::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_._cached_size_),
+        false,
+    },
+    &NSPanelMQTTManagerCommand_RoomCoversCommand::kDescriptorMethods,
+    &descriptor_table_protobuf_5fnspanel_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* NSPanelMQTTManagerCommand_RoomCoversCommand::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<1, 2, 0, 0, 2> NSPanelMQTTManagerCommand_RoomCoversCommand::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    2, 8,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967292,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    2,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_RoomCoversCommand>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .NSPanelMQTTManagerCommand.CoverCommand.Action action = 2;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.action_), 63>(),
+     {16, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.action_)}},
+    // int32 room_id = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.room_id_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.room_id_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // int32 room_id = 1;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.room_id_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // .NSPanelMQTTManagerCommand.CoverCommand.Action action = 2;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.action_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+
+PROTOBUF_NOINLINE void NSPanelMQTTManagerCommand_RoomCoversCommand::Clear() {
+// @@protoc_insertion_point(message_clear_start:NSPanelMQTTManagerCommand.RoomCoversCommand)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  ::memset(&_impl_.room_id_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.action_) -
+      reinterpret_cast<char*>(&_impl_.room_id_)) + sizeof(_impl_.action_));
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* NSPanelMQTTManagerCommand_RoomCoversCommand::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const NSPanelMQTTManagerCommand_RoomCoversCommand& this_ = static_cast<const NSPanelMQTTManagerCommand_RoomCoversCommand&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* NSPanelMQTTManagerCommand_RoomCoversCommand::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const NSPanelMQTTManagerCommand_RoomCoversCommand& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:NSPanelMQTTManagerCommand.RoomCoversCommand)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // int32 room_id = 1;
+          if (this_._internal_room_id() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<1>(
+                    stream, this_._internal_room_id(), target);
+          }
+
+          // .NSPanelMQTTManagerCommand.CoverCommand.Action action = 2;
+          if (this_._internal_action() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                2, this_._internal_action(), target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:NSPanelMQTTManagerCommand.RoomCoversCommand)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t NSPanelMQTTManagerCommand_RoomCoversCommand::ByteSizeLong(const MessageLite& base) {
+          const NSPanelMQTTManagerCommand_RoomCoversCommand& this_ = static_cast<const NSPanelMQTTManagerCommand_RoomCoversCommand&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t NSPanelMQTTManagerCommand_RoomCoversCommand::ByteSizeLong() const {
+          const NSPanelMQTTManagerCommand_RoomCoversCommand& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:NSPanelMQTTManagerCommand.RoomCoversCommand)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+          ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+           {
+            // int32 room_id = 1;
+            if (this_._internal_room_id() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_room_id());
+            }
+            // .NSPanelMQTTManagerCommand.CoverCommand.Action action = 2;
+            if (this_._internal_action() != 0) {
+              total_size += 1 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_action());
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void NSPanelMQTTManagerCommand_RoomCoversCommand::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<NSPanelMQTTManagerCommand_RoomCoversCommand*>(&to_msg);
+  auto& from = static_cast<const NSPanelMQTTManagerCommand_RoomCoversCommand&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:NSPanelMQTTManagerCommand.RoomCoversCommand)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from._internal_room_id() != 0) {
+    _this->_impl_.room_id_ = from._impl_.room_id_;
+  }
+  if (from._internal_action() != 0) {
+    _this->_impl_.action_ = from._impl_.action_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void NSPanelMQTTManagerCommand_RoomCoversCommand::CopyFrom(const NSPanelMQTTManagerCommand_RoomCoversCommand& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:NSPanelMQTTManagerCommand.RoomCoversCommand)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void NSPanelMQTTManagerCommand_RoomCoversCommand::InternalSwap(NSPanelMQTTManagerCommand_RoomCoversCommand* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.action_)
+      + sizeof(NSPanelMQTTManagerCommand_RoomCoversCommand::_impl_.action_)
+      - PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand_RoomCoversCommand, _impl_.room_id_)>(
+          reinterpret_cast<char*>(&_impl_.room_id_),
+          reinterpret_cast<char*>(&other->_impl_.room_id_));
+}
+
+::google::protobuf::Metadata NSPanelMQTTManagerCommand_RoomCoversCommand::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 class NSPanelMQTTManagerCommand_LvglLook::_Internal {
  public:
 };
@@ -12194,6 +13926,32 @@ void NSPanelMQTTManagerCommand::set_allocated_lvgl_look(::NSPanelMQTTManagerComm
   }
   // @@protoc_insertion_point(field_set_allocated:NSPanelMQTTManagerCommand.lvgl_look)
 }
+void NSPanelMQTTManagerCommand::set_allocated_tile_tap(::NSPanelMQTTManagerCommand_TileTap* tile_tap) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_CommandData();
+  if (tile_tap) {
+    ::google::protobuf::Arena* submessage_arena = tile_tap->GetArena();
+    if (message_arena != submessage_arena) {
+      tile_tap = ::google::protobuf::internal::GetOwnedMessage(message_arena, tile_tap, submessage_arena);
+    }
+    set_has_tile_tap();
+    _impl_.CommandData_.tile_tap_ = tile_tap;
+  }
+  // @@protoc_insertion_point(field_set_allocated:NSPanelMQTTManagerCommand.tile_tap)
+}
+void NSPanelMQTTManagerCommand::set_allocated_room_covers_command(::NSPanelMQTTManagerCommand_RoomCoversCommand* room_covers_command) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_CommandData();
+  if (room_covers_command) {
+    ::google::protobuf::Arena* submessage_arena = room_covers_command->GetArena();
+    if (message_arena != submessage_arena) {
+      room_covers_command = ::google::protobuf::internal::GetOwnedMessage(message_arena, room_covers_command, submessage_arena);
+    }
+    set_has_room_covers_command();
+    _impl_.CommandData_.room_covers_command_ = room_covers_command;
+  }
+  // @@protoc_insertion_point(field_set_allocated:NSPanelMQTTManagerCommand.room_covers_command)
+}
 NSPanelMQTTManagerCommand::NSPanelMQTTManagerCommand(::google::protobuf::Arena* arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, _class_data_.base()) {
@@ -12259,6 +14017,12 @@ NSPanelMQTTManagerCommand::NSPanelMQTTManagerCommand(
         break;
       case kLvglLook:
         _impl_.CommandData_.lvgl_look_ = ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_LvglLook>(arena, *from._impl_.CommandData_.lvgl_look_);
+        break;
+      case kTileTap:
+        _impl_.CommandData_.tile_tap_ = ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_TileTap>(arena, *from._impl_.CommandData_.tile_tap_);
+        break;
+      case kRoomCoversCommand:
+        _impl_.CommandData_.room_covers_command_ = ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_RoomCoversCommand>(arena, *from._impl_.CommandData_.room_covers_command_);
         break;
   }
 
@@ -12381,6 +14145,22 @@ void NSPanelMQTTManagerCommand::clear_CommandData() {
       }
       break;
     }
+    case kTileTap: {
+      if (GetArena() == nullptr) {
+        delete _impl_.CommandData_.tile_tap_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.CommandData_.tile_tap_);
+      }
+      break;
+    }
+    case kRoomCoversCommand: {
+      if (GetArena() == nullptr) {
+        delete _impl_.CommandData_.room_covers_command_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.CommandData_.room_covers_command_);
+      }
+      break;
+    }
     case COMMANDDATA_NOT_SET: {
       break;
     }
@@ -12425,16 +14205,16 @@ const ::google::protobuf::internal::ClassData* NSPanelMQTTManagerCommand::GetCla
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<0, 12, 11, 0, 7> NSPanelMQTTManagerCommand::_table_ = {
+const ::_pbi::TcParseTable<0, 14, 13, 0, 7> NSPanelMQTTManagerCommand::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
     100, 0,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294965248,  // skipmap
+    4294959104,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    12,  // num_field_entries
-    11,  // num_aux_entries
+    14,  // num_field_entries
+    13,  // num_aux_entries
     offsetof(decltype(_table_), aux_entries),
     _class_data_.base(),
     nullptr,  // post_loop_handler
@@ -12448,7 +14228,7 @@ const ::_pbi::TcParseTable<0, 12, 11, 0, 7> NSPanelMQTTManagerCommand::_table_ =
      {1696, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand, _impl_.nspanel_id_)}},
   }}, {{
     100, 0, 1,
-    65534, 11,
+    65534, 13,
     65535, 65535
   }}, {{
     // .NSPanelMQTTManagerCommand.FirstPageTurnLightOn first_page_turn_on = 1;
@@ -12484,6 +14264,12 @@ const ::_pbi::TcParseTable<0, 12, 11, 0, 7> NSPanelMQTTManagerCommand::_table_ =
     // .NSPanelMQTTManagerCommand.LvglLook lvgl_look = 11;
     {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand, _impl_.CommandData_.lvgl_look_), _Internal::kOneofCaseOffset + 0, 10,
     (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+    // .NSPanelMQTTManagerCommand.TileTap tile_tap = 12;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand, _impl_.CommandData_.tile_tap_), _Internal::kOneofCaseOffset + 0, 11,
+    (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+    // .NSPanelMQTTManagerCommand.RoomCoversCommand room_covers_command = 13;
+    {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand, _impl_.CommandData_.room_covers_command_), _Internal::kOneofCaseOffset + 0, 12,
+    (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     // int32 nspanel_id = 100;
     {PROTOBUF_FIELD_OFFSET(NSPanelMQTTManagerCommand, _impl_.nspanel_id_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
@@ -12499,6 +14285,8 @@ const ::_pbi::TcParseTable<0, 12, 11, 0, 7> NSPanelMQTTManagerCommand::_table_ =
     {::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_MediaPlayerCommand>()},
     {::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_CoverCommand>()},
     {::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_LvglLook>()},
+    {::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_TileTap>()},
+    {::_pbi::TcParser::GetTable<::NSPanelMQTTManagerCommand_RoomCoversCommand>()},
   }}, {{
   }},
 };
@@ -12594,6 +14382,18 @@ PROTOBUF_NOINLINE void NSPanelMQTTManagerCommand::Clear() {
             case kLvglLook: {
               target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
                   11, *this_._impl_.CommandData_.lvgl_look_, this_._impl_.CommandData_.lvgl_look_->GetCachedSize(), target,
+                  stream);
+              break;
+            }
+            case kTileTap: {
+              target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                  12, *this_._impl_.CommandData_.tile_tap_, this_._impl_.CommandData_.tile_tap_->GetCachedSize(), target,
+                  stream);
+              break;
+            }
+            case kRoomCoversCommand: {
+              target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                  13, *this_._impl_.CommandData_.room_covers_command_, this_._impl_.CommandData_.room_covers_command_->GetCachedSize(), target,
                   stream);
               break;
             }
@@ -12702,6 +14502,18 @@ PROTOBUF_NOINLINE void NSPanelMQTTManagerCommand::Clear() {
             case kLvglLook: {
               total_size += 1 +
                             ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.CommandData_.lvgl_look_);
+              break;
+            }
+            // .NSPanelMQTTManagerCommand.TileTap tile_tap = 12;
+            case kTileTap: {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.CommandData_.tile_tap_);
+              break;
+            }
+            // .NSPanelMQTTManagerCommand.RoomCoversCommand room_covers_command = 13;
+            case kRoomCoversCommand: {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.CommandData_.room_covers_command_);
               break;
             }
             case COMMANDDATA_NOT_SET: {
@@ -12831,6 +14643,24 @@ void NSPanelMQTTManagerCommand::MergeImpl(::google::protobuf::MessageLite& to_ms
               ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_LvglLook>(arena, *from._impl_.CommandData_.lvgl_look_);
         } else {
           _this->_impl_.CommandData_.lvgl_look_->MergeFrom(from._internal_lvgl_look());
+        }
+        break;
+      }
+      case kTileTap: {
+        if (oneof_needs_init) {
+          _this->_impl_.CommandData_.tile_tap_ =
+              ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_TileTap>(arena, *from._impl_.CommandData_.tile_tap_);
+        } else {
+          _this->_impl_.CommandData_.tile_tap_->MergeFrom(from._internal_tile_tap());
+        }
+        break;
+      }
+      case kRoomCoversCommand: {
+        if (oneof_needs_init) {
+          _this->_impl_.CommandData_.room_covers_command_ =
+              ::google::protobuf::Message::CopyConstruct<::NSPanelMQTTManagerCommand_RoomCoversCommand>(arena, *from._impl_.CommandData_.room_covers_command_);
+        } else {
+          _this->_impl_.CommandData_.room_covers_command_->MergeFrom(from._internal_room_covers_command());
         }
         break;
       }
