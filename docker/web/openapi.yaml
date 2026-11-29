@@ -646,6 +646,116 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomDetail'
           description: ''
+  /rest/v2/rooms/{id}/layout:
+    get:
+      operationId: get_room_layout
+      description: 'DRF''s own error shape ({"field": [messages]}, {"detail": ...}),
+        as the layout editor maps it onto its fields.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - rooms
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomLayout'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
+    put:
+      operationId: update_room_layout
+      description: 'DRF''s own error shape ({"field": [messages]}, {"detail": ...}),
+        as the layout editor maps it onto its fields.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - rooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomLayoutUpdateRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomLayout'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomLayoutErrors'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
+  /rest/v2/rooms/{id}/layout/reset:
+    post:
+      operationId: reset_room_layout
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - rooms
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomLayout'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomDetail'
+          description: ''
   /rest/v2/settings:
     get:
       operationId: settings_retrieve
@@ -763,6 +873,16 @@ components:
       description: |-
         * `eu` - eu
         * `us` - us
+    DensityEnum:
+      enum:
+      - 4
+      - 6
+      - 8
+      type: integer
+      description: |-
+        * `4` - 4
+        * `6` - 6
+        * `8` - 8
     Detail:
       type: object
       description: DRF's error body for a request it rejects before validation, e.g.
@@ -1053,6 +1173,14 @@ components:
             $ref: '#/components/schemas/ImportItemRequest'
           description: 'In the order they should be placed in each room: the order
             of the candidates table.'
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/PlacementEnum'
+          description: |-
+            Default "group". Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
+
+            * `group` - group
+            * `end` - end
       required:
       - items
     ImportResult:
@@ -1094,6 +1222,74 @@ components:
       - page_id
       - position
       - room_id
+    KindEnum:
+      enum:
+      - entity
+      - scene
+      type: string
+      description: |-
+        * `entity` - entity
+        * `scene` - scene
+    LayoutChip:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        id:
+          type: integer
+      required:
+      - id
+      - kind
+    LayoutGroupNames:
+      type: object
+      properties:
+        a:
+          type: string
+        b:
+          type: string
+      required:
+      - a
+      - b
+    LayoutGroupNamesUpdateRequest:
+      type: object
+      properties:
+        a:
+          type: string
+          minLength: 1
+          description: Leading and trailing whitespace is removed.
+          maxLength: 30
+        b:
+          type: string
+          minLength: 1
+          description: Leading and trailing whitespace is removed.
+          maxLength: 30
+    LayoutItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        id:
+          type: integer
+        domain:
+          type: string
+          description: The entity type, or "scene".
+        name:
+          type: string
+      required:
+      - domain
+      - id
+      - kind
+      - name
+    LayoutOrderKeyRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        id:
+          type: integer
+      required:
+      - id
+      - kind
     LightsOnSourceEnum:
       enum:
       - home_assistant
@@ -1634,6 +1830,14 @@ components:
           description: Leading and trailing whitespace is removed. Blank clears the
             token.
           maxLength: 255
+    PlacementEnum:
+      enum:
+      - group
+      - end
+      type: string
+      description: |-
+        * `group` - group
+        * `end` - end
     ReasonEnum:
       enum:
       - already_imported
@@ -1780,6 +1984,82 @@ components:
       required:
       - area_id
       - friendly_name
+    RoomLayout:
+      type: object
+      description: A room's layout. order is the order of the tiles on the panel,
+        which pages them density at a time.
+      properties:
+        density:
+          allOf:
+          - $ref: '#/components/schemas/DensityEnum'
+          description: |-
+            Tiles per page.
+
+            * `4` - 4
+            * `6` - 6
+            * `8` - 8
+        custom:
+          type: boolean
+          description: 'False: the order is computed (lights, media players, covers,
+            climate, switches, buttons, scenes; then by name). True: as set by the
+            user.'
+        group_names:
+          $ref: '#/components/schemas/LayoutGroupNames'
+        order:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutItem'
+        overview_chips:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutChip'
+          description: 'The scenes shown as chips on the panel''s overview: the first
+            scenes in order.'
+      required:
+      - custom
+      - density
+      - group_names
+      - order
+      - overview_chips
+    RoomLayoutErrors:
+      type: object
+      description: 'A 400 from PUT: error messages by field name.'
+      properties:
+        density:
+          type: array
+          items:
+            type: string
+        order:
+          type: array
+          items:
+            type: string
+          description: 'For example "Missing: entity 12." and "Not in this room: scene
+            9."'
+        group_names:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        non_field_errors:
+          type: array
+          items:
+            type: string
+        detail:
+          type: string
+    RoomLayoutUpdateRequest:
+      type: object
+      properties:
+        density:
+          type: integer
+          description: 'Tiles per page: 4, 6 or 8.'
+        order:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayoutOrderKeyRequest'
+          description: Every tile of the room, each once. Sets custom to true.
+        group_names:
+          $ref: '#/components/schemas/LayoutGroupNamesUpdateRequest'
     RoomLink:
       type: object
       properties:

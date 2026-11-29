@@ -25,6 +25,7 @@ from .entity_data import (
     build_media_player_entity_data,
     build_thermostat_entity_data,
 )
+from . import room_layout
 from .apps import create_entity_pages_for_room, send_mqttmanager_reload_command
 from .models import Entity, LightState, NSPanel, RelayGroup, Room, RoomEntitiesPage, Scene, Settings
 
@@ -775,6 +776,19 @@ def get_controller_error(entity_type, controller):
     return None
 
 
+def get_new_row_placement_error(data):
+    """Why the optional "placement" of a create request is invalid (D13: "group" or "end"), or None."""
+    if data.get("placement", "group") not in ("group", "end"):
+        return 'placement must be "group" or "end".'
+    return None
+
+
+def place_new_row(row, room, data):
+    """D13: a new row goes at the end of a custom-ordered room when asked to. Otherwise (and in an automatic room) the signals place it."""
+    if row.pk is None and room is not None and data.get("placement", "group") == "end":
+        row.room_order = room_layout.next_end_order(room)
+
+
 def get_placement_error(obj, room, entities_page, room_view_position):
     """Return why obj (an Entity or Scene) cannot go in that slot, or None if it can.
 
@@ -864,6 +878,9 @@ def put_light_entity(request):
             "openhab_item_rgb",
         ]
         data = json.loads(request.body)["values"]
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_light_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -906,6 +923,7 @@ def put_light_entity(request):
         new_light.room_view_position = room_view_position
 
         new_light.entity_data = entity_data
+        place_new_row(new_light, room, data)
         new_light.save()
         send_mqttmanager_reload_command()
 
@@ -943,6 +961,9 @@ def put_switch_entity(request):
             "openhab_item_switch",
         ]
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -975,6 +996,7 @@ def put_switch_entity(request):
         new_switch.room_view_position = room_view_position
 
         new_switch.entity_data = entity_data
+        place_new_row(new_switch, room, data)
         new_switch.save()
         send_mqttmanager_reload_command()
 
@@ -1013,6 +1035,9 @@ def put_button_entity(request):
             "mqtt_payload",
         ]
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -1046,6 +1071,7 @@ def put_button_entity(request):
         new_button.room_view_position = room_view_position
 
         new_button.entity_data = entity_data
+        place_new_row(new_button, room, data)
         new_button.save()
         send_mqttmanager_reload_command()
 
@@ -1097,6 +1123,9 @@ def put_thermostat_entity(request):
         required_mode_fields = ["icon", "label", "value"]  # Fields required in each ..._modes items
 
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -1149,6 +1178,7 @@ def put_thermostat_entity(request):
         new_thermostat.room_view_position = room_view_position
 
         new_thermostat.entity_data = entity_data
+        place_new_row(new_thermostat, room, data)
         new_thermostat.save()
         send_mqttmanager_reload_command()
 
@@ -1190,6 +1220,9 @@ def put_media_player_entity(request):
         ]
 
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -1274,6 +1307,7 @@ def put_media_player_entity(request):
         new_media_player.entities_page = entities_page
         new_media_player.room_view_position = room_view_position
         new_media_player.entity_data = entity_data
+        place_new_row(new_media_player, room, data)
         new_media_player.save()
         send_mqttmanager_reload_command()
 
@@ -1319,6 +1353,9 @@ def put_cover_entity(request):
         ]
 
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -1398,6 +1435,7 @@ def put_cover_entity(request):
         new_cover.entities_page = entities_page
         new_cover.room_view_position = room_view_position
         new_cover.entity_data = entity_data
+        place_new_row(new_cover, room, data)
         new_cover.save()
         send_mqttmanager_reload_command()
 
@@ -1436,6 +1474,9 @@ def put_scene_entity(request):
         ]
 
         data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
         for field in required_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
@@ -1464,6 +1505,7 @@ def put_scene_entity(request):
 
         new_scene.scene_type = data.get("scene_type", "")
         new_scene.backend_name = data.get("backend_name", "")
+        place_new_row(new_scene, room, data)
         new_scene.save()
         send_mqttmanager_reload_command()
 
