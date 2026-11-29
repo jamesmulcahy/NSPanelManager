@@ -263,6 +263,7 @@ message NSPanelRoomLayout {
     int32 id = 2;                 // Entity id; Scene id for SCENE
     string name = 3;
     string mqtt_state_topic = 4;  // Its NSPanelEntityState topic; empty for BUTTON and SCENE
+    bool can_save = 5;            // SCENE only: an NSPM scene, which a hold on the panel saves (SaveScene)
   }
   repeated Tile tiles = 5;        // In room order. Scenes among them are also the overview chips
 }
@@ -489,6 +490,10 @@ message NSPanelMQTTManagerCommand {
     NSPanelRoomLayout.Tile.Kind kind = 1;
     int32 id = 2;
   }
+  // A hold on a scene tile with can_save: store the room's current light levels in that NSPM scene.
+  message SaveScene {
+    int32 scene_id = 1;
+  }
   // M4. Every cover in the room.
   message RoomCoversCommand {
     int32 room_id = 1;
@@ -517,6 +522,7 @@ message NSPanelMQTTManagerCommand {
     LvglLook lvgl_look = 11;
     TileTap tile_tap = 12;
     RoomCoversCommand room_covers_command = 13;
+    SaveScene save_scene = 14;
   }
 
   int32 nspanel_id = 100;
