@@ -38,8 +38,10 @@ jobs:
           cache-dependency-path: docker/web/requirements*.txt
 
       # requirements-dev.txt adds drf-spectacular, so test_openapi.py runs here.
+      # lxml (from unittest-xml-reporting) is only ever wanted as a wheel: a release whose wheels aren't up yet
+      # would otherwise be built from source, which needs libxml2 headers the runner lacks.
       - name: Install dependencies
-        run: pip install -r docker/web/requirements-dev.txt unittest-xml-reporting
+        run: pip install --only-binary=lxml -r docker/web/requirements-dev.txt unittest-xml-reporting
 
       - name: Run tests
         run: docker/web/run_tests.sh -v 2
