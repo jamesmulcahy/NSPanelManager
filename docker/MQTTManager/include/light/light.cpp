@@ -99,6 +99,19 @@ void Light::reload_config() {
     // A row written before light groups existed. The migration puts a ceiling light in group A and any other in group B.
     this->_light_group = this->_light_type == MQTT_MANAGER_LIGHT_TYPE::CEILING ? MQTT_MANAGER_LIGHT_GROUP::GROUP_A : MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
   }
+  // The type follows the group, so that a light the user put in no group is moved by neither group's
+  // control (the overview's group A/B sliders send CEILING_LIGHTS/TABLE_LIGHTS).
+  switch (this->_light_group) {
+  case MQTT_MANAGER_LIGHT_GROUP::GROUP_A:
+    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
+    break;
+  case MQTT_MANAGER_LIGHT_GROUP::GROUP_B:
+    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::TABLE;
+    break;
+  default:
+    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::UNGROUPED;
+    break;
+  }
 
   if (entity_data.contains("controller")) {
     std::string controller = entity_data["controller"];

@@ -446,8 +446,8 @@ TEST_F(RoomStatusGroupsTest, lights_are_counted_by_light_group) {
   EXPECT_EQ(status->group_b_color_temperature_value(), color_temperature_percent(kelvin_at(3)));
 }
 
-// The fields from before light groups keep their values: ceiling lights by is_ceiling_light, and every other light, grouped or not, as a table light.
-TEST_F(RoomStatusGroupsTest, ceiling_and_table_fields_are_filled_as_before) {
+// The fields from before light groups mirror the groups: ceiling is group A, table is group B, and a light in no group is neither.
+TEST_F(RoomStatusGroupsTest, ceiling_and_table_fields_mirror_the_groups) {
   ScopedEntity a_on("light", "A on", light_data("light.a_on", "a", true), room_id, 1, 0, 0);
   ScopedEntity b_on("light", "B on", light_data("light.b_on", "b", false), room_id, 1, 0, 1);
   ScopedEntity none_off("light", "No group off", light_data("light.none_off", "", false), room_id, 1, 0, 2);
@@ -462,7 +462,7 @@ TEST_F(RoomStatusGroupsTest, ceiling_and_table_fields_are_filled_as_before) {
   EXPECT_EQ(status->num_ceiling_lights_on(), 1);
   EXPECT_EQ(status->ceiling_lights_dim_level(), 100);
   EXPECT_EQ(status->ceiling_lights_color_temperature_value(), color_temperature_percent(kelvin_at(1)));
-  EXPECT_EQ(status->num_table_lights(), 2);
+  EXPECT_EQ(status->num_table_lights(), 1);
   EXPECT_EQ(status->num_table_lights_on(), 1);
   EXPECT_EQ(status->table_lights_dim_level(), 50);
   EXPECT_EQ(status->table_lights_color_temperature_value(), color_temperature_percent(kelvin_at(3)));
