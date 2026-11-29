@@ -6,6 +6,36 @@ imported entity is stored exactly like one made in the add-entity form. The buil
 no validation and no request parsing: callers pass already-typed values.
 """
 
+LIGHT_GROUPS = ("", "a", "b")
+
+
+def sync_light_group(entity_data, previous=None):
+    """Make entity_data's light_group and is_ceiling_light agree, in place, and return it (until cleanup removes is_ceiling_light).
+
+    "a" means is_ceiling_light is true and anything else false. When only one of the two was written,
+    the other follows it. previous is the light's entity_data before this write, if there was one: it
+    tells which of the two the writer changed. With no light_group and no previous one, the light is in
+    group "a" when it is a ceiling light, else "b" (what the migration does).
+    """
+    previous = previous or {}
+    ceiling = bool(entity_data.get("is_ceiling_light", False))
+    previous_group = previous.get("light_group")
+    previous_ceiling = bool(previous.get("is_ceiling_light", False))
+    group = entity_data.get("light_group")
+    if group is not None:
+        if group not in LIGHT_GROUPS:
+            raise ValueError(f"light_group must be one of {LIGHT_GROUPS}, not {group!r}")
+        if "is_ceiling_light" in entity_data and group == previous_group and ceiling != previous_ceiling:
+            # The writer changed is_ceiling_light and left the group as it was: is_ceiling_light wins.
+            group = "a" if ceiling else ("b" if group == "a" else group)
+    elif previous_group in LIGHT_GROUPS and ceiling == previous_ceiling:
+        group = previous_group  # A writer that doesn't know about groups and didn't change the flag: keep the group
+    else:
+        group = "a" if ceiling else "b"
+    entity_data["light_group"] = group
+    entity_data["is_ceiling_light"] = group == "a"
+    return entity_data
+
 
 def build_light_entity_data(
     *,
@@ -16,16 +46,21 @@ def build_light_entity_data(
     can_rgb,
     is_ceiling_light,
     controlled_by_nspanel_main_page,
+    light_group=None,
     openhab_control_mode=None,
     openhab_item_dimmer="",
     openhab_item_switch="",
     openhab_item_color_temp="",
     openhab_item_rgb="",
 ):
-    """openhab_control_mode defaults to "dimmer" when can_dim, else "switch"."""
+    """openhab_control_mode defaults to "dimmer" when can_dim, else "switch".
+
+    light_group ("a", "b" or "") wins over is_ceiling_light when given; without it the group follows
+    is_ceiling_light. Either way both are stored and agree (sync_light_group).
+    """
     if openhab_control_mode is None:
         openhab_control_mode = "dimmer" if can_dim else "switch"
-    return {
+    data = {
         "controller": controller,
         "home_assistant_name": home_assistant_name,
         "openhab_control_mode": openhab_control_mode,
@@ -39,6 +74,9 @@ def build_light_entity_data(
         "is_ceiling_light": is_ceiling_light,
         "controlled_by_nspanel_main_page": controlled_by_nspanel_main_page,
     }
+    if light_group is not None:
+        data["light_group"] = light_group
+    return sync_light_group(data)
 
 
 def build_thermostat_entity_data(

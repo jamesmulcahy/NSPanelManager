@@ -55,6 +55,7 @@ class EntityDataCharacterizationTests(NSPMTestCase):
                 "can_color_temperature": True,
                 "can_rgb": False,
                 "is_ceiling_light": False,
+                "light_group": "b",
                 "controlled_by_nspanel_main_page": True,
             },
         )
@@ -82,7 +83,8 @@ class EntityDataCharacterizationTests(NSPMTestCase):
         self.assertEqual(data["openhab_control_mode"], "dimmer")
         self.assertEqual((data["can_dim"], data["can_color_temperature"], data["can_rgb"]), (False, False, True))
         self.assertEqual((data["is_ceiling_light"], data["controlled_by_nspanel_main_page"]), (True, True))
-        self.assertEqual(set(data), {"controller", "home_assistant_name", "openhab_control_mode", "openhab_item_dimmer", "openhab_item_switch", "openhab_item_color_temp", "openhab_item_rgb", "can_dim", "can_color_temperature", "can_rgb", "is_ceiling_light", "controlled_by_nspanel_main_page"})
+        self.assertEqual(set(data), {"controller", "home_assistant_name", "openhab_control_mode", "openhab_item_dimmer", "openhab_item_switch", "openhab_item_color_temp", "openhab_item_rgb", "can_dim", "can_color_temperature", "can_rgb", "is_ceiling_light", "light_group", "controlled_by_nspanel_main_page"})
+        self.assertEqual(data["light_group"], "a")
 
     def test_light_switch_control_mode_for_boolean_false(self):
         values = {

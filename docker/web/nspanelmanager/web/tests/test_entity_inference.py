@@ -77,6 +77,7 @@ class LightInferenceTests(SimpleTestCase):
                 "can_color_temperature": True,
                 "can_rgb": True,
                 "is_ceiling_light": False,
+                "light_group": "b",
                 "controlled_by_nspanel_main_page": True,
             },
         )
