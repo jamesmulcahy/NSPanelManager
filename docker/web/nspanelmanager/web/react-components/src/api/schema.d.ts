@@ -438,13 +438,12 @@ export interface components {
             /** @description In the order they should be placed in each room: the order of the candidates table. */
             items: components["schemas"]["ImportItemRequest"][];
             /**
-             * @description Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
+             * @description Default "group". Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
              *
              *     * `group` - group
              *     * `end` - end
-             * @default group
              */
-            placement: components["schemas"]["PlacementEnum"];
+            placement?: components["schemas"]["PlacementEnum"];
         };
         ImportResult: {
             created: components["schemas"]["ImportedEntity"][];

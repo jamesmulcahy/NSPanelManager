@@ -446,8 +446,7 @@ class ImportRequestSerializer(StrictSerializer):
     placement = StrictChoiceField(
         choices=["group", "end"],
         required=False,
-        default="group",
-        help_text='Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.',
+        help_text='Default "group". Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.',
     )
 
 
@@ -478,7 +477,7 @@ class ImportView(APIView):
         serializer = ImportRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         items = serializer.validated_data["items"]
-        placement = serializer.validated_data["placement"]
+        placement = serializer.validated_data.get("placement", "group")
 
         entity_ids = [item["entity_id"] for item in items]
         duplicates = sorted({e for e in entity_ids if entity_ids.count(e) > 1})

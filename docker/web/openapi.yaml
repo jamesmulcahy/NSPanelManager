@@ -1176,9 +1176,8 @@ components:
         placement:
           allOf:
           - $ref: '#/components/schemas/PlacementEnum'
-          default: group
           description: |-
-            Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
+            Default "group". Where the new tiles go in a room with a custom order: "group" with the other tiles of their type, "end" after all of them. Ignored in a room with the automatic order.
 
             * `group` - group
             * `end` - end
