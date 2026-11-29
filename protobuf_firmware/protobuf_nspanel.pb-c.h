@@ -184,7 +184,7 @@ typedef enum _NSPanelRoomLayout__Tile__Kind {
 typedef enum _NSPanelRoomStatus__RoomCoversState {
   NSPANEL_ROOM_STATUS__ROOM_COVERS_STATE__ROOM_COVERS_UNKNOWN = 0,
   /*
-   * Aggregation rule below
+   * Aggregated by the manager (Room in MQTTManager)
    */
   NSPANEL_ROOM_STATUS__ROOM_COVERS_STATE__ROOM_COVERS_OPEN = 1,
   NSPANEL_ROOM_STATUS__ROOM_COVERS_STATE__ROOM_COVERS_CLOSED = 2,
@@ -555,8 +555,6 @@ struct  NSPanelRoomLayout__Tile
 
 
 /*
- * Data showed on the main page.
- * When pressing "next room" it will request a new NSPanelRoomStatus from the manager.
  * The room's tiles in order (overview + tile pages). Retained on
  * nspanel/mqttmanager_<address>/room/<room_id>/layout and republished only when it changes
  * (config, not state). Tile state comes from each tile's own NSPanelEntityState topic.
@@ -588,6 +586,10 @@ struct  NSPanelRoomLayout
     , 0, 0, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, 0,NULL }
 
 
+/*
+ * Data showed on the main page.
+ * When pressing "next room" it will request a new NSPanelRoomStatus from the manager.
+ */
 struct  NSPanelRoomStatus
 {
   ProtobufCMessage base;
