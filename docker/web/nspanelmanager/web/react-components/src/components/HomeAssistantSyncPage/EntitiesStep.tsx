@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type EntityCandidate, type EntityCandidates, type HomeAssistantLabel, type ImportResult, type RoomLink } from "../../api/client";
+import PlacementChoice from "../RoomPage/PlacementChoice";
+import { api, type EntityCandidate, type Placement, type EntityCandidates, type HomeAssistantLabel, type ImportResult, type RoomLink } from "../../api/client";
 import { ErrorBanner, Loading } from "./common";
 import { useLoader } from "./useLoader";
 import {
@@ -63,6 +64,10 @@ export default function EntitiesStep({ onShowRooms }: { onShowRooms: () => void 
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
+  // D13: asked once per import, and only when a target room has a custom tile order.
+  const [placement, setPlacement] = useState<Placement>("group");
+  const [customTarget, setCustomTarget] = useState(false);
+  const [checkingLayouts, setCheckingLayouts] = useState(false);
   const [labelDraft, setLabelDraft] = useState<string[] | null>(null);
   const [labelError, setLabelError] = useState<string | null>(null);
   // The import result shows at the top of the step; bring it into view once it arrives.
@@ -116,13 +121,31 @@ export default function EntitiesStep({ onShowRooms }: { onShowRooms: () => void 
     }
   }
 
+  /** Opens the confirmation. Looks at the target rooms' layouts first: a failed lookup just means no placement question. */
+  async function confirmImport() {
+    setCustomTarget(false);
+    setCheckingLayouts(true);
+    setConfirming(true);
+    const roomIds = countByRoom(candidates, selected).map((entry) => entry.roomId);
+    const layouts = await Promise.all(
+      roomIds.map((id) =>
+        api
+          .GET("/rest/v2/rooms/{id}/layout", { params: { path: { id } } })
+          .then(({ data }) => data ?? null)
+          .catch(() => null),
+      ),
+    );
+    setCustomTarget(layouts.some((layout) => layout?.custom));
+    setCheckingLayouts(false);
+  }
+
   async function runImport() {
     const items = buildImportItems(candidates, selected, names);
     const perRoom = countByRoom(candidates, selected);
     setImporting(true);
     setImportError(null);
     try {
-      const { data, error, response } = await api.POST("/rest/v2/home_assistant/import", { body: { items } });
+      const { data, error, response } = await api.POST("/rest/v2/home_assistant/import", { body: { items, ...(customTarget ? { placement } : {}) } });
       setConfirming(false);
       if (!data) {
         setImportError(`Import failed: ${errorMessage(error, response)}`);
@@ -374,7 +397,7 @@ export default function EntitiesStep({ onShowRooms }: { onShowRooms: () => void 
       )}
 
       <div className="flex justify-end p-4 mb-4 bg-base-100 rounded-md shadow-lg">
-        <button type="button" className="btn btn-success" disabled={chosen.length === 0 || Object.keys(problems).length > 0 || importing} onClick={() => setConfirming(true)}>
+        <button type="button" className="btn btn-success" disabled={chosen.length === 0 || Object.keys(problems).length > 0 || importing} onClick={confirmImport}>
           Import {chosen.length}
         </button>
       </div>
@@ -392,12 +415,13 @@ export default function EntitiesStep({ onShowRooms }: { onShowRooms: () => void 
                 </li>
               ))}
             </ul>
+            {customTarget && <PlacementChoice value={placement} onChange={setPlacement} />}
             <div className="modal-action">
               <button type="button" className="btn btn-neutral" disabled={importing} onClick={() => setConfirming(false)}>
                 Cancel
               </button>
-              <button type="button" className="btn btn-success" autoFocus disabled={importing} onClick={runImport}>
-                {importing && <span className="loading loading-spinner loading-sm"></span>}
+              <button type="button" className="btn btn-success" autoFocus aria-busy={checkingLayouts} disabled={importing} onClick={() => !checkingLayouts && runImport()}>
+                {(importing || checkingLayouts) && <span className="loading loading-spinner loading-sm"></span>}
                 Confirm import
               </button>
             </div>

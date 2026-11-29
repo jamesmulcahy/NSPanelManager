@@ -11,7 +11,10 @@ let server: ReturnType<typeof fakeServer>;
 let overrides: Record<string, Handler>;
 let links: RoomLink[];
 let excluded: string;
+let customRooms: number[];
 let candidatesReply: (query: URLSearchParams) => ReturnType<Handler>;
+
+const layoutFor = (id: number) => ({ density: 6, custom: customRooms.includes(id), group_names: { a: "Ceiling", b: "Table" }, order: [], overview_chips: [] });
 
 function start() {
   server = fakeServer({
@@ -23,6 +26,8 @@ function start() {
       ]),
     "GET /rest/v2/settings": () => ok(settingsFixture({ home_assistant_sync_exclude_labels: excluded })),
     "GET /rest/v2/home_assistant/entity_candidates": (request) => candidatesReply(request.query),
+    "GET /rest/v2/rooms/1/layout": () => ok(layoutFor(1)),
+    "GET /rest/v2/rooms/2/layout": () => ok(layoutFor(2)),
     ...overrides,
   });
   vi.stubGlobal("fetch", server.fetchMock);
@@ -31,6 +36,7 @@ function start() {
 beforeEach(() => {
   document.cookie = "csrftoken=token-123";
   overrides = {};
+  customRooms = [];
   excluded = "acmax";
   links = [roomLink({ room_id: 1, name: "Kitchen", link: "linked", area_id: "kitchen" }), roomLink({ room_id: 2, name: "Lounge", link: "linked", area_id: "lounge" })];
   candidatesReply = (query) =>
@@ -239,6 +245,36 @@ describe("importing", () => {
     expect(result).toHaveTextContent("Lounge: 1 created");
     expect(checked()).toEqual([]);
     await waitFor(() => expect(server.calls("GET", "/rest/v2/home_assistant/entity_candidates")).toHaveLength(2));
+  });
+
+  it("sends no placement and shows no choice when every target room is automatic", async () => {
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [], pages_added: 0 }, 201);
+    const user = await renderStep();
+    await user.click(box("light.k1"));
+    await user.click(screen.getByRole("button", { name: "Import 1" }));
+    await waitFor(() => expect(server.calls("GET", "/rest/v2/rooms/1/layout")).toHaveLength(1));
+
+    expect(screen.queryByRole("radio", { name: "At the end" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm import" }));
+    await waitFor(() => expect(importCalls()).toHaveLength(1));
+    expect(importCalls()[0].body).not.toHaveProperty("placement");
+  });
+
+  it("asks where the tiles go once when a target room is custom, and sends the choice", async () => {
+    customRooms = [2];
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created, skipped: [], pages_added: 0 }, 201);
+    const user = await renderStep();
+    await user.click(box("light.k1"));
+    await user.click(box("cover.l"));
+    await user.click(screen.getByRole("button", { name: "Import 2" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Confirm import" });
+    expect(await within(dialog).findByRole("radio", { name: "With other tiles of the same type" })).toBeChecked();
+    await user.click(within(dialog).getByRole("radio", { name: "At the end" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm import" }));
+
+    await waitFor(() => expect(importCalls()).toHaveLength(1));
+    expect(importCalls()[0].body).toMatchObject({ placement: "end" });
   });
 
   it("lists skipped entities with the reason", async () => {

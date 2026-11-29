@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useState } from "react";
+import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import { api, type RoomLayout, type RoomLayoutItem, type RoomLayoutUpdateRequest } from "../../api/client";
+import { ErrorBanner, Loading } from "../HomeAssistantSyncPage/common";
+import { errorMessage } from "../HomeAssistantSyncPage/sync";
+import { layoutErrorMessages, pagesOf } from "./roomLayout";
+
+const DENSITIES = [4, 6, 8] as const;
+const GROUP_NAME_MAX = 30;
+
+const DOMAINS: Record<string, { icon: string; label: string }> = {
+  light: { icon: "mdi-lightbulb", label: "Light" },
+  media_player: { icon: "mdi-speaker", label: "Media player" },
+  cover: { icon: "mdi-blinds", label: "Cover" },
+  thermostat: { icon: "mdi-thermostat", label: "Thermostat" },
+  switch: { icon: "mdi-toggle-switch", label: "Switch" },
+  button: { icon: "mdi-gesture-tap-button", label: "Button" },
+  scene: { icon: "mdi-palette", label: "Scene" },
+};
+const domainOf = (domain: string) => DOMAINS[domain] ?? { icon: "mdi-help-circle-outline", label: domain };
+
+const keyOf = (item: { kind: string; id: number }) => `${item.kind}-${item.id}`;
+
+/** The order with the item at `from` moved to `to`. */
+export function moveItem<T>(order: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= order.length || to < 0 || to >= order.length) return order;
+  const next = [...order];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+function Row({ item, index, pageNumber, firstOfPage, disabled, last, onMove }: {
+  item: RoomLayoutItem;
+  index: number;
+  pageNumber: number;
+  firstOfPage: boolean;
+  disabled: boolean;
+  last: boolean;
+  onMove: (from: number, to: number) => void;
+}) {
+  const [handle, setHandle] = useState<Element | null>(null);
+  const { ref } = useSortable({ id: keyOf(item), index, data: { type: "layout_item" }, handle, disabled });
+  const domain = domainOf(item.domain);
+  return (
+    <li ref={ref} className="list-none">
+      {firstOfPage && <div className="mt-3 mb-1 text-xs font-medium uppercase tracking-wide text-base-content/60">Page {pageNumber}</div>}
+      <div className="flex items-center gap-2 rounded-md bg-base-200 p-2">
+        <span
+          ref={setHandle}
+          className={`mdi mdi-drag text-xl ${disabled ? "text-base-content/30" : "cursor-grab"}`}
+          title="Drag to reorder"
+          aria-hidden="true"
+        ></span>
+        <span className={`mdi ${domain.icon} text-xl`} title={domain.label} aria-hidden="true"></span>
+        <span className="text-xs text-base-content/60 w-24 shrink-0">{domain.label}</span>
+        <span className="flex-1 truncate">{item.name}</span>
+        <button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Move ${item.name} up`} disabled={disabled || index === 0} onClick={() => onMove(index, index - 1)}>
+          <span className="mdi mdi-chevron-up"></span>
+        </button>
+        <button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Move ${item.name} down`} disabled={disabled || last} onClick={() => onMove(index, index + 1)}>
+          <span className="mdi mdi-chevron-down"></span>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The room's tile order, density and light group names (PUT /rest/v2/rooms/<id>/layout). Every
+ * successful call returns the new layout, which is what the card then shows.
+ */
+export default function RoomLayoutCard({ roomId }: { roomId: number }) {
+  const [layout, setLayout] = useState<RoomLayout | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [names, setNames] = useState({ a: "", b: "" });
+
+  const adopt = useCallback((next: RoomLayout) => {
+    setLayout(next);
+    setNames(next.group_names);
+  }, []);
+
+  const load = useCallback(() => {
+    setLoadError(null);
+    api
+      .GET("/rest/v2/rooms/{id}/layout", { params: { path: { id: roomId } } })
+      .then(({ data, error, response }) => {
+        if (data) adopt(data);
+        else setLoadError(errorMessage(error, response));
+      })
+      .catch((caught) => setLoadError(errorMessage(caught)));
+  }, [roomId, adopt]);
+
+  useEffect(load, [load]);
+
+  /** Runs a layout call; shows its 400 messages or adopts the layout it returns. Resolves true on success. */
+  async function run(call: () => Promise<{ data?: RoomLayout; error?: unknown; response: Response }>): Promise<boolean> {
+    setSaving(true);
+    setErrors([]);
+    try {
+      const { data, error, response } = await call();
+      if (data) {
+        adopt(data);
+        return true;
+      }
+      setErrors(layoutErrorMessages(error, response));
+    } catch (caught) {
+      setErrors([errorMessage(caught)]);
+    } finally {
+      setSaving(false);
+    }
+    return false;
+  }
+
+  const update = (body: RoomLayoutUpdateRequest) => run(() => api.PUT("/rest/v2/rooms/{id}/layout", { params: { path: { id: roomId } }, body }));
+  const reset = () => run(() => api.POST("/rest/v2/rooms/{id}/layout/reset", { params: { path: { id: roomId } } }));
+
+  /** Sends the full order with the item at `from` moved to `to`. Shown at once; put back if the server refuses. */
+  async function reorder(from: number, to: number) {
+    if (!layout || saving) return;
+    const order = moveItem(layout.order, from, to);
+    if (order === layout.order) return;
+    const before = layout;
+    setLayout({ ...layout, order, custom: true });
+    const ok = await update({ order: order.map(({ kind, id }) => ({ kind, id })) });
+    if (!ok) setLayout(before);
+  }
+
+  if (loadError) return <ErrorBanner message={`Couldn't load the room layout: ${loadError}`} onRetry={load} />;
+  if (!layout) return <Loading text="Loading room layout..." />;
+
+  const pages = pagesOf(layout.order, layout.density);
+  const nameOf = (key: { kind: string; id: number }) => layout.order.find((item) => item.kind === key.kind && item.id === key.id)?.name ?? "";
+  const namesDirty = names.a.trim() !== layout.group_names.a || names.b.trim() !== layout.group_names.b;
+  const namesTooLong = names.a.trim().length > GROUP_NAME_MAX || names.b.trim().length > GROUP_NAME_MAX;
+
+  return (
+    <section aria-label="Room layout">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-xl">Room layout</span>
+        <span className={`badge ${layout.custom ? "badge-info" : "badge-neutral"}`}>{layout.custom ? "Custom" : "Automatic"}</span>
+        <div className="flex-1"></div>
+        <button type="button" className="btn btn-sm btn-neutral" disabled={!layout.custom || saving} onClick={reset}>
+          Reset to automatic
+        </button>
+      </div>
+
+      {errors.length > 0 && (
+        <div role="alert" className="alert alert-error my-2 flex-col items-start">
+          {errors.map((message) => (
+            <span key={message}>{message}</span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-sm font-medium" id="room_layout_density_label">
+          Tiles per page
+        </span>
+        <div className="join" role="group" aria-labelledby="room_layout_density_label">
+          {DENSITIES.map((density) => (
+            <button
+              key={density}
+              type="button"
+              className={`btn btn-sm join-item ${layout.density === density ? "btn-active btn-accent" : ""}`}
+              aria-pressed={layout.density === density}
+              disabled={saving}
+              onClick={() => layout.density !== density && update({ density })}
+            >
+              {density}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form
+        className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] items-end mb-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          update({ group_names: { a: names.a.trim(), b: names.b.trim() } });
+        }}
+      >
+        <label className="block text-sm font-medium">
+          Light group A name
+          <input
+            className="outline-none bg-base-300 border-neutral rounded-md border focus:border-accent block w-full text-sm p-2.5 mt-1"
+            type="text"
+            maxLength={GROUP_NAME_MAX}
+            value={names.a}
+            onChange={(event) => setNames({ ...names, a: event.target.value })}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Light group B name
+          <input
+            className="outline-none bg-base-300 border-neutral rounded-md border focus:border-accent block w-full text-sm p-2.5 mt-1"
+            type="text"
+            maxLength={GROUP_NAME_MAX}
+            value={names.b}
+            onChange={(event) => setNames({ ...names, b: event.target.value })}
+          />
+        </label>
+        <button type="submit" className="btn btn-success" disabled={!namesDirty || namesTooLong || saving}>
+          Save names
+        </button>
+      </form>
+
+      <div className="mb-2 rounded-md border border-neutral p-2">
+        <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">Overview (page 1)</div>
+        {layout.overview_chips.length > 0 ? (
+          <ul className="flex flex-wrap gap-1 mt-1" aria-label="Scene chips">
+            {layout.overview_chips.map((chip) => (
+              <li key={keyOf(chip)} className="badge badge-outline list-none">
+                {nameOf(chip)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="text-sm text-base-content/50">No scene chips</span>
+        )}
+      </div>
+
+      {layout.order.length === 0 ? (
+        <p className="text-base-content/50">This room has no tiles yet.</p>
+      ) : (
+        <DragDropProvider
+          onDragEnd={(event) => {
+            if (event.canceled) return;
+            const { source } = event.operation;
+            if (source && isSortable(source)) reorder(source.initialIndex, source.index);
+          }}
+        >
+          <ul className="flex flex-col gap-1 p-0" aria-label="Tiles in order">
+            {pages.flatMap((page, pageIndex) =>
+              page.map((item, i) => {
+                const index = pageIndex * layout.density + i;
+                return (
+                  <Row
+                    key={keyOf(item)}
+                    item={item}
+                    index={index}
+                    pageNumber={pageIndex + 2}
+                    firstOfPage={i === 0}
+                    disabled={saving}
+                    last={index === layout.order.length - 1}
+                    onMove={reorder}
+                  />
+                );
+              }),
+            )}
+          </ul>
+        </DragDropProvider>
+      )}
+    </section>
+  );
+}

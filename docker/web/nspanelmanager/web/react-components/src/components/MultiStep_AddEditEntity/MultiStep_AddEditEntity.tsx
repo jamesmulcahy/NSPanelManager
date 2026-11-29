@@ -14,6 +14,19 @@ import { useSettingsStore } from "../../stores/SettingsStore";
 import { AnimatePresence } from "framer-motion";
 import { motion } from "framer-motion";
 import { Notify } from "../NSPanelToastContainer";
+import PlacementChoice from "../RoomPage/PlacementChoice";
+import { useRoomLayout } from "../RoomPage/roomLayout";
+import type { Placement } from "../../api/client";
+
+const TYPE_PLURALS: Record<string, string> = {
+  light: "lights",
+  switch: "switches",
+  button: "buttons",
+  thermostat: "thermostats",
+  media_player: "media players",
+  cover: "covers",
+  scene: "scenes",
+};
 // import Step2 from "./step2_select_controller";
 // import Step3 from "./Step3";
 
@@ -58,6 +71,10 @@ const MultiStep_AddOrEditEntity = ({
   };
   const [formData, setFormData] = useState<formDataType>(defaultFormData);
   const [entitiesPageType, setEntitiesPageType] = useState<string>("");
+  // D13: a new entity in a custom-ordered room asks where it goes. The room's layout is only fetched while adding.
+  const [placementChoice, setPlacementChoice] = useState<Placement>("group");
+  const { layout } = useRoomLayout(id == null && opened ? room_id : null);
+  const placement = id == null && layout?.custom ? placementChoice : undefined;
 
   useEffect(() => {
     if (useAvailableEntitiesStore.getState().status == "none") {
@@ -211,6 +228,9 @@ const MultiStep_AddOrEditEntity = ({
             exit={{ opacity: 0, x: -30 }}
             transition={{ duration: 0.1 }}
           >
+            {placement && step == 3 && formData.entity_type != "" && (
+              <PlacementChoice value={placement} onChange={setPlacementChoice} typeLabel={TYPE_PLURALS[String(formData.entity_type)]} />
+            )}
             {(() => {
               if (id == null && step == 1 && entitiesPageType == "entity") {
                 return <MultiStep_AddEditEntity_Step1 handleButtonSelectEvent={handleButtonSelectEvent} next_step={nextStep} />;
@@ -235,6 +255,7 @@ const MultiStep_AddOrEditEntity = ({
                         room_view_position={room_view_position}
                         id={id}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "switch":
@@ -246,6 +267,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "button":
@@ -257,6 +279,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "thermostat":
@@ -268,6 +291,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "media_player":
@@ -279,6 +303,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "cover":
@@ -290,6 +315,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   case "scene":
@@ -301,6 +327,7 @@ const MultiStep_AddOrEditEntity = ({
                         entities_page_id={entities_page_id}
                         room_view_position={room_view_position}
                         onComplete={onComplete}
+                        placement={placement}
                       />
                     );
                   default:
