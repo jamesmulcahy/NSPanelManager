@@ -18,9 +18,12 @@ enum MQTT_MANAGER_LIGHT_MODE {
   RGB      // Send updated values as HSV and not brightness and/or color_temperature.
 };
 
+// Follows the light group (see Light::reload_config): CEILING is group A, TABLE group B and UNGROUPED
+// neither, so the first-page commands and the ceiling/table status fields act on the groups.
 enum MQTT_MANAGER_LIGHT_TYPE {
   CEILING,
-  TABLE
+  TABLE,
+  UNGROUPED
 };
 
 // The light group a light belongs to (entity_data "light_group": "a", "b" or ""). Group A is what
