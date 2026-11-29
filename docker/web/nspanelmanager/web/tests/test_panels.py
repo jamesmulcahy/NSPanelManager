@@ -5,6 +5,7 @@ legacy panel-facing api/ endpoints.
 
 from django.urls import reverse
 
+from web import room_layout
 from web.models import Entity, NSPanel, RoomEntitiesPage
 from web.settings_helper import get_nspanel_setting_with_default, set_nspanel_setting_value
 
@@ -349,24 +350,26 @@ class LegacyPanelAPITests(NSPMTestCase):
 
 
 class FirstMediaPlayerTests(NSPMTestCase):
-    """Room.first_media_player() follows the MQTTManager's Room::first_media_player(): entity page order, then slot order."""
+    """Room.first_media_player() follows room order (web/room_layout.py), whatever page a player is on."""
 
     def setUp(self):
         super().setUp()
         self.room = self.make_room("Office")
 
-    def player(self, page, slot, name):
-        return Entity.objects.create(room=self.room, entities_page=page, room_view_position=slot, entity_type=Entity.EntityType.MEDIA_PLAYER, friendly_name=name)
+    def player(self, name):
+        return Entity.objects.create(room=self.room, entities_page=self.entities_page(self.room), room_view_position=0, entity_type=Entity.EntityType.MEDIA_PLAYER, friendly_name=name)
 
     def test_none_without_a_media_player(self):
-        page = RoomEntitiesPage.objects.create(room=self.room, display_order=0, page_type=4)
-        Entity.objects.create(room=self.room, entities_page=page, room_view_position=0, entity_type=Entity.EntityType.LIGHT, friendly_name="Lamp")
+        Entity.objects.create(room=self.room, entity_type=Entity.EntityType.LIGHT, friendly_name="Lamp")
         self.assertIsNone(self.room.first_media_player())
 
-    def test_page_order_wins_over_slot_order(self):
-        second = RoomEntitiesPage.objects.create(room=self.room, display_order=2, page_type=4)
-        first = RoomEntitiesPage.objects.create(room=self.room, display_order=1, page_type=4)
-        self.player(second, 0, "Late page")
-        self.player(first, 3, "Early page, late slot")
-        self.player(first, 1, "Early page, early slot")
-        self.assertEqual(self.room.first_media_player().friendly_name, "Early page, early slot")
+    def test_automatic_order_is_by_name(self):
+        self.player("Zebra")
+        self.player("Alpha")
+        self.assertEqual(self.room.first_media_player().friendly_name, "Alpha")
+
+    def test_custom_order_wins(self):
+        zebra = self.player("Zebra")
+        alpha = self.player("Alpha")
+        room_layout.set_custom_order(self.room, [("entity", zebra.id), ("entity", alpha.id)])
+        self.assertEqual(self.room.first_media_player().friendly_name, "Zebra")

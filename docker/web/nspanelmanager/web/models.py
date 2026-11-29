@@ -45,26 +45,23 @@ class Room(models.Model):
     home_assistant_link = models.CharField(max_length=8, choices=HomeAssistantLink.choices, default=HomeAssistantLink.UNSET)
     # The HA area_id (not its name, which can be renamed). Empty unless home_assistant_link is "linked".
     home_assistant_area_id = models.CharField(max_length=255, default="", blank=True)
+    # Tiles per page on the panel (D11). The panel pages the room's tiles in room order.
+    tile_density = models.IntegerField(choices=[(4, "4"), (6, "6"), (8, "8")], default=6, db_default=6)
+    # False: the order of the room's tiles is computed (web/room_layout.py). True: Entity.room_order and Scene.room_order, as the user set them.
+    custom_order = models.BooleanField(default=False, db_default=False)
+    light_group_a_name = models.CharField(max_length=30, default="Ceiling", db_default="Ceiling")
+    light_group_b_name = models.CharField(max_length=30, default="Table", db_default="Table")
 
     def __str__(self) -> str:
         return "room_obj: " + str(self.id) + "::" + self.friendly_name
 
     def first_media_player(self):
-        """The room's first media player: entity page order, then slot order; None when it has none.
+        """The room's first media player in room order (web/room_layout.py); None when it has none.
 
-        Mirrors Room::first_media_player() in the MQTTManager, which the open-media-player buttons and the screensaver's
-        now-playing card follow. Scenes pages are not entity pages there, and only slots within the page size count.
+        The open-media-player buttons and the screensaver's now-playing card follow it. MQTTManager's
+        Room::first_media_player() still follows page order until it is switched to room order too.
         """
-        return (
-            Entity.objects.filter(
-                room=self,
-                entity_type=Entity.EntityType.MEDIA_PLAYER,
-                entities_page__is_scenes_page=False,
-                room_view_position__lt=F("entities_page__page_type"),
-            )
-            .order_by("entities_page__display_order", "entities_page_id", "room_view_position")
-            .first()
-        )
+        return Entity.objects.filter(room=self, entity_type=Entity.EntityType.MEDIA_PLAYER).order_by(F("room_order").asc(nulls_last=True), "id").first()
 
 
 class IgnoredHomeAssistantArea(models.Model):
@@ -136,6 +133,8 @@ class Entity(models.Model):
     friendly_name = models.CharField(max_length=255, default="")
     entities_page = models.ForeignKey(RoomEntitiesPage, on_delete=models.CASCADE, null=True)
     room_view_position = models.IntegerField(default=0)
+    # Position in the room's tile order, written by web/room_layout.py. None: not placed yet.
+    room_order = models.IntegerField(null=True)
     entity_type = models.CharField(max_length=64, choices=EntityType)
     entity_data = models.JSONField(default=dict)
 
@@ -148,6 +147,8 @@ class Scene(models.Model):
     room = models.ForeignKey(Room, null=True, blank=True, on_delete=models.CASCADE)
     room_view_position = models.IntegerField()
     entities_page = models.ForeignKey(RoomEntitiesPage, on_delete=models.CASCADE, null=True)
+    # Position in the room's tile order, written by web/room_layout.py. None: not placed yet.
+    room_order = models.IntegerField(null=True)
 
 
 class LightState(models.Model):

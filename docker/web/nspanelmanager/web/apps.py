@@ -122,6 +122,11 @@ class WebConfig(AppConfig):
     name = "web"
 
     def ready(self):
+        # Keep room_order current whatever starts Django (uwsgi, runserver, manage.py, tests).
+        from . import signals
+
+        signals.connect()
+
         # Only start MQTT Manager and load values if we are actually starting the application
         # and simply not using manager.py for some other functionality.
         if "uwsgi" not in sys.argv and "runserver" not in sys.argv:
