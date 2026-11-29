@@ -889,6 +889,42 @@ void EntityManager::_handle_tile_tap(const NSPanelMQTTManagerCommand &command) {
   }
 }
 
+void EntityManager::_handle_room_covers_command(const NSPanelMQTTManagerCommand &command) {
+  const auto &room_covers = command.room_covers_command();
+  const auto action = room_covers.action();
+  if (action != NSPanelMQTTManagerCommand_CoverCommand_Action_OPEN && action != NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE && action != NSPanelMQTTManagerCommand_CoverCommand_Action_STOP) {
+    SPDLOG_WARN("Got all-covers command for room {} with unsupported action {}. Will ignore the command.", room_covers.room_id(), static_cast<int>(action));
+    return;
+  }
+
+  auto room = EntityManager::get_room(room_covers.room_id());
+  if (!room) {
+    SPDLOG_WARN("Got all-covers command for room {} but found no such room. Will ignore the command.", room_covers.room_id());
+    return;
+  }
+
+  // No lock is held here: get_all_entities_by_type returns copies of the pointers.
+  for (auto &cover : (*room)->get_all_entities_by_type<CoverEntity>(MQTT_MANAGER_ENTITY_TYPE::COVER)) {
+    switch (action) {
+    case NSPanelMQTTManagerCommand_CoverCommand_Action_OPEN:
+      if (cover->can_open()) {
+        cover->open();
+      }
+      break;
+    case NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE:
+      if (cover->can_close()) {
+        cover->close();
+      }
+      break;
+    default:
+      if (cover->can_stop()) {
+        cover->stop();
+      }
+      break;
+    }
+  }
+}
+
 void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
   if (command.has_first_page_turn_on() && command.first_page_turn_on().global()) {
     auto nspanel = EntityManager::get_nspanel_by_id(command.nspanel_id());
@@ -1013,6 +1049,8 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
     }
   } else if (command.has_tile_tap()) {
     EntityManager::_handle_tile_tap(command);
+  } else if (command.has_room_covers_command()) {
+    EntityManager::_handle_room_covers_command(command);
   }
 }
 

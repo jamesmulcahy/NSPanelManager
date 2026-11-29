@@ -265,6 +265,7 @@ private:
    * Do what a tap on a tile of a room layout does for the tile's kind.
    */
   static void _handle_tile_tap(const NSPanelMQTTManagerCommand &command);
+  static void _handle_room_covers_command(const NSPanelMQTTManagerCommand &command);
 
   static bool _process_message(const std::string &topic, const std::string &payload);
   static void _handle_register_request(const nlohmann::json &data);

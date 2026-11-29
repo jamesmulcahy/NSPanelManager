@@ -894,3 +894,100 @@ TEST_F(TileTapTest, a_tap_on_an_unknown_id_or_kind_is_ignored_with_a_warning) {
   EXPECT_EQ(std::count_if(errors.begin(), errors.end(), [](auto &error) { return error.find("found no such entity") != std::string::npos; }), 2);
   EXPECT_EQ(std::count_if(errors.begin(), errors.end(), [](auto &error) { return error.find("unknown kind") != std::string::npos; }), 1);
 }
+
+// The overview's "All covers" row
+
+class RoomCoversCommandTest : public TileTapTest {
+protected:
+  static void send(int room, NSPanelMQTTManagerCommand_CoverCommand_Action action) {
+    NSPanelMQTTManagerCommand command;
+    command.set_nspanel_id(0);
+    command.mutable_room_covers_command()->set_room_id(room);
+    command.mutable_room_covers_command()->set_action(action);
+    EntityManager::test_process_command(command);
+  }
+
+  static void report(const std::string &name, const std::string &state) {
+    receive_state(name, state, {{"current_position", 40}, {"supported_features", 1 | 2 | 4 | 8}, {"device_class", "blind"}});
+  }
+
+  // The entity ids the calls of the given service targeted, sorted.
+  static std::vector<std::string> targets(const std::string &service) {
+    std::vector<std::string> result;
+    for (auto &call : home_assistant_service_calls()) {
+      EXPECT_EQ(call["service"], service);
+      result.push_back(call["target"]["entity_id"]);
+    }
+    std::sort(result.begin(), result.end());
+    return result;
+  }
+};
+
+TEST_F(RoomCoversCommandTest, open_close_and_stop_reach_every_cover_of_the_room_and_no_other) {
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1, 0, 1);
+  ScopedEntity other("cover", "Other", django_cover_data("home_assistant", "cover.other"), other_room_id, 1, 0, 0);
+  load();
+  for (const std::string name : {"cover.blind", "cover.shade", "cover.other"}) {
+    report(name, "open");
+  }
+  home_assistant_service_calls();
+  const std::vector<std::string> both = {"cover.blind", "cover.shade"};
+
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_OPEN);
+  EXPECT_EQ(targets("open_cover"), both);
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE);
+  EXPECT_EQ(targets("close_cover"), both);
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_STOP);
+  EXPECT_EQ(targets("stop_cover"), both);
+}
+
+TEST_F(RoomCoversCommandTest, a_cover_that_cannot_do_the_action_is_skipped) {
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  ScopedEntity gate("cover", "Gate", django_cover_data("home_assistant", "cover.gate"), room_id, 1, 0, 1);
+  load();
+  report("cover.blind", "open");
+  receive_state("cover.gate", "open", {{"supported_features", 1 | 2}, {"device_class", "gate"}}); // No stop.
+  home_assistant_service_calls();
+
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_STOP);
+
+  EXPECT_EQ(targets("stop_cover"), std::vector<std::string>{"cover.blind"});
+}
+
+TEST_F(RoomCoversCommandTest, an_unknown_room_is_ignored_with_a_warning) {
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  load();
+  report("cover.blind", "open");
+  home_assistant_service_calls();
+  nspm_test::ScopedErrorLog log(spdlog::level::warn);
+
+  send(other_room_id + 100000, NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE);
+
+  EXPECT_TRUE(home_assistant_service_calls().empty());
+  auto errors = log.errors();
+  EXPECT_EQ(std::count_if(errors.begin(), errors.end(), [](auto &error) { return error.find("no such room") != std::string::npos; }), 1);
+}
+
+TEST_F(RoomCoversCommandTest, a_tilt_action_is_ignored_with_a_warning) {
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  load();
+  report("cover.blind", "open");
+  home_assistant_service_calls();
+  nspm_test::ScopedErrorLog log(spdlog::level::warn);
+
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_OPEN_TILT);
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_NONE);
+
+  EXPECT_TRUE(home_assistant_service_calls().empty());
+  auto errors = log.errors();
+  EXPECT_EQ(std::count_if(errors.begin(), errors.end(), [](auto &error) { return error.find("unsupported action") != std::string::npos; }), 2);
+}
+
+TEST_F(RoomCoversCommandTest, a_room_without_covers_is_fine) {
+  load();
+
+  send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE);
+
+  EXPECT_TRUE(home_assistant_service_calls().empty());
+}
