@@ -255,6 +255,17 @@ private:
   static inline std::atomic<std::chrono::time_point<std::chrono::system_clock>> _last_room_update_time;
   static inline std::condition_variable _room_update_condition_variable; // Notify thread that handles "All rooms" status updates
 
+  /**
+   * Toggle a light the way a tap on its entities page slot or its tile does: off if it is on,
+   * otherwise on at the average brightness of the room's lights.
+   */
+  static void _toggle_light(const std::shared_ptr<Light> &light);
+
+  /**
+   * Do what a tap on a tile of a room layout does for the tile's kind.
+   */
+  static void _handle_tile_tap(const NSPanelMQTTManagerCommand &command);
+
   static bool _process_message(const std::string &topic, const std::string &payload);
   static void _handle_register_request(const nlohmann::json &data);
   static inline MQTTManagerWeather _weather_manager;

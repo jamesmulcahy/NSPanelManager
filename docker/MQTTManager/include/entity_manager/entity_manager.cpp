@@ -26,6 +26,7 @@
 #include "web_helper/WebHelper.hpp"
 #include "websocket_server/websocket_server.hpp"
 #include <algorithm>
+#include <numeric>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/exception/diagnostic_information.hpp>
 #include <boost/stacktrace.hpp>
@@ -783,6 +784,111 @@ void EntityManager::_room_updated_callback(Room *room) {
   EntityManager::_room_update_condition_variable.notify_all();
 }
 
+void EntityManager::_toggle_light(const std::shared_ptr<Light> &light_entity) {
+  if (light_entity->get_state()) {
+    light_entity->turn_off(true);
+    return;
+  }
+
+  // Calculate average brightness of all lights in room and turn on light to that level, if lights are off then turn on to default brightness
+  uint16_t room_id = light_entity->get_room_id();
+  auto room = EntityManager::get_room(room_id);
+  if (!room) {
+    SPDLOG_ERROR("Failed to get room that light resides in. Will not be able to turn on light from toggle command.");
+    return;
+  }
+
+  std::vector<std::shared_ptr<Light>> room_lights = (*room)->get_all_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT);
+  bool any_light_entity_on = std::any_of(room_lights.begin(), room_lights.end(), [](const std::shared_ptr<Light> &light) {
+    return light->get_state();
+  });
+
+  // Remove any lights that are not on if a light is on
+  if (any_light_entity_on) {
+    room_lights.erase(std::remove_if(room_lights.begin(), room_lights.end(), [](const std::shared_ptr<Light> &light) {
+                        return !light->get_state();
+                      }),
+                      room_lights.end());
+  }
+
+  uint16_t average_light_brightness = 0;
+  if (!room_lights.empty()) { // Empty if the room has not loaded the light yet.
+    uint64_t total_light_brightness = std::accumulate(room_lights.begin(), room_lights.end(), uint64_t(0), [](uint64_t sum, const std::shared_ptr<Light> &light) {
+      return sum + light->get_brightness();
+    });
+    average_light_brightness = total_light_brightness / room_lights.size();
+  }
+  if (average_light_brightness == 0) {
+    average_light_brightness = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::LIGHT_TURN_ON_BRIGHTNESS);
+  }
+
+  light_entity->set_brightness(average_light_brightness, false);
+  light_entity->turn_on(true);
+}
+
+namespace {
+
+// The entity a tile tap is for. Logs a warning, and returns nothing, when there is none.
+template <class EntityClass>
+std::shared_ptr<EntityClass> find_tile_entity(MQTT_MANAGER_ENTITY_TYPE type, NSPanelRoomLayout_Tile_Kind kind, int32_t id) {
+  auto entity = EntityManager::get_entity_by_id<EntityClass>(type, id);
+  if (!entity) {
+    SPDLOG_WARN("Got tap on {} tile with ID {} but found no such entity. Will ignore the tap.", NSPanelRoomLayout_Tile_Kind_Name(kind), id);
+    return nullptr;
+  }
+  return *entity;
+}
+
+} // namespace
+
+void EntityManager::_handle_tile_tap(const NSPanelMQTTManagerCommand &command) {
+  const auto &tile_tap = command.tile_tap();
+  const int32_t id = tile_tap.id();
+  const auto kind = tile_tap.kind();
+  SPDLOG_DEBUG("Got tap on tile {} {}.", NSPanelRoomLayout_Tile_Kind_Name(kind), id);
+
+  switch (kind) {
+  case NSPanelRoomLayout_Tile_Kind_LIGHT:
+    if (auto light = find_tile_entity<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT, kind, id)) {
+      EntityManager::_toggle_light(light);
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_SWITCH:
+    if (auto switch_entity = find_tile_entity<SwitchEntity>(MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY, kind, id)) {
+      switch_entity->toggle();
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_BUTTON:
+    if (auto button = find_tile_entity<ButtonEntity>(MQTT_MANAGER_ENTITY_TYPE::BUTTON, kind, id)) {
+      button->toggle(); // A button's toggle is its press.
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_SCENE:
+    if (auto scene = find_tile_entity<Scene>(MQTT_MANAGER_ENTITY_TYPE::SCENE, kind, id)) {
+      scene->activate(EntityManager::get_room_id_for_panel_id(command.nspanel_id()));
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_MEDIA_PLAYER:
+    if (auto media_player = find_tile_entity<MediaPlayerEntity>(MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER, kind, id)) {
+      media_player->play_pause();
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_COVER:
+    if (auto cover = find_tile_entity<CoverEntity>(MQTT_MANAGER_ENTITY_TYPE::COVER, kind, id)) {
+      // Stops a moving cover, otherwise closes an open one and opens a closed one. Not for a garage
+      // door, gate or door, or a cover that has not reported its state.
+      cover->toggle();
+    }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_THERMOSTAT:
+    SPDLOG_DEBUG("Tap on thermostat tile with ID {}. The panel opens the thermostat page by itself, nothing to do.", id);
+    break;
+  default:
+    SPDLOG_WARN("Got tap on tile with ID {} of unknown kind {}. Will ignore the tap.", id, static_cast<int>(kind));
+    break;
+  }
+}
+
 void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
   if (command.has_first_page_turn_on() && command.first_page_turn_on().global()) {
     auto nspanel = EntityManager::get_nspanel_by_id(command.nspanel_id());
@@ -890,50 +996,7 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
       if ((*entity)->get_type() == MQTT_MANAGER_ENTITY_TYPE::LIGHT) {
         auto light_entity = std::dynamic_pointer_cast<Light>(*entity);
         if (light_entity) {
-          if (light_entity->get_state()) {
-            light_entity->turn_off(true);
-          } else {
-            // Calculate average brightness of all lights in room and turn on light to that level, if lights are off then turn on to default brightness
-            uint16_t room_id = light_entity->get_room_id();
-            auto room = EntityManager::get_room(room_id);
-            if (room) {
-              auto room_entities = (*room)->get_all_entities();
-              // Remove any entities that are not lights
-              room_entities.erase(std::remove_if(room_entities.begin(), room_entities.end(), [](auto entity) {
-                                    return entity->get_type() != MQTT_MANAGER_ENTITY_TYPE::LIGHT;
-                                  }),
-                                  room_entities.end());
-
-              bool any_light_entity_on = std::find_if(room_entities.begin(), room_entities.end(), [](auto &entity) {
-                                           auto light = std::dynamic_pointer_cast<Light>(entity);
-                                           return light && light->get_state();
-                                         }) != room_entities.end();
-
-              // Remove any lights that are not on if a light is on
-              if (any_light_entity_on) {
-                room_entities.erase(std::remove_if(room_entities.begin(), room_entities.end(), [](auto entity) {
-                                      auto light = std::dynamic_pointer_cast<Light>(entity);
-                                      return light && !light->get_state();
-                                    }),
-                                    room_entities.end());
-              }
-
-              uint64_t total_light_brightness = std::accumulate(room_entities.begin(), room_entities.end(), 0, [](uint64_t sum, auto &entity) {
-                auto light = std::dynamic_pointer_cast<Light>(entity);
-                return sum + (light ? light->get_brightness() : 0);
-              });
-
-              uint16_t average_light_brightness = total_light_brightness / room_entities.size();
-              if (average_light_brightness == 0) {
-                average_light_brightness = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::LIGHT_TURN_ON_BRIGHTNESS);
-              }
-
-              light_entity->set_brightness(average_light_brightness, false);
-              light_entity->turn_on(true);
-            } else {
-              SPDLOG_ERROR("Failed to get room that light resides in. Will not be able to turn on light from toggle command.");
-            }
-          }
+          EntityManager::_toggle_light(light_entity);
         } else {
           SPDLOG_ERROR("Received command to toggle light entity in slot {} in page with ID {} but entity could not be cast to a light.", command.toggle_entity_from_entities_page().entity_slot(), command.toggle_entity_from_entities_page().entity_page_id());
         }
@@ -948,6 +1011,8 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
     } else {
       SPDLOG_DEBUG("Received command to toggle entity in slot {} in page with ID {} bot did not find such an entity.", command.toggle_entity_from_entities_page().entity_slot(), command.toggle_entity_from_entities_page().entity_page_id());
     }
+  } else if (command.has_tile_tap()) {
+    EntityManager::_handle_tile_tap(command);
   }
 }
 

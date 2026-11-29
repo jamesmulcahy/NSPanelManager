@@ -189,7 +189,9 @@ void RoomEntitiesPage::_send_mqtt_state_update() {
       entity_slot->set_icon(switch_entity->get_icon());
       entity_slot->set_pco(switch_entity->get_icon_color());
       entity_slot->set_pco2(switch_entity->get_icon_active_color());
-      entity_slot->set_mqtt_state_topic(switch_entity->get_mqtt_state_topic());
+      // Left empty on purpose. A switch has a state topic now (for the room layout's tiles), but a
+      // slot with a topic opens an entity detail page on firmware from before the room layouts,
+      // which can't show a switch.
       entity_slot->set_type(NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SWITCH);
       entity_slot->set_id(switch_entity->get_id());
     } else if (entity->get_type() == MQTT_MANAGER_ENTITY_TYPE::BUTTON) {

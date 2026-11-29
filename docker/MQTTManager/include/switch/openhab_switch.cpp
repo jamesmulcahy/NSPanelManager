@@ -69,6 +69,7 @@ void OpenhabSwitch::send_state_update_to_controller() {
 
   if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
     this->_current_state = this->_requested_state;
+    this->send_state_update_to_nspanel();
     this->_entity_changed_callbacks(this);
   }
   OpenhabManager::send_json(service_data);
@@ -102,6 +103,7 @@ void OpenhabSwitch::openhab_event_callback(nlohmann::json data) {
           this->_requested_state = this->_current_state;
 
           this->_last_on_off_change = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+          this->send_state_update_to_nspanel();
           this->_signal_entity_changed();
         }
       }
@@ -118,6 +120,7 @@ void OpenhabSwitch::openhab_event_callback(nlohmann::json data) {
           this->_requested_state = this->_current_state;
 
           this->_last_on_off_change = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+          this->send_state_update_to_nspanel();
           SPDLOG_ERROR("Light {}::{} got OpenHAB data from OpenHAB via initial ItemStateFetched event for OpenHAB item {} though current on/off state was neither on or off.", this->_id, this->_name, this->_openhab_on_off_item);
         }
       }

@@ -1,5 +1,6 @@
 #include "command_manager/command_manager.hpp"
 #include "entity/entity.hpp"
+#include "entity_manager/entity_manager.hpp"
 #include "home_assistant_manager/home_assistant_manager.hpp"
 #include "light/light.hpp"
 #include "media_player/media_player.hpp"
@@ -24,11 +25,83 @@
 #include <mutex>
 #include <netdb.h>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <room/room.hpp>
 #include <spdlog/spdlog.h>
 #include <sqlite_orm/sqlite_orm.h>
 #include <string>
 #include <system_error>
+
+namespace {
+
+// The entity type a layout tile of the given kind refers to.
+MQTT_MANAGER_ENTITY_TYPE entity_type_for_tile_kind(NSPanelRoomLayout_Tile_Kind kind) {
+  switch (kind) {
+  case NSPanelRoomLayout_Tile_Kind_LIGHT:
+    return MQTT_MANAGER_ENTITY_TYPE::LIGHT;
+  case NSPanelRoomLayout_Tile_Kind_SWITCH:
+    return MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY;
+  case NSPanelRoomLayout_Tile_Kind_BUTTON:
+    return MQTT_MANAGER_ENTITY_TYPE::BUTTON;
+  case NSPanelRoomLayout_Tile_Kind_MEDIA_PLAYER:
+    return MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER;
+  case NSPanelRoomLayout_Tile_Kind_COVER:
+    return MQTT_MANAGER_ENTITY_TYPE::COVER;
+  case NSPanelRoomLayout_Tile_Kind_THERMOSTAT:
+    return MQTT_MANAGER_ENTITY_TYPE::THERMOSTAT;
+  case NSPanelRoomLayout_Tile_Kind_SCENE:
+    return MQTT_MANAGER_ENTITY_TYPE::SCENE;
+  default:
+    return MQTT_MANAGER_ENTITY_TYPE::ANY;
+  }
+}
+
+// What the lights of one group (or of all the room's lights) add up to in the room status.
+struct LightTotals {
+  uint16_t num_lights = 0;
+  uint16_t num_lights_on = 0;
+  // Of the lights that are on:
+  uint64_t brightness = 0;
+  uint64_t color_temperature = 0;
+  uint16_t num_color_temperature_lights = 0;
+
+  void add(Light &light) {
+    this->num_lights++;
+    if (light.get_state()) {
+      this->num_lights_on++;
+      this->brightness += light.get_brightness();
+      if (light.can_color_temperature()) {
+        this->color_temperature += light.get_color_temperature();
+        this->num_color_temperature_lights++;
+      }
+    }
+  }
+
+  // The average brightness of the lights that are on, 0 when none is.
+  int32_t average_brightness() const {
+    return this->num_lights_on > 0 ? this->brightness / this->num_lights_on : 0;
+  }
+
+  // The average colour temperature of the lights that are on, in percent from warm to cool (or the
+  // reverse if the setting says so). 0 when no light that is on has one.
+  int32_t average_color_temperature_percent() const {
+    if (this->num_lights_on == 0 || this->num_color_temperature_lights == 0) {
+      return 0;
+    }
+    uint32_t min_kelvin = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN);
+    uint32_t max_kelvin = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MAX);
+    float average_kelvin = (float)this->color_temperature / this->num_color_temperature_lights;
+    average_kelvin -= min_kelvin;
+    average_kelvin = std::max(average_kelvin, 0.0f);
+    uint8_t kelvin_pct = std::min((average_kelvin / (max_kelvin - min_kelvin)) * 100, 100.0f);
+    if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::REVERSE_COLOR_TEMP)) {
+      kelvin_pct = 100 - kelvin_pct;
+    }
+    return kelvin_pct;
+  }
+};
+
+} // namespace
 
 Room::Room(uint32_t room_id) {
   SPDLOG_INFO("Initializing room with ID {}.", room_id);
@@ -47,6 +120,13 @@ Room::Room(uint32_t room_id) {
 Room::~Room() {
   // Stop the status update thread first, while everything it uses still exists. Stopping wakes it
   // from either of its waits, so this only waits for an update already being sent.
+  {
+    std::lock_guard<std::mutex> lock_guard(this->_tiles_mutex);
+    for (boost::signals2::connection &connection : this->_entity_connections) {
+      connection.disconnect();
+    }
+    this->_entity_connections.clear();
+  }
   this->_update_room_state_thread.request_stop();
   if (this->_update_room_state_thread.get_id() == std::this_thread::get_id()) {
     // Nothing on the thread holds a reference to its own Room, so this should not happen. Joining
@@ -59,6 +139,14 @@ Room::~Room() {
 
   CommandManager::detach_callback(boost::bind(&Room::command_callback, this, _1));
   MQTT_Manager::clear_retain(this->_mqtt_state_topic); // Clear old state topic.
+  std::string layout_topic;
+  {
+    std::lock_guard<std::mutex> lock_guard(this->_layout_mutex);
+    layout_topic = this->_mqtt_layout_topic;
+  }
+  if (!layout_topic.empty()) {
+    MQTT_Manager::clear_retain(layout_topic);
+  }
   SPDLOG_INFO("Room {}::{} destroyed.", this->_id, this->_name);
 }
 
@@ -194,6 +282,9 @@ void Room::reload_config() {
         });
       }
 
+      // Entities are loaded before rooms, so the tiles found here are the ones that exist now.
+      this->_reload_layout(db_room.tile_density, db_room.light_group_a_name, db_room.light_group_b_name);
+
       SPDLOG_TRACE("Room {}::{} initialized with status topic '{}'. Room has {} RoomEntitiesPages", this->_id, this->_name, this->_mqtt_state_topic, this->_entity_pages.size());
     } catch (std::system_error &ex) {
       SPDLOG_ERROR("Failed to get room with ID {} from database! Will cancel config reload.", this->_id);
@@ -234,16 +325,25 @@ void Room::post_init() {
     }
   }
 
+  this->_publish_layout(); // Does nothing unless the layout changed since reload_config() published it.
   this->_room_changed_callbacks(this);
   this->_send_room_state_update();
 }
 
 std::vector<std::shared_ptr<MqttManagerEntity>> Room::get_all_entities() {
-  std::lock_guard<std::mutex> lock_guard(this->_entities_pages_mutex);
+  std::vector<TileRef> tiles;
+  {
+    std::lock_guard<std::mutex> lock_guard(this->_tiles_mutex);
+    tiles = this->_tiles;
+  }
+
+  // Looked up without holding _tiles_mutex, as EntityManager has a lock of its own.
   std::vector<std::shared_ptr<MqttManagerEntity>> entities;
-  for (std::shared_ptr<RoomEntitiesPage> &page : this->_entity_pages) {
-    std::vector<std::shared_ptr<MqttManagerEntity>> page_entities = page->get_entities();
-    entities.insert(entities.end(), page_entities.begin(), page_entities.end());
+  for (const TileRef &tile : tiles) {
+    auto entity = EntityManager::get_entity_by_id<MqttManagerEntity>(entity_type_for_tile_kind(tile.kind), tile.id);
+    if (entity) {
+      entities.push_back(*entity);
+    }
   }
   return entities;
 }
@@ -251,6 +351,122 @@ std::vector<std::shared_ptr<MqttManagerEntity>> Room::get_all_entities() {
 std::shared_ptr<MediaPlayerEntity> Room::first_media_player() {
   auto media_players = this->get_all_entities_by_type<MediaPlayerEntity>(MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER);
   return media_players.empty() ? nullptr : media_players.front();
+}
+
+void Room::_reload_layout(int tile_density, const std::string &light_group_a_name, const std::string &light_group_b_name) {
+  // Every row of the room, entity or scene. Global scenes have no room, so they are in no room.
+  struct Row {
+    bool is_scene;
+    int id;
+    std::string name;
+    NSPanelRoomLayout_Tile_Kind kind;
+    std::optional<int> room_order;
+  };
+  std::vector<Row> rows;
+
+  const int room_id = this->_id;
+  for (auto &row : database_manager::database.select(sqlite_orm::columns(&database_manager::Entity::id, &database_manager::Entity::entity_type, &database_manager::Entity::friendly_name, &database_manager::Entity::room_order),
+                                                     sqlite_orm::from<database_manager::Entity>(),
+                                                     sqlite_orm::where(sqlite_orm::c(&database_manager::Entity::room_id) == room_id))) {
+    const std::string &entity_type = std::get<1>(row);
+    NSPanelRoomLayout_Tile_Kind kind;
+    if (entity_type == "light") {
+      kind = NSPanelRoomLayout_Tile_Kind_LIGHT;
+    } else if (entity_type == "switch") {
+      kind = NSPanelRoomLayout_Tile_Kind_SWITCH;
+    } else if (entity_type == "button") {
+      kind = NSPanelRoomLayout_Tile_Kind_BUTTON;
+    } else if (entity_type == "media_player") {
+      kind = NSPanelRoomLayout_Tile_Kind_MEDIA_PLAYER;
+    } else if (entity_type == "cover") {
+      kind = NSPanelRoomLayout_Tile_Kind_COVER;
+    } else if (entity_type == "thermostat") {
+      kind = NSPanelRoomLayout_Tile_Kind_THERMOSTAT;
+    } else {
+      SPDLOG_WARN("Entity {}::{} in room {}::{} has unknown type '{}'. It gets no tile.", std::get<0>(row), std::get<2>(row), this->_id, this->_name, entity_type);
+      continue;
+    }
+    rows.push_back({false, std::get<0>(row), std::get<2>(row), kind, std::get<3>(row)});
+  }
+  for (auto &row : database_manager::database.select(sqlite_orm::columns(&database_manager::Scene::id, &database_manager::Scene::friendly_name, &database_manager::Scene::room_order),
+                                                     sqlite_orm::from<database_manager::Scene>(),
+                                                     sqlite_orm::where(sqlite_orm::c(&database_manager::Scene::room_id) == room_id))) {
+    rows.push_back({true, std::get<0>(row), std::get<1>(row), NSPanelRoomLayout_Tile_Kind_SCENE, std::get<2>(row)});
+  }
+
+  // Placed rows by room_order, the ones not placed yet last. Ties by id, an entity before a scene with the same id.
+  std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
+    if (a.room_order.has_value() != b.room_order.has_value()) {
+      return a.room_order.has_value();
+    }
+    if (a.room_order != b.room_order) {
+      return *a.room_order < *b.room_order;
+    }
+    if (a.id != b.id) {
+      return a.id < b.id;
+    }
+    return !a.is_scene && b.is_scene;
+  });
+
+  NSPanelRoomLayout layout;
+  layout.set_room_id(this->_id);
+  layout.set_tile_density(tile_density);
+  layout.set_light_group_a_name(light_group_a_name);
+  layout.set_light_group_b_name(light_group_b_name);
+
+  std::vector<TileRef> tiles;
+  std::vector<boost::signals2::connection> entity_connections;
+  for (const Row &row : rows) {
+    // The state topic is the entity's, so a row without a loaded entity (one of an unsupported
+    // controller, say) gets no tile: nothing would ever be published for it, or act on a tap.
+    auto entity = EntityManager::get_entity_by_id<MqttManagerEntity>(entity_type_for_tile_kind(row.kind), row.id);
+    if (!entity) {
+      SPDLOG_DEBUG("Room {}::{} found no loaded entity for tile {} {}::{}. It gets no tile.", this->_id, this->_name, NSPanelRoomLayout_Tile_Kind_Name(row.kind), row.id, row.name);
+      continue;
+    }
+    NSPanelRoomLayout_Tile *tile = layout.add_tiles();
+    tile->set_kind(row.kind);
+    tile->set_id(row.id);
+    tile->set_name(row.name);
+    tile->set_mqtt_state_topic((*entity)->get_mqtt_state_topic()); // Empty for buttons and scenes.
+    tiles.push_back({row.kind, row.id});
+    entity_connections.push_back((*entity)->attach_entity_changed_callback(boost::bind(&Room::entity_changed_callback, this, _1)));
+  }
+
+  {
+    // Connected to the current entities before the old connections are dropped, so no change is missed.
+    std::lock_guard<std::mutex> lock_guard(this->_tiles_mutex);
+    this->_tiles = std::move(tiles);
+    this->_entity_connections.swap(entity_connections);
+  }
+  for (boost::signals2::connection &connection : entity_connections) { // Now the old ones.
+    connection.disconnect();
+  }
+
+  std::lock_guard<std::mutex> lock_guard(this->_layout_mutex);
+  this->_mqtt_layout_topic = fmt::format("nspanel/mqttmanager_{}/room/{}/layout", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS), this->_id);
+  this->_layout = std::move(layout);
+  this->_publish_layout_locked();
+}
+
+void Room::_publish_layout() {
+  std::lock_guard<std::mutex> lock_guard(this->_layout_mutex);
+  this->_publish_layout_locked();
+}
+
+void Room::_publish_layout_locked() {
+  google::protobuf::util::MessageDifferencer differencer;
+  if (differencer.Equals(this->_layout, this->_last_published_layout)) {
+    return;
+  }
+  std::string protobuf_str_buffer;
+  if (this->_layout.SerializeToString(&protobuf_str_buffer)) {
+    SPDLOG_DEBUG("Room {}::{} publishing layout with {} tiles to {}.", this->_id, this->_name, this->_layout.tiles_size(), this->_mqtt_layout_topic);
+    MQTT_Manager::publish(this->_mqtt_layout_topic, protobuf_str_buffer, true);
+    this->_last_published_layout = this->_layout;
+  } else {
+    SPDLOG_ERROR("Failed to serialize room {}::{} protobuf layout object. Will not publish.", this->_id, this->_name);
+  }
 }
 
 uint16_t Room::get_number_of_entity_pages() {
@@ -303,6 +519,10 @@ void Room::page_changed_callback(RoomEntitiesPage *page) {
     SPDLOG_DEBUG("Sending notify of state update in room {}::{}", this->_id, this->_name);
     this->_room_update_condition_variable.notify_all();
   }
+}
+
+void Room::entity_changed_callback(MqttManagerEntity *entity) {
+  this->page_changed_callback(nullptr);
 }
 
 void Room::command_callback(NSPanelMQTTManagerCommand &command) {
@@ -427,86 +647,80 @@ void Room::_send_room_state_update() {
     }
   }
 
-  // Calculate average light level
+  // The room's lights controlled from the main page, from the room's full set of entities (the one
+  // the layout lists) and not just the ones that are on an entities page.
+  std::vector<std::shared_ptr<Light>> lights = this->get_all_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT);
+  lights.erase(std::remove_if(lights.begin(), lights.end(), [](const std::shared_ptr<Light> &light) {
+                 return !light->get_controlled_from_main_page();
+               }),
+               lights.end());
+
+  bool any_light_entity_on = std::any_of(lights.begin(), lights.end(), [](const std::shared_ptr<Light> &light) {
+    return light->get_state();
+  });
+
+  // What the average levels are made of: all lights if none is on, otherwise the lights that are on.
   uint64_t total_light_level_all = 0;
-  uint64_t total_light_level_ceiling = 0;
-  uint64_t total_light_level_table = 0;
   uint64_t total_kelvin_level_all = 0;
-  uint64_t total_kelvin_ceiling = 0;
-  uint64_t total_kelvin_table = 0;
   uint16_t num_lights_total = 0;
-  uint16_t num_lights_ceiling = 0;
-  uint16_t num_lights_ceiling_on = 0;
-  uint16_t num_lights_table = 0;
-  uint16_t num_lights_table_on = 0;
-  uint16_t num_kelvin_lights_total = 0;   // Total number of lights with color temperature
-  uint16_t num_kelvin_lights_ceiling = 0; // Total number of ceiling lights with color temperature
-  uint16_t num_kelvin_lights_table = 0;   // Total number of table lights with color temperature
+  uint16_t num_kelvin_lights_total = 0;
   uint16_t num_color_temperature_lights = 0; // Main-page lights that can change colour temperature, on or off
 
-  bool any_light_entity_on = false;
-  std::lock_guard<std::mutex> mutex_guard(this->_entities_pages_mutex);
-  for (std::shared_ptr<RoomEntitiesPage> &entity_page : this->_entity_pages) {
-    std::vector<std::shared_ptr<Light>> entities = entity_page->get_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT);
-    for (auto light : entities) {
-      if (light->get_state() && light->get_controlled_from_main_page()) {
-        any_light_entity_on = true;
-        break;
-      }
+  LightTotals all_lights;
+  LightTotals ceiling_lights; // By is_ceiling_light, for the fields that existed before light groups.
+  LightTotals table_lights;   // Every light that is not a ceiling light, grouped or not.
+  LightTotals group_a_lights;
+  LightTotals group_b_lights;
+  for (auto &light : lights) {
+    if (light->can_color_temperature()) {
+      num_color_temperature_lights++;
     }
-  }
 
-  for (std::shared_ptr<RoomEntitiesPage> &entities_page : this->_entity_pages) {
-    for (auto &light : entities_page->get_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT)) {
-      // Light is not controlled from main page, exclude it from calculations.
-      if (!light->get_controlled_from_main_page()) {
-        continue;
-      }
+    if ((any_light_entity_on && light->get_state()) || !any_light_entity_on) {
+      total_light_level_all += light->get_brightness();
       if (light->can_color_temperature()) {
-        num_color_temperature_lights++;
+        total_kelvin_level_all += light->get_color_temperature();
+        num_kelvin_lights_total++;
       }
+      num_lights_total++;
+    }
 
-      if ((any_light_entity_on && light->get_state()) || !any_light_entity_on) {
-        total_light_level_all += light->get_brightness();
-        if (light->can_color_temperature()) {
-          total_kelvin_level_all += light->get_color_temperature();
-          num_kelvin_lights_total++;
-        }
-        num_lights_total++;
-      }
-      if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::TABLE) {
-        // SPDLOG_TRACE("Room {}::{} found table light {}::{}, state: {}", this->_id, this->_name, light->get_id(), light->get_name(), light->get_state() ? "ON" : "OFF");
-        num_lights_table++;
-        if (light->get_state()) {
-          total_light_level_table += light->get_brightness();
-          if (light->can_color_temperature()) {
-            total_kelvin_table += light->get_color_temperature();
-            num_kelvin_lights_table++;
-          }
-          num_lights_table_on++;
-        }
-      } else if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::CEILING) {
-        // SPDLOG_TRACE("Room {}::{} found ceiling light {}::{}, state: {}", this->_id, this->_name, light->get_id(), light->get_name(), light->get_state() ? "ON" : "OFF");
-        num_lights_ceiling++;
-        if (light->get_state()) {
-          total_light_level_ceiling += light->get_brightness();
-          if (light->can_color_temperature()) {
-            total_kelvin_ceiling += light->get_color_temperature();
-            num_kelvin_lights_ceiling++;
-          }
-          num_lights_ceiling_on++;
-        }
-      }
+    all_lights.add(*light);
+    if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::TABLE) {
+      table_lights.add(*light);
+    } else if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::CEILING) {
+      ceiling_lights.add(*light);
+    }
+    if (light->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_A) {
+      group_a_lights.add(*light);
+    } else if (light->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_B) {
+      group_b_lights.add(*light);
     }
   }
 
-  // Update result if a ceiling or table light is found.
-  status.set_num_table_lights(num_lights_table);
-  status.set_num_ceiling_lights(num_lights_ceiling);
-  status.set_num_table_lights_on(num_lights_table_on);
-  status.set_num_ceiling_lights_on(num_lights_ceiling_on);
+  // The fields that existed before light groups: ceiling lights and table lights.
+  status.set_num_table_lights(table_lights.num_lights);
+  status.set_num_ceiling_lights(ceiling_lights.num_lights);
+  status.set_num_table_lights_on(table_lights.num_lights_on);
+  status.set_num_ceiling_lights_on(ceiling_lights.num_lights_on);
   status.set_num_color_temperature_lights(num_color_temperature_lights);
   status.set_color_temperature_lights_known(true);
+  status.set_table_lights_dim_level(table_lights.average_brightness());
+  status.set_table_lights_color_temperature_value(table_lights.average_color_temperature_percent());
+  status.set_ceiling_lights_dim_level(ceiling_lights.average_brightness());
+  status.set_ceiling_lights_color_temperature_value(ceiling_lights.average_color_temperature_percent());
+
+  // The main-page lights by group. A light in no group only counts in num_lights.
+  status.set_num_lights(all_lights.num_lights);
+  status.set_num_lights_on(all_lights.num_lights_on);
+  status.set_num_group_a_lights(group_a_lights.num_lights);
+  status.set_num_group_a_lights_on(group_a_lights.num_lights_on);
+  status.set_group_a_dim_level(group_a_lights.average_brightness());
+  status.set_group_a_color_temperature_value(group_a_lights.average_color_temperature_percent());
+  status.set_num_group_b_lights(group_b_lights.num_lights);
+  status.set_num_group_b_lights_on(group_b_lights.num_lights_on);
+  status.set_group_b_dim_level(group_b_lights.average_brightness());
+  status.set_group_b_color_temperature_value(group_b_lights.average_color_temperature_percent());
 
   if (num_lights_total > 0) {
     status.set_average_dim_level(total_light_level_all / num_lights_total);
@@ -530,51 +744,7 @@ void Room::_send_room_state_update() {
     status.set_average_color_temperature(0);
   }
 
-  if (num_lights_table_on > 0) {
-    status.set_table_lights_dim_level(total_light_level_table / num_lights_table_on);
-
-    if (num_kelvin_lights_table > 0) {
-      float average_kelvin = (float)total_kelvin_table / num_kelvin_lights_table;
-      average_kelvin -= MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN);
-      uint8_t kelvin_pct = (average_kelvin / (MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MAX) - MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN))) * 100;
-      if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::REVERSE_COLOR_TEMP)) {
-        kelvin_pct = 100 - kelvin_pct;
-      }
-
-      status.set_table_lights_color_temperature_value(kelvin_pct);
-    } else {
-      SPDLOG_DEBUG("No table lights with color temp found, setting to 0.");
-      status.set_table_lights_color_temperature_value(0);
-    }
-  } else {
-    // SPDLOG_TRACE("No table lights found, setting value to 0.");
-    status.set_table_lights_dim_level(0);
-    status.set_table_lights_color_temperature_value(0);
-  }
-
-  if (num_lights_ceiling_on > 0) {
-    status.set_ceiling_lights_dim_level(total_light_level_ceiling / num_lights_ceiling_on);
-
-    if (num_kelvin_lights_ceiling > 0) {
-      float average_kelvin = (float)total_kelvin_ceiling / num_kelvin_lights_ceiling;
-      average_kelvin -= MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN);
-      uint8_t kelvin_pct = (average_kelvin / (MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MAX) - MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN))) * 100;
-      if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::REVERSE_COLOR_TEMP)) {
-        kelvin_pct = 100 - kelvin_pct;
-      }
-
-      status.set_ceiling_lights_color_temperature_value(kelvin_pct);
-    } else {
-      SPDLOG_DEBUG("No ceiling lights with color temp found, setting to 0.");
-      status.set_ceiling_lights_color_temperature_value(0);
-    }
-  } else {
-    // SPDLOG_TRACE("No ceiling lights found, setting value to 0.");
-    status.set_ceiling_lights_dim_level(0);
-    status.set_ceiling_lights_color_temperature_value(0);
-  }
-
-  SPDLOG_DEBUG("Room {}::{} average dim level: {}, average color temperature: {}. Num ceiling lights on: {}, Ceiling lights brightness: {}, Num table lights on: {}, Table lights brightness: {}", this->_id, this->_name, status.average_dim_level(), status.average_color_temperature(), num_lights_ceiling_on, status.ceiling_lights_dim_level(), num_lights_table_on, status.table_lights_dim_level());
+  SPDLOG_DEBUG("Room {}::{} average dim level: {}, average color temperature: {}. Num ceiling lights on: {}, Ceiling lights brightness: {}, Num table lights on: {}, Table lights brightness: {}", this->_id, this->_name, status.average_dim_level(), status.average_color_temperature(), ceiling_lights.num_lights_on, status.ceiling_lights_dim_level(), table_lights.num_lights_on, status.table_lights_dim_level());
 
   google::protobuf::util::MessageDifferencer differencer;
   if (!differencer.Equals(status, this->_last_room_status)) {

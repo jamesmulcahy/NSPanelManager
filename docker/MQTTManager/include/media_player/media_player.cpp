@@ -119,6 +119,14 @@ void MediaPlayerEntity::send_state_update_to_nspanel() {
   }
 }
 
+void MediaPlayerEntity::play_pause() {
+  if (this->_state == NSPanelEntityState_MediaPlayer_PlaybackState_PLAYING || this->_state == NSPanelEntityState_MediaPlayer_PlaybackState_BUFFERING) {
+    this->pause();
+  } else {
+    this->play();
+  }
+}
+
 void MediaPlayerEntity::command_callback(NSPanelMQTTManagerCommand &command) {
   if (!command.has_media_player_command() || static_cast<uint32_t>(command.media_player_command().media_player_id()) != this->_id) {
     return;
