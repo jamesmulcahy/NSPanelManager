@@ -9,6 +9,7 @@
 #include "openhab_manager/openhab_manager.hpp"
 #include "protobuf/protobuf_nspanel.pb.h"
 #include "room/room_entities_page.hpp"
+#include "scenes/scene.hpp"
 #include <algorithm>
 #include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/erase.hpp>
@@ -429,6 +430,11 @@ void Room::_reload_layout(int tile_density, const std::string &light_group_a_nam
     tile->set_id(row.id);
     tile->set_name(row.name);
     tile->set_mqtt_state_topic((*entity)->get_mqtt_state_topic()); // Empty for buttons and scenes.
+    if (row.kind == NSPanelRoomLayout_Tile_Kind_SCENE) {
+      // Only NSPM scenes hold states the panel can save from the tile.
+      auto scene = std::dynamic_pointer_cast<Scene>(*entity);
+      tile->set_can_save(scene && scene->can_save());
+    }
     tiles.push_back({row.kind, row.id});
     entity_connections.push_back((*entity)->attach_entity_changed_callback(boost::bind(&Room::entity_changed_callback, this, _1)));
   }

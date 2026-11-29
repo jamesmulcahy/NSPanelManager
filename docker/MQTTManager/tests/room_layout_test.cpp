@@ -2,6 +2,7 @@
 // fields of its status, its first media player, the switch state topic, and what a tap on a tile does.
 
 #include "test_helpers.hpp"
+#include "command_manager/command_manager.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -989,5 +990,123 @@ TEST_F(RoomCoversCommandTest, a_room_without_covers_is_fine) {
 
   send(room_id, NSPanelMQTTManagerCommand_CoverCommand_Action_CLOSE);
 
+  EXPECT_TRUE(home_assistant_service_calls().empty());
+}
+
+// Saving a scene from its tile
+
+TEST_F(RoomLayoutTest, only_nspm_scene_tiles_can_be_saved) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedScene nspm_scene("nspm_scene", "Supper", "", room_id, 1, 1, 1);
+  ScopedScene ha_scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 2, 2);
+
+  auto layout = reload_and_take_layout();
+
+  ASSERT_EQ(layout.tiles_size(), 3);
+  EXPECT_FALSE(layout.tiles(0).can_save()); // The light.
+  EXPECT_EQ(layout.tiles(1).id(), nspm_scene.id);
+  EXPECT_TRUE(layout.tiles(1).can_save());
+  EXPECT_EQ(layout.tiles(2).id(), ha_scene.id);
+  EXPECT_FALSE(layout.tiles(2).can_save());
+}
+
+class SaveSceneTest : public RoomLayoutTest {
+protected:
+  static constexpr int scene_page_id = 7171;
+  static constexpr int scene_slot = 2;
+
+  void TearDown() override {
+    database_manager::database.remove_all<database_manager::SceneLightState>();
+    RoomLayoutTest::TearDown();
+  }
+
+  static void save_from_tile(int scene_id) {
+    NSPanelMQTTManagerCommand command;
+    command.set_nspanel_id(0);
+    command.mutable_save_scene()->set_scene_id(scene_id);
+    EntityManager::test_process_command(command);
+  }
+
+  // The command older firmware sends, through the CommandManager like an MQTT message.
+  static void save_from_page_slot(int page_id, int slot) {
+    NSPanelMQTTManagerCommand command;
+    command.set_nspanel_id(0);
+    command.mutable_save_scene_command()->set_entity_page_id(page_id);
+    command.mutable_save_scene_command()->set_entity_slot(slot);
+    CommandManager::process_command("", command.SerializeAsString());
+  }
+
+  static std::vector<database_manager::SceneLightState> saved_states(int scene_id) {
+    return database_manager::database.get_all<database_manager::SceneLightState>(sqlite_orm::where(sqlite_orm::c(&database_manager::SceneLightState::scene_id) == scene_id));
+  }
+};
+
+TEST_F(SaveSceneTest, saves_the_rooms_light_states_into_an_nspm_scene) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedScene scene("nspm_scene", "Supper", "", room_id, scene_page_id, scene_slot, 1);
+  reload();
+  receive_light_on("light.lamp", 128, 3000);
+
+  save_from_tile(scene.id);
+
+  auto states = saved_states(scene.id);
+  ASSERT_EQ(states.size(), 1);
+  EXPECT_EQ(states[0].light_id, light.id);
+  EXPECT_GT(states[0].light_level, 0);
+  EXPECT_EQ(states[0].color_mode, "dimmer");
+}
+
+TEST_F(SaveSceneTest, saves_the_same_as_the_older_command) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedScene by_tile("nspm_scene", "By tile", "", room_id, scene_page_id, scene_slot, 1);
+  ScopedScene by_slot("nspm_scene", "By slot", "", room_id, scene_page_id + 1, scene_slot, 2);
+  reload();
+  receive_light_on("light.lamp", 128, 3000);
+
+  save_from_tile(by_tile.id);
+  save_from_page_slot(scene_page_id + 1, scene_slot);
+
+  auto from_tile = saved_states(by_tile.id);
+  auto from_slot = saved_states(by_slot.id);
+  ASSERT_EQ(from_tile.size(), 1);
+  ASSERT_EQ(from_slot.size(), 1);
+  EXPECT_EQ(from_tile[0].light_id, from_slot[0].light_id);
+  EXPECT_EQ(from_tile[0].light_level, from_slot[0].light_level);
+  EXPECT_EQ(from_tile[0].color_mode, from_slot[0].color_mode);
+  EXPECT_EQ(from_tile[0].color_temperature, from_slot[0].color_temperature);
+  EXPECT_EQ(from_tile[0].hue, from_slot[0].hue);
+  EXPECT_EQ(from_tile[0].saturation, from_slot[0].saturation);
+}
+
+TEST_F(SaveSceneTest, the_older_command_still_saves) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedScene scene("nspm_scene", "Supper", "", room_id, scene_page_id, scene_slot, 1);
+  reload();
+  receive_light_on("light.lamp", 128, 3000);
+
+  save_from_page_slot(scene_page_id, scene_slot);
+
+  EXPECT_EQ(saved_states(scene.id).size(), 1);
+}
+
+TEST_F(SaveSceneTest, an_unknown_scene_id_is_ignored) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  reload();
+  receive_light_on("light.lamp", 128, 3000);
+
+  save_from_tile(987654);
+
+  EXPECT_TRUE(database_manager::database.get_all<database_manager::SceneLightState>().empty());
+}
+
+TEST_F(SaveSceneTest, a_home_assistant_scene_is_ignored) {
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 1, 1);
+  reload();
+  receive_light_on("light.lamp", 128, 3000);
+
+  save_from_tile(scene.id);
+
+  EXPECT_TRUE(saved_states(scene.id).empty());
   EXPECT_TRUE(home_assistant_service_calls().empty());
 }
