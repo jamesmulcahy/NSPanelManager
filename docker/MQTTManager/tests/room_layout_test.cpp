@@ -350,8 +350,6 @@ TEST_F(RoomLayoutTest, changing_the_order_publishes_the_layout_again) {
 }
 
 TEST_F(RoomLayoutTest, changing_the_density_or_a_group_name_publishes_the_layout_again) {
-  reload_and_take_layout();
-
   update_room([](auto &room) { room.tile_density = 4; });
   EXPECT_EQ(reload_and_take_layout().tile_density(), 4);
 
