@@ -8,6 +8,7 @@ import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStor
 import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
 import { useEntitiesPagesStore } from "../../../stores/EntitiesPagesStore";
 import { Notify } from "../../NSPanelToastContainer";
+import { useRoomLayout } from "../../RoomPage/roomLayout";
 
 const schema = z.object({
   id: z.number().nullable(),
@@ -24,6 +25,7 @@ const schema = z.object({
   controlled_by_nspanel_main_page: z.boolean().optional(),
   home_assistant_name: z.string().optional(),
   is_ceiling_light: z.boolean().optional(),
+  light_group: z.enum(["a", "b", ""]).optional(),
   openhab_item_color_temp: z.string().optional(),
   openhab_item_dimmer: z.string().optional(),
   openhab_item_switch: z.string().optional(),
@@ -55,6 +57,7 @@ const MultiStep_AddEditEntity_Step3_Light = ({
   room_view_position,
   id,
   onComplete,
+  placement,
 }: {
   controller: string;
   room_id: number;
@@ -62,6 +65,8 @@ const MultiStep_AddEditEntity_Step3_Light = ({
   room_view_position: number;
   id?: number;
   onComplete?: () => void;
+  /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
+  placement?: "group" | "end";
 }) => {
   const {
     handleSubmit,
@@ -69,6 +74,7 @@ const MultiStep_AddEditEntity_Step3_Light = ({
     reset,
     getValues,
     setValue,
+    watch,
     formState: { isValid },
   } = useForm<LightFormData>({
     resolver: zodResolver(schema),
@@ -85,6 +91,7 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       can_rgb: false,
       controlled_by_nspanel_main_page: true,
       is_ceiling_light: false,
+      light_group: "",
       home_assistant_name: "",
       openhab_item_color_temp: "",
       openhab_item_dimmer: "",
@@ -92,6 +99,14 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       openhab_item_rgb: "",
     },
   });
+
+  const light_group = watch("light_group") ?? "";
+  const { layout } = useRoomLayout(room_id);
+  // is_ceiling_light is kept in step with the group until the old field is removed (group A is the ceiling).
+  function setLightGroup(group: "a" | "b" | "") {
+    setValue("light_group", group, { shouldValidate: true, shouldDirty: true });
+    setValue("is_ceiling_light", group === "a", { shouldValidate: true, shouldDirty: true });
+  }
 
   function getCookie(name: string) {
     let cookieValue = "";
@@ -111,7 +126,14 @@ const MultiStep_AddEditEntity_Step3_Light = ({
   useEffect(() => {
     if (id != null) {
       const entityData = useEntitiesPagesStore.getState().entities.find((entity) => entity.id == id);
-      reset(entityData);
+      if (entityData) {
+        const { light_group: stored, is_ceiling_light } = entityData as { light_group?: string; is_ceiling_light?: boolean };
+        // Lights saved before groups existed only have is_ceiling_light (ceiling is group A, table is B).
+        const light_group = stored === "a" || stored === "b" || stored === "" ? stored : is_ceiling_light ? "a" : "b";
+        reset({ ...entityData, light_group } as LightFormData);
+      } else {
+        reset(entityData);
+      }
     }
   }, [id, useEntitiesPagesStore.getState().entities]);
 
@@ -133,7 +155,7 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       mode: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
       body: JSON.stringify({
-        values,
+        values: { ...values, ...(placement ? { placement } : {}) },
       }),
     })
       .then(async (response) => {
@@ -238,39 +260,27 @@ const MultiStep_AddEditEntity_Step3_Light = ({
           </label>
         </fieldset>
 
-        {/*Select light type*/}
-        <label className="block mb-2 mt-4 text-sm font-medium">Light type</label>
+        {/*Light group: which of the room's two overview sliders this light is on*/}
+        <label className="block mb-2 mt-4 text-sm font-medium">Light group</label>
         <input type="hidden" {...register("is_ceiling_light")} />
-        <div className="grid grid-cols-2 gap-4 w-full">
-          {/*Table lamp*/}
-          <div
-            className="group bg-base-100 rounded-box border border-neutral border-dashed p-6 cursor-pointer hover:bg-yellow-500/10"
-            onClick={() => setValue("is_ceiling_light", false, { shouldValidate: true, shouldDirty: true })}
-          >
-            <div className="flex justify-center items-center p-4">
-              <span
-                className={`mdi mdi-lamp text-5xl text-neutral-content/50 group-hover:text-yellow-500 ${getValues("is_ceiling_light") ? "" : "text-yellow-500"}`}
-              ></span>
-            </div>
-            <div className="flex justify-center items-center">
-              <span className="text-base-content/50 group-hover:text-base-content text-center">Table light</span>
-            </div>
-          </div>
-
-          {/*Ceiling lamp*/}
-          <div
-            className="group bg-base-100 rounded-box border border-neutral border-dashed p-6 cursor-pointer hover:bg-yellow-500/10"
-            onClick={() => setValue("is_ceiling_light", true, { shouldValidate: true, shouldDirty: true })}
-          >
-            <div className="flex justify-center items-center p-4">
-              <span
-                className={`mdi mdi-ceiling-light text-5xl text-neutral-content/50 group-hover:text-yellow-500 ${getValues("is_ceiling_light") ? "text-yellow-500" : ""}`}
-              ></span>
-            </div>
-            <div className="flex justify-center items-center">
-              <span className="text-base-content/50 group-hover:text-base-content text-center">Ceiling light</span>
-            </div>
-          </div>
+        <input type="hidden" {...register("light_group")} />
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Light group">
+          {(
+            [
+              ["a", `Group A (${layout?.group_names.a ?? "…"})`, "mdi-ceiling-light"],
+              ["b", `Group B (${layout?.group_names.b ?? "…"})`, "mdi-lamp"],
+              ["", "None", "mdi-lightbulb-outline"],
+            ] as const
+          ).map(([value, label, icon]) => (
+            <label
+              key={value || "none"}
+              className={`flex items-center gap-3 rounded-box border border-dashed border-neutral p-3 cursor-pointer hover:bg-yellow-500/10 ${light_group === value ? "bg-yellow-500/10" : ""}`}
+            >
+              <input type="radio" className="radio radio-sm" name="light_group" checked={light_group === value} onChange={() => setLightGroup(value)} />
+              <span className={`mdi ${icon} text-2xl ${light_group === value ? "text-yellow-500" : "text-neutral-content/50"}`}></span>
+              <span>{label}</span>
+            </label>
+          ))}
         </div>
 
         {/*Select light features*/}

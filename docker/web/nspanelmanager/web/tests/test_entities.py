@@ -154,6 +154,22 @@ class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
         data = Entity.objects.get().entity_data
         self.assertEqual((data["can_dim"], data["can_rgb"], data["is_ceiling_light"]), (False, True, False))
 
+    def test_light_group_is_stored_with_is_ceiling_light_in_step(self):
+        for slot, (group, ceiling) in enumerate((("a", True), ("b", False), ("", False))):
+            with self.subTest(group=group):
+                self.assertEqual(self.save(self.payload(slot=slot, friendly_name=group or "none", light_group=group, is_ceiling_light=ceiling)).status_code, 200)
+                data = Entity.objects.get(friendly_name=group or "none").entity_data
+                self.assertEqual((data["light_group"], data["is_ceiling_light"]), (group, ceiling))
+
+    def test_light_group_wins_when_the_flag_disagrees(self):
+        self.save(self.payload(light_group="a", is_ceiling_light=False))
+
+        data = Entity.objects.get().entity_data
+        self.assertEqual((data["light_group"], data["is_ceiling_light"]), ("a", True))
+
+    def test_invalid_light_group_is_rejected(self):
+        self.assertCreatesNothing(self.save(self.payload(light_group="c")))
+
     def test_unknown_controller_is_rejected(self):
         self.assertCreatesNothing(self.save(self.payload(controller="zigbee")))
 

@@ -77,6 +77,7 @@ const MultiStep_AddEditEntity_Step3_MediaPlayer = ({
   room_view_position,
   id,
   onComplete,
+  placement,
 }: {
   id?: number;
   controller: string;
@@ -84,6 +85,8 @@ const MultiStep_AddEditEntity_Step3_MediaPlayer = ({
   entities_page_id: number;
   room_view_position: number;
   onComplete?: () => void;
+  /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
+  placement?: "group" | "end";
 }) => {
   const defaultValues: MediaPlayerFormData = {
     id: id ?? null,
@@ -163,7 +166,7 @@ const MultiStep_AddEditEntity_Step3_MediaPlayer = ({
       method: "PUT",
       mode: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, ...(placement ? { placement } : {}) }),
     })
       .then(async (response) => {
         const data = await response.json();

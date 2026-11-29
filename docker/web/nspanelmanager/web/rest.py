@@ -19,6 +19,7 @@ from web.settings_helper import (
 )
 
 from .entity_data import (
+    LIGHT_GROUPS,
     MEDIA_PLAYER_DEFAULT_VOLUME_STEP,
     build_cover_entity_data,
     build_light_entity_data,
@@ -884,6 +885,10 @@ def put_light_entity(request):
         for field in required_light_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
+        # Optional: older clients send only is_ceiling_light, and the group follows it.
+        light_group = data.get("light_group")
+        if light_group is not None and light_group not in LIGHT_GROUPS:
+            return JsonResponse({"status": "error", "message": 'light_group must be "a", "b" or "".'}, status=400)
 
         controller_error = get_controller_error(Entity.EntityType.LIGHT, data["controller"])
         if controller_error:
@@ -902,6 +907,7 @@ def put_light_entity(request):
             can_color_temperature=str(data["can_color_temperature"]).lower() == "true",
             can_rgb=str(data["can_rgb"]).lower() == "true",
             is_ceiling_light=str(data["is_ceiling_light"]).lower() == "true",
+            light_group=light_group,
             controlled_by_nspanel_main_page=str(data["controlled_by_nspanel_main_page"]).lower() == "true",
         )
         if "id" in data and data["id"]:

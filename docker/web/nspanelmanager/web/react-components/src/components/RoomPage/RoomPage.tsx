@@ -11,6 +11,7 @@ import { type IOptionType } from "../../stores/AvailableEntitiesStore";
 import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
 import { Notify } from "../NSPanelToastContainer";
 import HomeAssistantAreaField from "./HomeAssistantAreaField";
+import RoomLayoutCard from "./RoomLayoutCard";
 
 export default function RoomPage({ room_id }: { room_id: number }) {
   const { status: stompStatus } = useStompStore();
@@ -275,15 +276,19 @@ export default function RoomPage({ room_id }: { room_id: number }) {
 
       <div className="md:flex md:justify-between md:items-start mt-2">
         <div className="p-4 bg-base-100 rounded-md shadow-lg w-full">
-          <EntitiesPagesView room_id={room.id} type="scene" />
+          <RoomLayoutCard roomId={room.id} />
         </div>
       </div>
 
-      <div className="md:flex md:justify-between md:items-start mt-2 mb-4">
-        <div className="p-4 bg-base-100 rounded-md shadow-lg w-full">
+      <details className="mt-2 mb-4 p-4 bg-base-100 rounded-md shadow-lg">
+        <summary className="cursor-pointer text-xl">Page layout for older panel firmware</summary>
+        <div className="mt-4 flow-root">
+          <EntitiesPagesView room_id={room.id} type="scene" />
+        </div>
+        <div className="mt-4 flow-root">
           <EntitiesPagesView room_id={room.id} type="entity" />
         </div>
-      </div>
+      </details>
     </>
   );
 }
