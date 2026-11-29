@@ -889,6 +889,22 @@ void EntityManager::_handle_tile_tap(const NSPanelMQTTManagerCommand &command) {
   }
 }
 
+void EntityManager::_handle_save_scene(const NSPanelMQTTManagerCommand &command) {
+  const int32_t id = command.save_scene().scene_id();
+  auto scene = EntityManager::get_entity_by_id<Scene>(MQTT_MANAGER_ENTITY_TYPE::SCENE, id);
+  if (!scene) {
+    SPDLOG_WARN("Got command to save scene with ID {} but found no such scene. Will ignore the command.", id);
+    return;
+  }
+  if (!(*scene)->can_save()) {
+    SPDLOG_WARN("Got command to save scene {}::{} but it can not be saved. Will ignore the command.", id, (*scene)->get_name());
+    return;
+  }
+  // The same save as the one the older save_scene_command (by entities page and slot) runs.
+  (*scene)->save();
+  SPDLOG_INFO("Scene {}::{} saved successfully.", id, (*scene)->get_name());
+}
+
 void EntityManager::_handle_room_covers_command(const NSPanelMQTTManagerCommand &command) {
   const auto &room_covers = command.room_covers_command();
   const auto action = room_covers.action();
@@ -1049,6 +1065,8 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
     }
   } else if (command.has_tile_tap()) {
     EntityManager::_handle_tile_tap(command);
+  } else if (command.has_save_scene()) {
+    EntityManager::_handle_save_scene(command);
   } else if (command.has_room_covers_command()) {
     EntityManager::_handle_room_covers_command(command);
   }
