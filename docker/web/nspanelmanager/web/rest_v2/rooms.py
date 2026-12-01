@@ -355,7 +355,7 @@ class RoomLayoutErrorsSerializer(serializers.Serializer):
 
 
 def _light_groups(room):
-    """{entity id: "a" | "b" | ""} for the room's lights. """
+    """{entity id: "a" | "b" | ""} for the room's lights. A light with no valid group is in group "b", as in MQTTManager."""
     groups = {}
     for entity_id, entity_data in Entity.objects.filter(room=room, entity_type=Entity.EntityType.LIGHT).values_list("id", "entity_data"):
         group = entity_data.get("light_group")

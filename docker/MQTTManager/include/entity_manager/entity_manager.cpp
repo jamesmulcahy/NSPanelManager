@@ -87,17 +87,23 @@ void EntityManager::init() {
 
 void EntityManager::_clear_removed_entity_page_topics() {
   // The web interface's migration that removed the entities pages left one setting per page id, as the table that held them is gone.
+  std::vector<database_manager::SettingHolder> settings;
   try {
-    const std::string manager_address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS);
-    auto settings = database_manager::database.get_all<database_manager::SettingHolder>(sqlite_orm::where(sqlite_orm::like(&database_manager::SettingHolder::name, "removed_entity_page_%")));
-    for (auto &setting : settings) {
+    settings = database_manager::database.get_all<database_manager::SettingHolder>(sqlite_orm::where(sqlite_orm::like(&database_manager::SettingHolder::name, "removed_entity_page_%")));
+  } catch (const std::exception &e) {
+    SPDLOG_ERROR("Failed to look for removed entities pages whose retained state is to be cleared: {}", e.what());
+    return;
+  }
+  const std::string manager_address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS);
+  for (auto &setting : settings) {
+    try {
       const std::string page_id = setting.name.substr(std::string("removed_entity_page_").size());
       SPDLOG_INFO("Clearing retained state of the removed entities page {}.", page_id);
       MQTT_Manager::clear_retain(fmt::format("nspanel/mqttmanager_{}/entity_pages/{}/state", manager_address, page_id));
       database_manager::database.remove<database_manager::SettingHolder>(setting.id);
+    } catch (const std::exception &e) {
+      SPDLOG_ERROR("Failed to clear the retained state for setting {}: {}", setting.name, e.what());
     }
-  } catch (const std::exception &e) {
-    SPDLOG_ERROR("Failed to clear the retained state of the removed entities pages: {}", e.what());
   }
 }
 

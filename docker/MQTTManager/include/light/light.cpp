@@ -76,13 +76,13 @@ void Light::reload_config() {
     std::string light_group = entity_data["light_group"];
     if (light_group.compare("a") == 0) {
       this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_A;
-    } else if (light_group.compare("b") == 0) {
-      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
-    } else {
+    } else if (light_group.empty()) {
       this->_light_group = MQTT_MANAGER_LIGHT_GROUP::NO_GROUP;
+    } else {
+      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
     }
   } else {
-    // The web interface always writes the group. Group B is what it gives a light without one.
+    // The web interface always writes the group. Group B is what it gives a light without a valid one.
     this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
   }
 

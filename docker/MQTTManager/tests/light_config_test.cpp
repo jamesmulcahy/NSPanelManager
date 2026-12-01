@@ -106,3 +106,10 @@ TEST(LightConfig, light_group_is_read_from_the_light_group_key) {
   ScopedEntity group_b("light", "Lamp", data);
   EXPECT_EQ(HomeAssistantLight(group_b.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
 }
+
+TEST(LightConfig, an_unknown_light_group_is_group_b_as_in_the_web_interface) {
+  nlohmann::json data = django_light_data();
+  data["light_group"] = "A";
+  ScopedEntity stray("light", "Stray", data);
+  EXPECT_EQ(HomeAssistantLight(stray.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
+}
