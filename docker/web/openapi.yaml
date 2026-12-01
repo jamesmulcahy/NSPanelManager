@@ -1275,6 +1275,9 @@ components:
           description: The entity type, or "scene".
         name:
           type: string
+        light_group:
+          type: string
+          description: 'Lights only: the light group, "a", "b" or "" for none.'
       required:
       - domain
       - id

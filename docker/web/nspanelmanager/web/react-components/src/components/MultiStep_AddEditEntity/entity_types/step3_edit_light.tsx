@@ -15,8 +15,8 @@ const schema = z.object({
   type: z.string(),
   entity_type: z.string(),
   room_id: z.number(),
-  entities_page_id: z.number(),
-  room_view_position: z.number(),
+  entities_page_id: z.number().nullable().optional(),
+  room_view_position: z.number().nullable().optional(),
   friendly_name: z.string().min(1),
   controller: z.string(),
   can_color_temperature: z.boolean().optional(),
@@ -61,8 +61,9 @@ const MultiStep_AddEditEntity_Step3_Light = ({
 }: {
   controller: string;
   room_id: number;
-  entities_page_id: number;
-  room_view_position: number;
+  /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
+  entities_page_id?: number;
+  room_view_position?: number;
   id?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
@@ -188,8 +189,6 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       <input type="hidden" {...register("type")} />
       <input type="hidden" {...register("entity_type")} />
       <input type="hidden" {...register("room_id")} />
-      <input type="hidden" {...register("entities_page_id")} />
-      <input type="hidden" {...register("room_view_position")} />
 
       <div className="w-full">
         <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">

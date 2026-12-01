@@ -34,13 +34,14 @@ export type nextStepType = () => void;
 export type handleChangeType = (input: string) => (e: React.ChangeEvent<HTMLInputElement>) => void;
 export type handleButtonSelectEvent = (input: string, value: string) => () => void;
 export interface formDataType {
-  [key: string]: string | number | boolean | null;
+  [key: string]: string | number | boolean | null | undefined;
 }
 
 const MultiStep_AddOrEditEntity = ({
   room_id,
   entities_page_id,
   room_view_position,
+  kind,
   type,
   id,
   onComplete,
@@ -49,8 +50,11 @@ const MultiStep_AddOrEditEntity = ({
   setOpened,
 }: {
   room_id: number;
-  entities_page_id: number;
-  room_view_position: number;
+  /** The old entities page and slot. Leave both out to add or edit a row without a page, as the Room layout card does. */
+  entities_page_id?: number;
+  room_view_position?: number;
+  /** Without an entities page: whether this adds or edits an entity or a scene. */
+  kind?: "entity" | "scene";
   type: string;
   id?: number;
   onComplete?: () => void;
@@ -70,7 +74,8 @@ const MultiStep_AddOrEditEntity = ({
     id: null,
   };
   const [formData, setFormData] = useState<formDataType>(defaultFormData);
-  const [entitiesPageType, setEntitiesPageType] = useState<string>("");
+  const pageless = entities_page_id == null;
+  const [entitiesPageType, setEntitiesPageType] = useState<string>(pageless ? (kind ?? "entity") : "");
   // D13: a new entity in a custom-ordered room asks where it goes. The room's layout is only fetched while adding.
   const [placementChoice, setPlacementChoice] = useState<Placement>("group");
   const { layout } = useRoomLayout(id == null && opened ? room_id : null);
@@ -101,7 +106,7 @@ const MultiStep_AddOrEditEntity = ({
       setStep(3); // Entity already has all configuration. Simply show the final step.
     }
     const entityPage = useEntitiesPagesStore.getState().entities_pages.find((page) => page.id == entities_page_id);
-    setEntitiesPageType(entityPage?.type ?? "");
+    setEntitiesPageType(entityPage?.type ?? (pageless ? (kind ?? "entity") : ""));
   }, [id, useEntitiesPagesStore.getState().entities, useEntitiesPagesStore.getState().entities_pages]);
 
   // if (id != null && formData.id == null) {
@@ -159,7 +164,10 @@ const MultiStep_AddOrEditEntity = ({
       setFormData({ ...formData, entity_type: "scene" });
       setStep(2);
     } else if (id != null && entitiesPageType == "scene") {
-      setFormData({ ...formData, entity_type: "scene" });
+      // A scene without a page isn't in the entities store's pages: take its controller from the scene itself.
+      const scene = pageless ? useEntitiesPagesStore.getState().scenes.find((candidate) => candidate.id == id) : undefined;
+      const controller = scene ? (scene.controller == "nspm_scene" ? "nspm" : scene.controller) : undefined;
+      setFormData({ ...formData, entity_type: "scene", ...(controller ? { controller } : {}) });
       setStep(3);
     }
   }, [id, step, entitiesPageType]);

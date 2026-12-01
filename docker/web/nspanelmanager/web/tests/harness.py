@@ -181,8 +181,9 @@ class NSPMTestCase(TestCase):
             controller = obj.entity_data.get("controller")
             self.assertIsInstance(controller, str, f"entity_data['controller'] must be a string, got {controller!r}")
             self.assertIn(controller, self.MANAGER_CONTROLLERS[obj.entity_type])
-        self.assertIsNotNone(obj.entities_page_id)
-        self.assertLess(obj.room_view_position, obj.entities_page.page_type, "Entity is placed in a slot outside its page")
+        # A row made from the Room layout card has no page: MQTTManager reads its NULL entities_page_id as 0, and room_order places it.
+        if obj.entities_page_id is not None:
+            self.assertLess(obj.room_view_position, obj.entities_page.page_type, "Entity is placed in a slot outside its page")
 
     def snapshot(self, obj):
         """Every stored field of obj, with entity_data flattened to "entity_data.<key>"."""
