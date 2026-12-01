@@ -25,8 +25,6 @@ void CoverEntity::_load_common_config() {
   auto cover = database_manager::database.get<database_manager::Entity>(this->_id);
   this->_name = cover.friendly_name;
   this->_room_id = cover.room_id;
-  this->_entity_page_id = cover.entities_page_id;
-  this->_entity_page_slot = cover.room_view_position;
 
   nlohmann::json entity_data = cover.get_entity_data_json();
   if (entity_data.contains("invert_positions") && entity_data["invert_positions"].is_boolean()) {
@@ -91,14 +89,6 @@ MQTT_MANAGER_ENTITY_TYPE CoverEntity::get_type() {
 
 MQTT_MANAGER_ENTITY_CONTROLLER CoverEntity::get_controller() {
   return this->_controller;
-}
-
-uint32_t CoverEntity::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t CoverEntity::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 NSPanelEntityState_Cover_CoverState CoverEntity::get_state() {

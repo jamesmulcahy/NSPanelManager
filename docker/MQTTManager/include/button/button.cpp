@@ -36,8 +36,6 @@ void ButtonEntity::reload_config() {
   SPDLOG_DEBUG("Loading button {}::{}.", this->_id, this->_name);
 
   this->_room_id = button_entity.room_id;
-  this->_entity_page_id = button_entity.entities_page_id;
-  this->_entity_page_slot = button_entity.room_view_position;
 
   nlohmann::json entity_data = button_entity.get_entity_data_json();
   this->_entity_data = entity_data;
@@ -71,14 +69,6 @@ uint16_t ButtonEntity::get_id() {
 
 std::string ButtonEntity::get_name() {
   return this->_name;
-}
-
-uint32_t ButtonEntity::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t ButtonEntity::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 void ButtonEntity::attach_delete_callback(void (*callback)(ButtonEntity *)) {

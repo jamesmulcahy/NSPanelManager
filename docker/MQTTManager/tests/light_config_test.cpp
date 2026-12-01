@@ -12,27 +12,25 @@
 using nspm_test::django_light_data;
 using nspm_test::ScopedEntity;
 
-TEST(LightConfig, loads_placement_and_capabilities_written_by_django) {
-  ScopedEntity row("light", "Kitchen ceiling", django_light_data(), /*room_id=*/3, /*entities_page_id=*/7, /*room_view_position=*/2);
+TEST(LightConfig, loads_capabilities_written_by_django) {
+  ScopedEntity row("light", "Kitchen ceiling", django_light_data(), /*room_id=*/3);
 
   HomeAssistantLight light(row.id);
 
   EXPECT_EQ(light.get_id(), row.id);
   EXPECT_EQ(light.get_name(), "Kitchen ceiling");
   EXPECT_EQ(light.get_room_id(), 3);
-  EXPECT_EQ(light.get_entity_page_id(), 7u);
-  EXPECT_EQ(light.get_entity_page_slot(), 2);
   EXPECT_EQ(light.get_controller(), MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT);
   EXPECT_TRUE(light.can_dim());
   EXPECT_TRUE(light.can_color_temperature());
   EXPECT_FALSE(light.can_rgb());
-  EXPECT_EQ(light.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::CEILING);
+  EXPECT_EQ(light.get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_A);
   EXPECT_TRUE(light.get_controlled_from_main_page());
 }
 
-TEST(LightConfig, table_light_not_controlled_from_main_page) {
+TEST(LightConfig, group_b_light_not_controlled_from_main_page) {
   nlohmann::json data = django_light_data();
-  data["is_ceiling_light"] = false;
+  data["light_group"] = "b";
   data["controlled_by_nspanel_main_page"] = false;
   data["can_dim"] = false;
   data["can_color_temperature"] = false;
@@ -40,7 +38,7 @@ TEST(LightConfig, table_light_not_controlled_from_main_page) {
 
   HomeAssistantLight light(row.id);
 
-  EXPECT_EQ(light.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::TABLE);
+  EXPECT_EQ(light.get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
   EXPECT_FALSE(light.get_controlled_from_main_page());
   EXPECT_FALSE(light.can_dim());
   EXPECT_FALSE(light.can_color_temperature());
@@ -63,7 +61,7 @@ TEST(LightConfig, missing_optional_fields_use_defaults) {
   HomeAssistantLight light(row.id);
 
   EXPECT_TRUE(light.get_controlled_from_main_page());
-  EXPECT_EQ(light.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::TABLE);
+  EXPECT_EQ(light.get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
   EXPECT_FALSE(light.can_dim());
   EXPECT_FALSE(light.can_color_temperature());
   EXPECT_FALSE(light.can_rgb());
@@ -94,24 +92,24 @@ TEST(LightConfig, DISABLED_non_string_controller_does_not_throw) {
   EXPECT_NO_THROW({ HomeAssistantLight light(row.id); });
 }
 
-TEST(LightConfig, light_type_follows_the_light_group) {
+TEST(LightConfig, light_group_is_read_from_the_light_group_key) {
   nlohmann::json data = django_light_data();
-  data["is_ceiling_light"] = false;
   data["light_group"] = "";
   ScopedEntity ungrouped("light", "Floor lamp", data);
-  HomeAssistantLight floor_lamp(ungrouped.id);
-  EXPECT_EQ(floor_lamp.get_light_group(), MQTT_MANAGER_LIGHT_GROUP::NO_GROUP);
-  EXPECT_EQ(floor_lamp.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::UNGROUPED);
+  EXPECT_EQ(HomeAssistantLight(ungrouped.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::NO_GROUP);
 
   data["light_group"] = "a";
-  data["is_ceiling_light"] = true;
   ScopedEntity group_a("light", "Spots", data);
-  HomeAssistantLight spots(group_a.id);
-  EXPECT_EQ(spots.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::CEILING);
+  EXPECT_EQ(HomeAssistantLight(group_a.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_A);
 
   data["light_group"] = "b";
-  data["is_ceiling_light"] = false;
   ScopedEntity group_b("light", "Lamp", data);
-  HomeAssistantLight lamp(group_b.id);
-  EXPECT_EQ(lamp.get_light_type(), MQTT_MANAGER_LIGHT_TYPE::TABLE);
+  EXPECT_EQ(HomeAssistantLight(group_b.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
+}
+
+TEST(LightConfig, an_unknown_light_group_is_group_b_as_in_the_web_interface) {
+  nlohmann::json data = django_light_data();
+  data["light_group"] = "A";
+  ScopedEntity stray("light", "Stray", data);
+  EXPECT_EQ(HomeAssistantLight(stray.id).get_light_group(), MQTT_MANAGER_LIGHT_GROUP::GROUP_B);
 }

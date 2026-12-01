@@ -9,13 +9,13 @@
 #include "entity/entity.hpp"
 #include "light/home_assistant_light.hpp"
 #include "light/light.hpp"
+#include "light/light_totals.hpp"
 #include "light/openhab_light.hpp"
 #include "media_player/home_assistant_media_player.hpp"
 #include "media_player/media_player.hpp"
 #include "mqtt_manager/mqtt_manager.hpp"
 #include "protobuf_nspanel.pb.h"
 #include "room/room.hpp"
-#include "room/room_entities_page.hpp"
 #include "scenes/home_assistant_scene.hpp"
 #include "scenes/nspm_scene.hpp"
 #include "scenes/openhab_scene.hpp"
@@ -45,7 +45,6 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <nspanel/nspanel.hpp>
-#include <room/room_entities_page.hpp>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 #include <sqlite_orm/sqlite_orm.h>
@@ -82,7 +81,30 @@ void EntityManager::init() {
   MQTT_Manager::subscribe("nspanel/mqttmanager/command", &EntityManager::mqtt_topic_callback);
   MQTT_Manager::subscribe("nspanel/+/status", &EntityManager::mqtt_topic_callback);
 
+  EntityManager::_clear_removed_entity_page_topics();
   EntityManager::load_entities();
+}
+
+void EntityManager::_clear_removed_entity_page_topics() {
+  // The web interface's migration that removed the entities pages left one setting per page id, as the table that held them is gone.
+  std::vector<database_manager::SettingHolder> settings;
+  try {
+    settings = database_manager::database.get_all<database_manager::SettingHolder>(sqlite_orm::where(sqlite_orm::like(&database_manager::SettingHolder::name, "removed_entity_page_%")));
+  } catch (const std::exception &e) {
+    SPDLOG_ERROR("Failed to look for removed entities pages whose retained state is to be cleared: {}", e.what());
+    return;
+  }
+  const std::string manager_address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS);
+  for (auto &setting : settings) {
+    try {
+      const std::string page_id = setting.name.substr(std::string("removed_entity_page_").size());
+      SPDLOG_INFO("Clearing retained state of the removed entities page {}.", page_id);
+      MQTT_Manager::clear_retain(fmt::format("nspanel/mqttmanager_{}/entity_pages/{}/state", manager_address, page_id));
+      database_manager::database.remove<database_manager::SettingHolder>(setting.id);
+    } catch (const std::exception &e) {
+      SPDLOG_ERROR("Failed to clear the retained state for setting {}: {}", setting.name, e.what());
+    }
+  }
 }
 
 void EntityManager::load_entities() {
@@ -98,7 +120,6 @@ void EntityManager::load_entities() {
   EntityManager::load_covers();
   EntityManager::load_switches();
   EntityManager::load_scenes();
-  EntityManager::load_global_room_entities_pages();
   EntityManager::load_rooms();    // Rooms are loaded last as to make all room components be able to find entities of other types.
   EntityManager::load_nspanels(); // Loads panels after rooms are loaded so that they can find all availables entities and rooms for the panel config.
 
@@ -510,53 +531,6 @@ void EntityManager::load_scenes() {
   SPDLOG_DEBUG("Loaded {} scenes", scene_ids.size());
 }
 
-void EntityManager::load_global_room_entities_pages() {
-  {
-    EntityManager::_global_room_entities_pages_mutex.lock();
-    auto global_page_ids = database_manager::database.select(&database_manager::RoomEntitiesPage::id, sqlite_orm::from<database_manager::RoomEntitiesPage>(), sqlite_orm::where(sqlite_orm::is_null(&database_manager::RoomEntitiesPage::room_id)));
-    SPDLOG_INFO("Loading {} global pages.", global_page_ids.size());
-
-    // Check if any existing room entity page has been removed.
-    EntityManager::_global_room_entities_pages.erase(std::remove_if(EntityManager::_global_room_entities_pages.begin(), EntityManager::_global_room_entities_pages.end(), [&global_page_ids](auto page) {
-                                                       return std::find_if(global_page_ids.begin(), global_page_ids.end(), [&page](auto id) { return page->get_id() == id; }) == global_page_ids.end();
-                                                     }),
-                                                     EntityManager::_global_room_entities_pages.end());
-
-    // Cause existing NSPanel to reload config or add a new NSPanel if it does not exist.
-    for (auto &page_id : global_page_ids) {
-      auto existing_page = std::find_if(EntityManager::_global_room_entities_pages.begin(), EntityManager::_global_room_entities_pages.end(), [&page_id](auto page) { return page->get_id() == page_id; });
-      if (existing_page != EntityManager::_global_room_entities_pages.end()) [[likely]] {
-        // Unlock mutex to allow entities page to gather information then lock again to continue loop.
-        EntityManager::_global_room_entities_pages_mutex.unlock();
-        (*existing_page)->reload_config(false);
-        EntityManager::_global_room_entities_pages_mutex.lock();
-      } else {
-        std::shared_ptr<RoomEntitiesPage> new_page = nullptr;
-        try {
-          // Unlock mutex to allow entities page to gather information then lock again to continue loop.
-          EntityManager::_global_room_entities_pages_mutex.unlock();
-          auto page_settings = database_manager::database.get<database_manager::RoomEntitiesPage>(page_id);
-          new_page = std::shared_ptr<RoomEntitiesPage>(new RoomEntitiesPage(page_settings.id, nullptr));
-        } catch (std::exception &e) {
-          SPDLOG_ERROR("Caught exception: {}", e.what());
-          SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
-        }
-        EntityManager::_global_room_entities_pages_mutex.lock();
-        if (new_page != nullptr) {
-          EntityManager::_global_room_entities_pages.push_back(new_page);
-        }
-      }
-    }
-    EntityManager::_global_room_entities_pages_mutex.unlock();
-  }
-
-  // Now that all pages has loaded, send state updates to panels:
-  for (auto &page : EntityManager::_global_room_entities_pages) {
-    page->post_init(true);
-  }
-  SPDLOG_DEBUG("Loaded {} pages", EntityManager::_global_room_entities_pages.size());
-}
-
 std::expected<std::shared_ptr<Room>, EntityManager::EntityError> EntityManager::get_room(uint32_t room_id) {
   try {
     std::lock_guard<std::mutex> mutex_guard(EntityManager::_rooms_mutex);
@@ -575,23 +549,6 @@ std::expected<std::shared_ptr<Room>, EntityManager::EntityError> EntityManager::
 std::expected<std::vector<std::shared_ptr<Room>>, EntityManager::EntityError> EntityManager::get_all_rooms() {
   std::lock_guard<std::mutex> mutex_guard(EntityManager::_rooms_mutex);
   return EntityManager::_rooms;
-}
-
-std::expected<std::vector<std::shared_ptr<RoomEntitiesPage>>, EntityManager::EntityError> EntityManager::get_all_global_room_entities_pages() {
-  std::lock_guard<std::mutex> mutex_guard(EntityManager::_global_room_entities_pages_mutex);
-  if (EntityManager::_global_room_entities_pages.empty()) {
-    return std::unexpected(EntityManager::EntityError::NONE_LOADED);
-  }
-
-  return EntityManager::_global_room_entities_pages;
-}
-
-std::expected<int32_t, EntityManager::EntityError> EntityManager::get_number_of_global_room_entities_pages() {
-  std::lock_guard<std::mutex> mutex_guard(EntityManager::_global_room_entities_pages_mutex);
-  if (EntityManager::_global_room_entities_pages.empty()) {
-    return std::unexpected(EntityManager::EntityError::NONE_LOADED);
-  }
-  return EntityManager::_global_room_entities_pages.size();
 }
 
 void EntityManager::update_all_rooms_status() {
@@ -618,19 +575,12 @@ void EntityManager::update_all_rooms_status() {
 
     // Calculate average light level
     uint64_t total_light_level_all = 0;
-    uint64_t total_light_level_ceiling = 0;
-    uint64_t total_light_level_table = 0;
     uint64_t total_kelvin_level_all = 0;
-    uint64_t total_kelvin_ceiling = 0;
-    uint64_t total_kelvin_table = 0;
     uint16_t num_lights_total = 0;
-    uint16_t num_lights_ceiling = 0;
-    uint16_t num_lights_ceiling_on = 0;
-    uint16_t num_lights_table = 0;
-    uint16_t num_lights_table_on = 0;
     uint16_t num_kelvin_lights_total = 0;   // Total number of lights with color temperature
-    uint16_t num_kelvin_lights_ceiling = 0; // Total number of ceiling lights with color temperature
-    uint16_t num_kelvin_lights_table = 0;   // Total number of table lights with color temperature
+    LightTotals all_lights;
+    LightTotals group_a_lights;
+    LightTotals group_b_lights;
     uint16_t num_color_temperature_lights = 0; // Main-page lights that can change colour temperature, on or off
 
     // Work on a copy, as load_rooms() may change the list meanwhile.
@@ -670,36 +620,25 @@ void EntityManager::update_all_rooms_status() {
           }
           num_lights_total++;
         }
-        if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::TABLE) {
-          // SPDLOG_TRACE("Room {}::{} found table light {}::{}, state: {}", this->_id, this->_name, light->get_id(), light->get_name(), light->get_state() ? "ON" : "OFF");
-          num_lights_table++;
-          if (light->get_state()) {
-            total_light_level_table += light->get_brightness();
-            if (light->can_color_temperature()) {
-              total_kelvin_table += light->get_color_temperature();
-              num_kelvin_lights_table++;
-            }
-            num_lights_table_on++;
-          }
-        } else if (light->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::CEILING) {
-          // SPDLOG_TRACE("Room {}::{} found ceiling light {}::{}, state: {}", this->_id, this->_name, light->get_id(), light->get_name(), light->get_state() ? "ON" : "OFF");
-          num_lights_ceiling++;
-          if (light->get_state()) {
-            total_light_level_ceiling += light->get_brightness();
-            if (light->can_color_temperature()) {
-              total_kelvin_ceiling += light->get_color_temperature();
-              num_kelvin_lights_ceiling++;
-            }
-            num_lights_ceiling_on++;
-          }
+        all_lights.add(*light);
+        if (light->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_A) {
+          group_a_lights.add(*light);
+        } else if (light->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_B) {
+          group_b_lights.add(*light);
         }
       }
     }
-    // Update result if a ceiling or table light is found.
-    all_rooms_status.set_num_table_lights(num_lights_table);
-    all_rooms_status.set_num_ceiling_lights(num_lights_ceiling);
-    all_rooms_status.set_num_table_lights_on(num_lights_table_on);
-    all_rooms_status.set_num_ceiling_lights_on(num_lights_ceiling_on);
+    // The main-page lights by group, as in a room's status. A light in no group only counts in num_lights.
+    all_rooms_status.set_num_lights(all_lights.num_lights);
+    all_rooms_status.set_num_lights_on(all_lights.num_lights_on);
+    all_rooms_status.set_num_group_a_lights(group_a_lights.num_lights);
+    all_rooms_status.set_num_group_a_lights_on(group_a_lights.num_lights_on);
+    all_rooms_status.set_group_a_dim_level(group_a_lights.average_brightness());
+    all_rooms_status.set_group_a_color_temperature_value(group_a_lights.average_color_temperature_percent());
+    all_rooms_status.set_num_group_b_lights(group_b_lights.num_lights);
+    all_rooms_status.set_num_group_b_lights_on(group_b_lights.num_lights_on);
+    all_rooms_status.set_group_b_dim_level(group_b_lights.average_brightness());
+    all_rooms_status.set_group_b_color_temperature_value(group_b_lights.average_color_temperature_percent());
     all_rooms_status.set_num_color_temperature_lights(num_color_temperature_lights);
     all_rooms_status.set_color_temperature_lights_known(true);
 
@@ -720,48 +659,6 @@ void EntityManager::update_all_rooms_status() {
     } else {
       all_rooms_status.set_average_dim_level(0);
       all_rooms_status.set_average_color_temperature(0);
-    }
-
-    if (num_lights_table_on > 0) {
-      all_rooms_status.set_table_lights_dim_level(total_light_level_table / num_lights_table_on);
-
-      if (num_kelvin_lights_table > 0) {
-        float average_kelvin = (float)total_kelvin_table / num_kelvin_lights_table;
-        average_kelvin -= MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN);
-        uint8_t kelvin_pct = (average_kelvin / (MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MAX) - MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN))) * 100;
-        if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::REVERSE_COLOR_TEMP)) {
-          kelvin_pct = 100 - kelvin_pct;
-        }
-
-        all_rooms_status.set_table_lights_color_temperature_value(kelvin_pct);
-      } else {
-        all_rooms_status.set_table_lights_color_temperature_value(0);
-      }
-    } else {
-      // SPDLOG_TRACE("No table lights found, setting value to 0.");
-      all_rooms_status.set_table_lights_dim_level(0);
-      all_rooms_status.set_table_lights_color_temperature_value(0);
-    }
-
-    if (num_lights_ceiling_on > 0) {
-      all_rooms_status.set_ceiling_lights_dim_level(total_light_level_ceiling / num_lights_ceiling_on);
-
-      if (num_kelvin_lights_ceiling > 0) {
-        float average_kelvin = (float)total_kelvin_ceiling / num_kelvin_lights_ceiling;
-        average_kelvin -= MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN);
-        uint8_t kelvin_pct = (average_kelvin / (MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MAX) - MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::COLOR_TEMP_MIN))) * 100;
-        if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::REVERSE_COLOR_TEMP)) {
-          kelvin_pct = 100 - kelvin_pct;
-        }
-
-        all_rooms_status.set_ceiling_lights_color_temperature_value(kelvin_pct);
-      } else {
-        all_rooms_status.set_ceiling_lights_color_temperature_value(0);
-      }
-    } else {
-      // SPDLOG_TRACE("No ceiling lights found, setting value to 0.");
-      all_rooms_status.set_ceiling_lights_dim_level(0);
-      all_rooms_status.set_ceiling_lights_color_temperature_value(0);
     }
 
     std::string all_rooms_status_string;
@@ -900,7 +797,6 @@ void EntityManager::_handle_save_scene(const NSPanelMQTTManagerCommand &command)
     SPDLOG_WARN("Got command to save scene {}::{} but it can not be saved. Will ignore the command.", id, (*scene)->get_name());
     return;
   }
-  // The same save as the one the older save_scene_command (by entities page and slot) runs.
   (*scene)->save();
   SPDLOG_INFO("Scene {}::{} saved successfully.", id, (*scene)->get_name());
 }
@@ -968,33 +864,33 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
     auto *turn_on_command = base_command.mutable_first_page_turn_on();
     turn_on_command->set_global(false);
 
-    // Check if ANY table or ceiling light is turned on.
-    std::list<std::shared_ptr<Light>> ceiling_lights_on;
-    std::list<std::shared_ptr<Light>> table_lights_on;
+    // Check if ANY light in light group A or B is turned on.
+    std::list<std::shared_ptr<Light>> group_a_lights_on;
+    std::list<std::shared_ptr<Light>> group_b_lights_on;
     for (auto &room : rooms) {
       for (auto &entity : room->get_all_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT)) {
         if (entity->get_controlled_from_main_page() && entity->get_state()) {
-          if (entity->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::CEILING && entity->get_state()) {
-            ceiling_lights_on.push_back(entity);
-          } else if (entity->get_light_type() == MQTT_MANAGER_LIGHT_TYPE::TABLE && entity->get_state()) {
-            table_lights_on.push_back(entity);
+          if (entity->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_A) {
+            group_a_lights_on.push_back(entity);
+          } else if (entity->get_light_group() == MQTT_MANAGER_LIGHT_GROUP::GROUP_B) {
+            group_b_lights_on.push_back(entity);
           }
         }
       }
     }
 
-    if (ceiling_lights_on.empty() && table_lights_on.empty()) {
+    if (group_a_lights_on.empty() && group_b_lights_on.empty()) {
       // Turn on all lights in all the room
       SPDLOG_DEBUG("No lights are turned on, will send command to ALL rooms while processing 'All rooms' command");
       for (auto &room : rooms) {
         turn_on_command->set_selected_room(room->get_id());
         room->command_callback(base_command);
       }
-    } else if (command.first_page_turn_on().affect_lights() == NSPanelMQTTManagerCommand_AffectLightsOptions_CEILING_LIGHTS) {
-      SPDLOG_DEBUG("Received first page turn on command with brightness of {} to apply to ceiling lights.");
-      if (!ceiling_lights_on.empty()) {
-        SPDLOG_DEBUG("Ceiling lights on, only updating already turned on lights.");
-        for (auto &light : ceiling_lights_on) {
+    } else if (command.first_page_turn_on().affect_lights() == NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_A) {
+      SPDLOG_DEBUG("Received first page turn on command to apply to light group A.");
+      if (!group_a_lights_on.empty()) {
+        SPDLOG_DEBUG("Group A lights on, only updating already turned on lights.");
+        for (auto &light : group_a_lights_on) {
           turn_on_command->set_selected_room(light->get_room_id());
           auto room = EntityManager::get_room(light->get_room_id());
           if (room) {
@@ -1002,17 +898,17 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
           }
         }
       } else {
-        SPDLOG_DEBUG("No ceiling lights on, will send command to ALL rooms while processing 'All rooms' command.");
+        SPDLOG_DEBUG("No group A lights on, will send command to ALL rooms while processing 'All rooms' command.");
         for (auto &room : rooms) {
           turn_on_command->set_selected_room(room->get_id());
           room->command_callback(base_command);
         }
       }
-    } else if (command.first_page_turn_on().affect_lights() == NSPanelMQTTManagerCommand_AffectLightsOptions_TABLE_LIGHTS) {
-      SPDLOG_DEBUG("Received first page turn on command with brightness of {} to apply to table lights.");
-      if (!table_lights_on.empty()) {
-        SPDLOG_DEBUG("Table lights on, only updating already turned on lights.");
-        for (auto &light : table_lights_on) {
+    } else if (command.first_page_turn_on().affect_lights() == NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_B) {
+      SPDLOG_DEBUG("Received first page turn on command to apply to light group B.");
+      if (!group_b_lights_on.empty()) {
+        SPDLOG_DEBUG("Group B lights on, only updating already turned on lights.");
+        for (auto &light : group_b_lights_on) {
           turn_on_command->set_selected_room(light->get_room_id());
           auto room = EntityManager::get_room(light->get_room_id());
           if (room) {
@@ -1020,7 +916,7 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
           }
         }
       } else {
-        SPDLOG_DEBUG("No table lights on, will send command to ALL rooms while processing 'All rooms' command.");
+        SPDLOG_DEBUG("No group B lights on, will send command to ALL rooms while processing 'All rooms' command.");
         for (auto &room : rooms) {
           turn_on_command->set_selected_room(room->get_id());
           room->command_callback(base_command);
@@ -1028,7 +924,7 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
       }
     } else if (command.first_page_turn_on().affect_lights() == NSPanelMQTTManagerCommand_AffectLightsOptions_ALL) {
       // Lights are turned on in any/some rooms, send command to rooms where lights are turned on to change brightness of those lights
-      SPDLOG_DEBUG("Lights are turned on, will send command to all rooms with lights on while processing 'All rooms' command. Ceiling lights on: {}, table lights on: {}", !ceiling_lights_on.empty() ? "Yes" : "No", !table_lights_on.empty() ? "Yes" : "No");
+      SPDLOG_DEBUG("Lights are turned on, will send command to all rooms with lights on while processing 'All rooms' command. Group A lights on: {}, group B lights on: {}", !group_a_lights_on.empty() ? "Yes" : "No", !group_b_lights_on.empty() ? "Yes" : "No");
       for (auto &room : rooms) {
         std::vector<std::shared_ptr<Light>> lights = room->get_all_entities_by_type<Light>(MQTT_MANAGER_ENTITY_TYPE::LIGHT);
         for (auto &light : lights) {
@@ -1039,29 +935,6 @@ void EntityManager::_command_callback(NSPanelMQTTManagerCommand &command) {
           }
         }
       }
-    }
-  } else if (command.has_toggle_entity_from_entities_page()) {
-    auto entity = EntityManager::get_entity_by_page_id_and_slot(command.toggle_entity_from_entities_page().entity_page_id(), command.toggle_entity_from_entities_page().entity_slot());
-    if (entity && (*entity)->can_toggle()) {
-      SPDLOG_DEBUG("Will toggle entity in slot {} in page with ID {}.", command.toggle_entity_from_entities_page().entity_slot(), command.toggle_entity_from_entities_page().entity_page_id());
-      // Handle light separately as they require some special handling in regards to what brightness to turn on to.
-      if ((*entity)->get_type() == MQTT_MANAGER_ENTITY_TYPE::LIGHT) {
-        auto light_entity = std::dynamic_pointer_cast<Light>(*entity);
-        if (light_entity) {
-          EntityManager::_toggle_light(light_entity);
-        } else {
-          SPDLOG_ERROR("Received command to toggle light entity in slot {} in page with ID {} but entity could not be cast to a light.", command.toggle_entity_from_entities_page().entity_slot(), command.toggle_entity_from_entities_page().entity_page_id());
-        }
-      } else {
-        auto scene = std::dynamic_pointer_cast<Scene>(*entity);
-        if (scene) {
-          scene->activate(EntityManager::get_room_id_for_panel_id(command.nspanel_id()));
-        } else {
-          (*entity)->toggle();
-        }
-      }
-    } else {
-      SPDLOG_DEBUG("Received command to toggle entity in slot {} in page with ID {} bot did not find such an entity.", command.toggle_entity_from_entities_page().entity_slot(), command.toggle_entity_from_entities_page().entity_page_id());
     }
   } else if (command.has_tile_tap()) {
     EntityManager::_handle_tile_tap(command);

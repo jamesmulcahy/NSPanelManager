@@ -188,8 +188,7 @@ export default function EntitiesStep({ onShowRooms }: { onShowRooms: () => void 
       {summary && (
         <div role="status" className="alert alert-success flex-col items-start">
           <strong>
-            Imported {summary.result.created.length} entit{summary.result.created.length === 1 ? "y" : "ies"}
-            {summary.result.pages_added > 0 ? `, adding ${summary.result.pages_added} page${summary.result.pages_added === 1 ? "" : "s"}` : ""}.
+            Imported {summary.result.created.length} entit{summary.result.created.length === 1 ? "y" : "ies"}.
           </strong>
           <ul>
             {countCreated(summary).map((entry) => (

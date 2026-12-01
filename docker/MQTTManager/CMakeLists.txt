@@ -73,7 +73,6 @@ add_library(nspm_core OBJECT
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/light/light.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/thermostat/openhab_thermostat.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/mqtt_manager/mqtt_manager.cpp
-    ${CMAKE_INCLUDE_SRC_DIRECTORY}/room/room_entities_page.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/light/home_assistant_light.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/media_player/media_player.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/openhab_manager/openhab_manager.cpp

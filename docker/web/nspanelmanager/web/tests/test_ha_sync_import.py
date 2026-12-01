@@ -7,7 +7,7 @@ from unittest import mock
 import requests
 
 from web.entity_data import build_entity_data_from_state
-from web.models import Entity, Room, RoomEntitiesPage
+from web.models import Entity, Room
 from web.settings_helper import set_setting_value
 
 from .harness import NSPMTestCase
@@ -254,15 +254,11 @@ class ImportTests(ImportTestCase):
         data = self.do_import(self.item("light.l", room, name="Lamp"), self.item("cover.c", room, name="Blind"), self.item("media_player.m", room, name="TV"), self.item("climate.t", room, name="Heat"))
 
         self.assertEqual(data["skipped"], [])
-        self.assertEqual(data["pages_added"], 0)
         self.assertEqual([c["entity_id"] for c in data["created"]], ["light.l", "cover.c", "media_player.m", "climate.t"])
-        page = self.entities_page(room)
-        self.assertEqual([(c["page_id"], c["position"]) for c in data["created"]], [(page.id, 0), (page.id, 1), (page.id, 2), (page.id, 3)])
         for created, entity in zip(data["created"], self.entities):
             row = Entity.objects.get(pk=created["entity_pk"])
             entity_type = row.entity_type
             self.assertEqual(row.room_id, room.id)
-            self.assertEqual(row.entities_page_id, page.id)
             self.assertEqual(row.entity_data, build_entity_data_from_state(entity_type, {"entity_id": entity["entity_id"], "attributes": entity["attributes"]}))
             self.assertEqual(row.entity_data["controller"], "home_assistant")
             self.assertLoadableByManager(row)
@@ -273,41 +269,12 @@ class ImportTests(ImportTestCase):
         self.assertEqual((thermostat.entity_type, thermostat.entity_data["step_size"]), ("thermostat", 0.5))
         self.assertManagerReloaded(times=1)
 
-    def test_fills_free_slots_then_adds_a_page_of_the_last_size(self):
-        room = self.linked_room("Kitchen", "kitchen")  # one 4-slot page
-        self.make_light(room, "A", slot=0, home_assistant_name="light.existing_a")
-        self.make_light(room, "B", slot=2, home_assistant_name="light.existing_b")
-        self.entities = [ent(f"light.n{i}") for i in range(5)]
-        data = self.do_import(*[self.item(f"light.n{i}", room) for i in range(5)])
-        first = self.entities_page(room)
-        pages = list(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False).order_by("display_order", "id"))
-        self.assertEqual(len(pages), 2)
-        self.assertEqual((pages[1].page_type, data["pages_added"]), (4, 1))  # N=3, S=4 -> one 4
-        placed = [(c["page_id"], c["position"]) for c in data["created"]]
-        self.assertEqual(placed, [(first.id, 1), (first.id, 3), (pages[1].id, 0), (pages[1].id, 1), (pages[1].id, 2)])
-        self.assertManagerReloaded(times=1)
-
-    def test_page_size_examples(self):
-        for count, sizes in ((3, [4]), (6, [8]), (15, [12, 4])):
-            with self.subTest(count=count):
-                room = self.linked_room(f"Room{count}", "kitchen")
-                page = self.entities_page(room)
-                for slot in range(4):
-                    self.make_light(room, f"L{slot}", slot=slot, page=page, home_assistant_name=f"light.old{count}_{slot}")
-                self.entities = [ent(f"light.n{i}") for i in range(count)]
-                data = self.do_import(*[self.item(f"light.n{i}", room) for i in range(count)])
-                pages = list(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False).order_by("display_order", "id"))
-                self.assertEqual([p.page_type for p in pages[1:]], sizes)
-                self.assertEqual(data["pages_added"], len(sizes))
-                Room.objects.filter(pk=room.pk).update(home_assistant_area_id="")
-                Entity.objects.all().delete()
-
     def test_multiple_rooms_in_one_request_keep_item_order(self):
         kitchen = self.linked_room("Kitchen", "kitchen", 1)
         living = self.linked_room("Living", "living_room", 2)
         self.entities = [ent("light.k1"), ent("light.l1", area="living_room"), ent("light.k2"), ent("cover.l2", area="living_room")]
         data = self.do_import(self.item("light.k1", kitchen), self.item("light.l1", living), self.item("light.k2", kitchen), self.item("cover.l2", living))
-        self.assertEqual([(c["entity_id"], c["room_id"], c["position"]) for c in data["created"]], [("light.k1", kitchen.id, 0), ("light.l1", living.id, 0), ("light.k2", kitchen.id, 1), ("cover.l2", living.id, 1)])
+        self.assertEqual([(c["entity_id"], c["room_id"]) for c in data["created"]], [("light.k1", kitchen.id), ("light.l1", living.id), ("light.k2", kitchen.id), ("cover.l2", living.id)])
         self.assertManagerReloaded(times=1)
 
     def test_concurrent_import_is_skipped_not_failed(self):
@@ -324,7 +291,7 @@ class ImportTests(ImportTestCase):
         self.post_mock.side_effect = racing
         data = self.do_import(self.item("light.a", room), self.item("light.b", room))
         self.assertEqual(data["skipped"], [{"entity_id": "light.a", "reason": "already_imported"}])
-        self.assertEqual([(c["entity_id"], c["position"]) for c in data["created"]], [("light.b", 0)])
+        self.assertEqual([c["entity_id"] for c in data["created"]], ["light.b"])
         self.assertManagerReloaded(times=1)
 
     def test_all_skipped_does_not_reload(self):
@@ -332,34 +299,29 @@ class ImportTests(ImportTestCase):
         self.entities = [ent("light.a")]
         self.make_light(self.make_room("Other"), "Taken", home_assistant_name="light.a")
         data = self.do_import(self.item("light.a", room))
-        self.assertEqual((data["created"], data["pages_added"]), ([], 0))
+        self.assertEqual(data["created"], [])
         self.assertEqual(len(data["skipped"]), 1)
         self.assertManagerNotReloaded()
-        self.assertEqual(RoomEntitiesPage.objects.filter(room=room).count(), 2)
 
     def test_atomic_on_failure(self):
         a = self.linked_room("Kitchen", "kitchen", 1)
         b = self.linked_room("Living", "living_room", 2)
-        for room in (a, b):  # full pages, so each import adds a page
-            for slot in range(4):
-                self.make_light(room, f"L{slot}", slot=slot, home_assistant_name=f"light.old_{room.id}_{slot}")
         self.entities = [ent("light.k"), ent("light.l", area="living_room")]
-        entities_before, pages_before = Entity.objects.count(), RoomEntitiesPage.objects.count()
-        from web.entity_placement import place_in_room as real
-
+        entities_before = Entity.objects.count()
+        real = build_entity_data_from_state
         calls = []
 
-        def flaky(room, count):
-            calls.append(room.id)
+        def flaky(entity_type, state):
+            calls.append(state["entity_id"])
             if len(calls) == 2:
                 raise RuntimeError("db went away")
-            return real(room, count)
+            return real(entity_type, state)
 
-        with mock.patch("web.rest_v2.home_assistant_sync.place_in_room", side_effect=flaky):
+        with mock.patch("web.rest_v2.home_assistant_sync.build_entity_data_from_state", side_effect=flaky):
             response = self.post_json(IMPORT, {"items": [self.item("light.k", a), self.item("light.l", b)]})
         self.assertEqual(response.status_code, 500)
-        self.assertEqual(calls, [a.id, b.id])
-        self.assertEqual((Entity.objects.count(), RoomEntitiesPage.objects.count()), (entities_before, pages_before))
+        self.assertEqual(calls, ["light.k", "light.l"])
+        self.assertEqual(Entity.objects.count(), entities_before)
         self.assertManagerNotReloaded()
 
     def test_validation_errors(self):

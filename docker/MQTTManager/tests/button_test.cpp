@@ -11,14 +11,12 @@ using nspm_test::ScopedEntity;
 class HomeAssistantButtonTest : public nspm_test::SendCaptureTest {};
 
 TEST_F(HomeAssistantButtonTest, loads_placement_and_controller_from_database) {
-  ScopedEntity row("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), 4, 9, 5);
+  ScopedEntity row("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), 4);
 
   HomeAssistantButton doorbell(row.id);
 
   EXPECT_EQ(doorbell.get_name(), "Doorbell");
   EXPECT_EQ(doorbell.get_room_id(), 4);
-  EXPECT_EQ(doorbell.get_entity_page_id(), 9);
-  EXPECT_EQ(doorbell.get_entity_page_slot(), 5);
   EXPECT_EQ(doorbell.get_controller(), MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT);
   EXPECT_EQ(doorbell.get_type(), MQTT_MANAGER_ENTITY_TYPE::BUTTON);
   EXPECT_TRUE(doorbell.can_toggle());

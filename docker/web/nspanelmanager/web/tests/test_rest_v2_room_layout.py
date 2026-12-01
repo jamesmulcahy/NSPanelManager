@@ -53,12 +53,12 @@ class GetTests(LayoutTestCase):
 
     def test_lights_carry_their_group(self):
         room = self.make_room("Hall")
-        for name, data in (("A", {"light_group": "a"}), ("B", {"light_group": "b"}), ("None", {"light_group": ""}), ("Old ceiling", {"is_ceiling_light": True}), ("Old table", {"is_ceiling_light": False})):
+        for name, data in (("A", {"light_group": "a"}), ("B", {"light_group": "b"}), ("None", {"light_group": ""})):
             Entity.objects.create(room=room, entity_type=Entity.EntityType.LIGHT, friendly_name=name, entity_data={"controller": "home_assistant", **data})
         Entity.objects.create(room=room, entity_type=Entity.EntityType.SWITCH, friendly_name="Switch", entity_data={"controller": "home_assistant"})
-        Scene.objects.create(room=room, friendly_name="Scene", scene_type="home_assistant", backend_name="scene.x", room_view_position=0)
+        Scene.objects.create(room=room, friendly_name="Scene", scene_type="home_assistant", backend_name="scene.x")
         groups = {item["name"]: item.get("light_group") for item in self.get(room)["order"]}
-        self.assertEqual(groups, {"A": "a", "B": "b", "None": "", "Old ceiling": "a", "Old table": "b", "Switch": None, "Scene": None})
+        self.assertEqual(groups, {"A": "a", "B": "b", "None": "", "Switch": None, "Scene": None})
 
     def test_tiles_only_has_no_chips(self):
         room = self.make_room("Garage")
@@ -243,12 +243,11 @@ class PlacementTestCase(LayoutTestCase):
 
 
 class RestPlacementTests(PlacementTestCase):
+    """Creating from the Room layout card: only "placement" says where the row goes."""
+
     def create_switch(self, room, **extra):
-        page = self.entities_page(room)
         payload = {
             "room_id": room.id,
-            "entities_page_id": page.id,
-            "room_view_position": 0,
             "controller": "home_assistant",
             "type": "switch",
             "friendly_name": "Aaa Heater",
@@ -260,8 +259,6 @@ class RestPlacementTests(PlacementTestCase):
     def create_scene(self, room, **extra):
         payload = {
             "room_id": room.id,
-            "entities_page_id": self.scenes_page(room).id,
-            "room_view_position": 0,
             "controller": "home_assistant",
             "type": "scene",
             "friendly_name": "Aaa Calm",
@@ -270,37 +267,12 @@ class RestPlacementTests(PlacementTestCase):
         } | extra
         return self.put_json(reverse("rest_entities_scenes"), payload)
 
-    def test_group_is_the_default_and_goes_with_its_type(self):
-        room = self.custom_room()
-        for extra in ({}, {"placement": "group"}):
-            Entity.objects.filter(friendly_name="Aaa Heater").delete()
-            self.assertEqual(self.create_switch(room, **extra).status_code, 200)
-            names = self.names(room)
-            self.assertEqual(names.index("Aaa Heater"), names.index("Extractor Fan") + 1)
-
-    def test_end(self):
-        room = self.custom_room()
-        self.assertEqual(self.create_switch(room, placement="end").status_code, 200)
-        self.assertEqual(self.names(room)[-1], "Aaa Heater")
-        self.assertManagerReloaded(times=1)
-
-    def test_end_for_a_scene(self):
-        room = self.custom_room()
-        self.assertEqual(self.create_scene(room, placement="end").status_code, 200)
-        self.assertEqual(self.names(room)[-1], "Aaa Calm")
-
-    def test_group_for_a_scene(self):
-        room = self.custom_room()
-        self.assertEqual(self.create_scene(room, placement="group").status_code, 200)
-        self.assertEqual(self.names(room)[-1], "Aaa Calm")  # scenes are the last group, so the same place
-        self.assertEqual(self.names(room).index("Aaa Calm"), len(room_fixtures.FULL_ORDER))
-
-    def test_automatic_room_ignores_it(self):
+    def test_rows_are_placed(self):
         room = self.full_room()
-        self.assertEqual(self.create_switch(room, placement="end").status_code, 200)
-        names = self.names(room)
-        self.assertEqual(names.index("Aaa Heater"), names.index("Coffee Machine") - 1)  # by name, within the switches
-        self.assertFalse(self.get(room)["custom"])
+        self.assertEqual(self.create_switch(room).status_code, 200)
+        self.assertEqual(self.create_scene(room).status_code, 200)
+        for row in (Entity.objects.get(friendly_name="Aaa Heater"), Scene.objects.get(friendly_name="Aaa Calm")):
+            self.assertIsNotNone(row.room_order)
 
     def test_invalid_placement(self):
         room = self.custom_room()
@@ -313,48 +285,6 @@ class RestPlacementTests(PlacementTestCase):
         self.assertFalse(Entity.objects.filter(friendly_name="Aaa Heater").exists())
         self.assertFalse(Scene.objects.filter(friendly_name="Aaa Calm").exists())
         self.assertManagerNotReloaded()
-
-    def test_update_does_not_move_a_row(self):
-        room = self.custom_room()
-        before = self.names(room)
-        fan = Entity.objects.get(friendly_name="Coffee Machine")
-        response = self.create_switch(room, id=fan.id, friendly_name="Coffee Machine", placement="end")
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(self.names(room), before)
-
-
-class PagelessPlacementTests(PlacementTestCase):
-    """Creating without an entities page and slot (the Room layout card): only "placement" says where the row goes."""
-
-    def create_switch(self, room, **extra):
-        payload = {
-            "room_id": room.id,
-            "controller": "home_assistant",
-            "type": "switch",
-            "friendly_name": "Aaa Heater",
-            "home_assistant_name": "switch.heater",
-            "openhab_item_switch": "",
-        } | extra
-        return self.put_json(reverse("rest_entities_switches"), payload)
-
-    def create_scene(self, room, **extra):
-        payload = {
-            "room_id": room.id,
-            "controller": "home_assistant",
-            "type": "scene",
-            "friendly_name": "Aaa Calm",
-            "scene_type": "home_assistant",
-            "backend_name": "scene.calm",
-        } | extra
-        return self.put_json(reverse("rest_entities_scenes"), payload)
-
-    def test_rows_get_no_page(self):
-        room = self.full_room()
-        self.assertEqual(self.create_switch(room).status_code, 200)
-        self.assertEqual(self.create_scene(room).status_code, 200)
-        for row in (Entity.objects.get(friendly_name="Aaa Heater"), Scene.objects.get(friendly_name="Aaa Calm")):
-            self.assertEqual((row.entities_page, row.room_view_position), (None, 0))
-            self.assertIsNotNone(row.room_order)
 
     def test_automatic_room_sorts_by_name(self):
         room = self.full_room()
@@ -387,15 +317,12 @@ class PagelessPlacementTests(PlacementTestCase):
         self.assertEqual(self.create_scene(room).status_code, 200)
         self.assertEqual(self.names(room).index("Aaa Calm"), len(room_fixtures.FULL_ORDER))
 
-    def test_edit_keeps_page_and_position(self):
+    def test_edit_does_not_move_a_row(self):
         room = self.custom_room()
         before = self.names(room)
         fan = Entity.objects.get(friendly_name="Coffee Machine")
-        page, slot = fan.entities_page, fan.room_view_position
         response = self.create_switch(room, id=fan.id, friendly_name="Coffee Machine", placement="end")
         self.assertEqual(response.status_code, 200, response.content)
-        fan.refresh_from_db()
-        self.assertEqual((fan.entities_page, fan.room_view_position), (page, slot))
         self.assertEqual(self.names(room), before)
 
 

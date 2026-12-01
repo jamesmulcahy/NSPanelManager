@@ -31,7 +31,7 @@ from django.db import connection
 from django.test import Client, TestCase
 
 import web.apps
-from web.models import Entity, NSPanel, Room, RoomEntitiesPage, Scene
+from web.models import Entity, NSPanel, Room, Scene
 from web.settings_helper import get_setting_with_default, set_setting_value
 
 # MQTTManager process-control helpers in web.apps. Modules import these by name
@@ -91,10 +91,9 @@ class NSPMTestCase(TestCase):
         super().setUp()
         self.client = Client(raise_request_exception=False)
 
-        # Data migrations seed a "Dummy room" (and pages for it). Start every test from an
+        # Data migrations seed a "Dummy room". Start every test from an
         # empty configuration so tests only see what they create themselves.
         Room.objects.all().delete()
-        RoomEntitiesPage.objects.all().delete()
 
         self.mqttmanager = FakeMQTTManager()
         hooks = {
@@ -181,9 +180,6 @@ class NSPMTestCase(TestCase):
             controller = obj.entity_data.get("controller")
             self.assertIsInstance(controller, str, f"entity_data['controller'] must be a string, got {controller!r}")
             self.assertIn(controller, self.MANAGER_CONTROLLERS[obj.entity_type])
-        # A row made from the Room layout card has no page: MQTTManager reads its NULL entities_page_id as 0, and room_order places it.
-        if obj.entities_page_id is not None:
-            self.assertLess(obj.room_view_position, obj.entities_page.page_type, "Entity is placed in a slot outside its page")
 
     def snapshot(self, obj):
         """Every stored field of obj, with entity_data flattened to "entity_data.<key>"."""
@@ -215,45 +211,17 @@ class NSPMTestCase(TestCase):
     # ---------------------------------------------------------------- builders
 
     def make_room(self, name="Room"):
-        """Create a room the way the UI does: with one entities page and one scenes page."""
-        room = Room.objects.create(friendly_name=name)
-        RoomEntitiesPage.objects.create(room=room, page_type=4, is_scenes_page=True, display_order=0)
-        RoomEntitiesPage.objects.create(room=room, page_type=4, is_scenes_page=False, display_order=0)
-        return room
+        return Room.objects.create(friendly_name=name)
 
-    def entities_page(self, room, index=0):
-        return RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False).order_by("display_order")[index]
-
-    def scenes_page(self, room, index=0):
-        return RoomEntitiesPage.objects.filter(room=room, is_scenes_page=True).order_by("display_order")[index]
-
-    def global_scenes_page(self):
-        page, _ = RoomEntitiesPage.objects.get_or_create(room=None, is_scenes_page=True, defaults={"page_type": 4, "display_order": 0})
-        return page
-
-    def make_entity(self, room, entity_type=Entity.EntityType.LIGHT, name="Entity", page=None, slot=0, **entity_data):
+    def make_entity(self, room, entity_type=Entity.EntityType.LIGHT, name="Entity", **entity_data):
         entity_data.setdefault("controller", "home_assistant")
-        return Entity.objects.create(
-            room=room,
-            friendly_name=name,
-            entity_type=entity_type,
-            entities_page=page or self.entities_page(room),
-            room_view_position=slot,
-            entity_data=entity_data,
-        )
+        return Entity.objects.create(room=room, friendly_name=name, entity_type=entity_type, entity_data=entity_data)
 
     def make_light(self, room, name="Light", **kwargs):
         return self.make_entity(room, Entity.EntityType.LIGHT, name, **kwargs)
 
-    def make_scene(self, room, name="Scene", page=None, slot=0, scene_type="home_assistant", backend_name="scene.test"):
-        return Scene.objects.create(
-            room=room,
-            friendly_name=name,
-            scene_type=scene_type,
-            backend_name=backend_name,
-            entities_page=page or (self.scenes_page(room) if room else self.global_scenes_page()),
-            room_view_position=slot,
-        )
+    def make_scene(self, room, name="Scene", scene_type="home_assistant", backend_name="scene.test"):
+        return Scene.objects.create(room=room, friendly_name=name, scene_type=scene_type, backend_name=backend_name)
 
     def make_panel(self, room, name="Panel", mac="AA:BB:CC:DD:EE:FF", **fields):
         return NSPanel.objects.create(room=room, friendly_name=name, mac_address=mac, model=NSPanel.NSPanelModel.SONOFF, **fields)

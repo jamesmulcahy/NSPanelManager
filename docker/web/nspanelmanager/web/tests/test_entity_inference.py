@@ -49,7 +49,7 @@ class LightInferenceTests(SimpleTestCase):
     def test_fixed_fields(self):
         data = infer_light_inputs(STATES["light.tree"])
         self.assertEqual((data["controller"], data["home_assistant_name"]), ("home_assistant", "light.tree"))
-        self.assertIs(data["is_ceiling_light"], False)
+        self.assertEqual(data["light_group"], "b")
         self.assertIs(data["controlled_by_nspanel_main_page"], True)
 
     def test_missing_color_modes_is_on_off(self):
@@ -76,7 +76,6 @@ class LightInferenceTests(SimpleTestCase):
                 "can_dim": True,
                 "can_color_temperature": True,
                 "can_rgb": True,
-                "is_ceiling_light": False,
                 "light_group": "b",
                 "controlled_by_nspanel_main_page": True,
             },

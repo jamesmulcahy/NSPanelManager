@@ -40,16 +40,6 @@ public:
   std::string get_name();
 
   /**
-   * Get the ID of the entity page this entity is placed on.
-   */
-  uint32_t get_entity_page_id();
-
-  /**
-   * Get the slot in which this entity is placed on the given entity page.
-   */
-  uint8_t get_entity_page_slot();
-
-  /**
    * Go through the requested states and compare them with the current states.
    * If there is any difference, send the updated values to the controller.
    */
@@ -91,8 +81,6 @@ protected:
   std::string _name;
   uint16_t _room_id;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller;
-  uint32_t _entity_page_id;
-  uint8_t _entity_page_slot;
   std::mutex _entity_data_mutex;
   nlohmann::json _entity_data;
 

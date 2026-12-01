@@ -207,13 +207,13 @@ describe("excluded labels", () => {
 
 describe("importing", () => {
   const created = [
-    { entity_id: "light.k1", entity_pk: 1, room_id: 1, page_id: 5, position: 0 },
-    { entity_id: "light.k2", entity_pk: 2, room_id: 1, page_id: 5, position: 1 },
-    { entity_id: "cover.l", entity_pk: 3, room_id: 2, page_id: 6, position: 0 },
+    { entity_id: "light.k1", entity_pk: 1, room_id: 1 },
+    { entity_id: "light.k2", entity_pk: 2, room_id: 1 },
+    { entity_id: "cover.l", entity_pk: 3, room_id: 2 },
   ];
 
   it("confirms with a count per room, then posts the selected rows in table order with edited names", async () => {
-    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created, skipped: [], pages_added: 1 }, 201);
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created, skipped: [] }, 201);
     const user = await renderStep();
 
     await user.click(box("cover.l"));
@@ -240,7 +240,7 @@ describe("importing", () => {
     });
 
     const result = await screen.findByRole("status");
-    expect(result).toHaveTextContent("Imported 3 entities, adding 1 page.");
+    expect(result).toHaveTextContent("Imported 3 entities.");
     expect(result).toHaveTextContent("Kitchen: 2 created");
     expect(result).toHaveTextContent("Lounge: 1 created");
     expect(checked()).toEqual([]);
@@ -248,7 +248,7 @@ describe("importing", () => {
   });
 
   it("sends no placement and shows no choice when every target room is automatic", async () => {
-    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [], pages_added: 0 }, 201);
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [] }, 201);
     const user = await renderStep();
     await user.click(box("light.k1"));
     await user.click(screen.getByRole("button", { name: "Import 1" }));
@@ -262,7 +262,7 @@ describe("importing", () => {
 
   it("asks where the tiles go once when a target room is custom, and sends the choice", async () => {
     customRooms = [2];
-    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created, skipped: [], pages_added: 0 }, 201);
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created, skipped: [] }, 201);
     const user = await renderStep();
     await user.click(box("light.k1"));
     await user.click(box("cover.l"));
@@ -278,7 +278,7 @@ describe("importing", () => {
   });
 
   it("lists skipped entities with the reason", async () => {
-    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [{ entity_id: "light.k2", reason: "already_imported" }], pages_added: 0 }, 201);
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [{ entity_id: "light.k2", reason: "already_imported" }] }, 201);
     const user = await renderStep();
     await user.click(box("light.k1"));
     await user.click(screen.getByRole("button", { name: "Import 1" }));
@@ -288,7 +288,6 @@ describe("importing", () => {
     expect(result).toHaveTextContent("Imported 1 entity.");
     expect(result).toHaveTextContent("Skipped:");
     expect(result).toHaveTextContent("light.k2: already imported");
-    expect(result).not.toHaveTextContent("adding");
   });
 
   it("cancel closes the confirmation without importing", async () => {
@@ -312,7 +311,7 @@ describe("importing", () => {
   });
 
   it("scrolls the import result into view", async () => {
-    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [], pages_added: 0 }, 201);
+    overrides["POST /rest/v2/home_assistant/import"] = () => ok({ created: created.slice(0, 1), skipped: [] }, 201);
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     try {

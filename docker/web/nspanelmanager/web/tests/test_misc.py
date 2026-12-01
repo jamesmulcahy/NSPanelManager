@@ -128,23 +128,6 @@ class ReadOnlyListingTests(NSPMTestCase):
 
         self.assertEqual([e["id"] for e in response.json()["entities"]], [light.id])
 
-    def test_global_entities_pages(self):
-        page = self.global_scenes_page()
-        scene = self.make_scene(None, "Goodnight")
-
-        response = self.client.get(reverse("rest_global_entities_pages"))
-
-        pages = response.json()["entities_pages"]
-        self.assertEqual([(p["id"], p["room_id"]) for p in pages], [(page.id, None)])
-        self.assertEqual([s["id"] for s in pages[0]["scenes"]], [scene.id])
-
-    def test_single_entities_page(self):
-        light = self.make_light(self.room, slot=1)
-
-        response = self.client.get(reverse("rest_room_entities_page", kwargs={"page_id": self.entities_page(self.room).id}))
-
-        self.assertEqual([e["id"] for e in response.json()["entities"]], [light.id])
-
     def test_get_scene(self):
         scene = self.make_scene(self.room, "Dinner", backend_name="scene.dinner")
 

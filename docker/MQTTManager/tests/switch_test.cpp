@@ -11,15 +11,13 @@ using nspm_test::ScopedEntity;
 class HomeAssistantSwitchTest : public nspm_test::SendCaptureTest {};
 
 TEST_F(HomeAssistantSwitchTest, loads_placement_and_controller_from_database) {
-  ScopedEntity row("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 3, 7, 2);
+  ScopedEntity row("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 3);
 
   HomeAssistantSwitch fan(row.id);
 
   EXPECT_EQ(fan.get_id(), row.id);
   EXPECT_EQ(fan.get_name(), "Fan");
   EXPECT_EQ(fan.get_room_id(), 3);
-  EXPECT_EQ(fan.get_entity_page_id(), 7);
-  EXPECT_EQ(fan.get_entity_page_slot(), 2);
   EXPECT_EQ(fan.get_controller(), MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT);
   EXPECT_EQ(fan.get_type(), MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY);
   EXPECT_FALSE(fan.get_state());

@@ -3,7 +3,7 @@ import json
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from web.models import Entity, NSPanel, Room, RoomEntitiesPage, Scene
+from web.models import Entity, NSPanel, Room, Scene
 
 from .harness import NSPMTestCase
 
@@ -16,9 +16,6 @@ class RoomUITests(NSPMTestCase):
 
         room = Room.objects.get(friendly_name="Kitchen")
         self.assertRedirects(response, reverse("edit_room", kwargs={"room_id": room.id}), fetch_redirect_response=False)
-        # A new room always gets one entities page and one scenes page.
-        self.assertEqual(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False).count(), 1)
-        self.assertEqual(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=True).count(), 1)
         self.assertManagerReloaded(times=1)
 
     def test_create_room_without_name_is_rejected(self):
@@ -192,18 +189,10 @@ class RoomRESTTests(NSPMTestCase):
         self.assertFalse(Room.objects.filter(id=kitchen.id).exists())
         self.assertFalse(Entity.objects.exists())
         self.assertFalse(Scene.objects.exists())
-        self.assertFalse(RoomEntitiesPage.objects.filter(room_id=kitchen.id).exists())
         # The panel is not deleted with its room; it moves to another room.
         panel.refresh_from_db()
         self.assertEqual(panel.room, lounge)
         self.assertManagerReloaded(times=1)
-
-    def test_created_room_has_entity_pages(self):
-        response = self.post_json(reverse("rest_v2_rooms"), {"friendly_name": "Office"})
-        self.assertEqual(response.status_code, 201)
-
-        room_id = response.json()["id"]
-        self.assertEqual(RoomEntitiesPage.objects.filter(room_id=room_id).count(), 2)
 
     def test_create_room_rejects_overlong_name(self):
         response = self.post_json(reverse("rest_v2_rooms"), {"friendly_name": "x" * 100})

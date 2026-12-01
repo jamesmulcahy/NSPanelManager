@@ -16,7 +16,6 @@
 #include <nspanel/nspanel.hpp>
 #include <protobuf_nspanel.pb.h>
 #include <room/room.hpp>
-#include <room/room_entities_page.hpp>
 #include <unistd.h>
 #include <vector>
 
@@ -44,14 +43,12 @@ enum DjangoButtonMode {
   OPEN_MEDIA_PLAYER = 6,
 };
 
-// Rooms shared by every test here (rooms are never removed, see create_room). The first has one
-// entities page and one scenes page, the sensor room has a Home Assistant temperature sensor.
+// Rooms shared by every test here (rooms are never removed, see create_room). The sensor room has a Home
+// Assistant temperature sensor.
 struct PanelRooms {
   int room_id;
   int other_room_id;
   int sensor_room_id;
-  int entities_page_id;
-  int scenes_page_id;
 };
 
 const PanelRooms &panel_rooms() {
@@ -64,13 +61,6 @@ const PanelRooms &panel_rooms() {
     sensor_room.room_temp_provider = "home_assistant";
     sensor_room.room_temp_sensor = "sensor.panel_config_temperature";
     rooms.sensor_room_id = database_manager::database.insert(sensor_room);
-    database_manager::RoomEntitiesPage page;
-    page.room_id = rooms.room_id;
-    page.page_type = 4;
-    page.is_scenes_page = false;
-    rooms.entities_page_id = database_manager::database.insert(page);
-    page.is_scenes_page = true;
-    rooms.scenes_page_id = database_manager::database.insert(page);
     EntityManager::load_rooms();
     return rooms;
   }();
@@ -258,7 +248,6 @@ TEST_F(NSPanelTest, config_defaults_without_panel_settings) {
 
   auto config = last_published_config();
   ASSERT_TRUE(config.has_value());
-  EXPECT_EQ(config->default_page(), NSPanelConfig_NSPanelDefaultPage_HOME);
   EXPECT_FALSE(config->is_us_panel());
   EXPECT_FALSE(config->reverse_relays());
   EXPECT_FALSE(config->relay1_default_mode());
@@ -275,7 +264,6 @@ TEST_F(NSPanelTest, config_defaults_without_panel_settings) {
 }
 
 TEST_F(NSPanelTest, panel_settings_are_sent_in_the_config) {
-  set_panel_setting("default_page", "2");
   set_panel_setting("is_us_panel", "True");
   set_panel_setting("reverse_relays", "True");
   set_panel_setting("relay1_default_mode", "True");
@@ -291,7 +279,6 @@ TEST_F(NSPanelTest, panel_settings_are_sent_in_the_config) {
 
   auto config = last_published_config();
   ASSERT_TRUE(config.has_value());
-  EXPECT_EQ(config->default_page(), NSPanelConfig_NSPanelDefaultPage_ENTITIES);
   EXPECT_TRUE(config->is_us_panel());
   EXPECT_TRUE(config->reverse_relays());
   EXPECT_TRUE(config->relay1_default_mode());
@@ -447,8 +434,8 @@ void load_media_players_and_rooms() {
 
 TEST_F(NSPanelTest, open_media_player_button_opens_the_first_media_player_in_the_panels_room) {
   OnExit unload{[] { load_media_players_and_rooms(); }}; // Runs after the rows are removed.
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, 0);
   load_media_players_and_rooms();
   update_row([](auto &settings) {
     settings.button1_mode = OPEN_MEDIA_PLAYER;
@@ -473,8 +460,8 @@ TEST_F(NSPanelTest, first_media_player_is_the_first_in_room_order) {
   ASSERT_TRUE(room);
   EXPECT_FALSE((*room)->first_media_player());
 
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, 0);
   load_media_players_and_rooms();
   room = EntityManager::get_room(panel_rooms().room_id);
   ASSERT_TRUE(room);
@@ -486,8 +473,8 @@ TEST_F(NSPanelTest, first_media_player_is_the_first_in_room_order) {
 
 TEST_F(NSPanelTest, now_playing_card_follows_the_first_media_player_in_the_panels_room) {
   OnExit unload{[] { load_media_players_and_rooms(); }};
-  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, panel_rooms().entities_page_id, 2, 1);
-  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 1, 0);
+  ScopedEntity second("media_player", "Kitchen speaker", django_media_player_data("media_player.kitchen"), panel_rooms().room_id, 1);
+  ScopedEntity first("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, 0);
   load_media_players_and_rooms();
   set_panel_setting("screensaver_cards", "calendar:10,now_playing:15");
 
@@ -519,16 +506,8 @@ TEST_F(NSPanelTest, now_playing_card_is_dropped_when_the_panels_room_has_no_medi
 }
 
 TEST_F(NSPanelTest, open_media_player_button_ignores_media_players_in_other_rooms) {
-  database_manager::RoomEntitiesPage page;
-  page.room_id = panel_rooms().other_room_id;
-  page.page_type = 4;
-  page.is_scenes_page = false;
-  int other_page_id = database_manager::database.insert(page);
-  OnExit unload{[other_page_id] {
-    database_manager::database.remove<database_manager::RoomEntitiesPage>(other_page_id);
-    load_media_players_and_rooms();
-  }};
-  ScopedEntity elsewhere("media_player", "Lounge speaker", django_media_player_data("media_player.lounge"), panel_rooms().other_room_id, other_page_id, 0);
+  OnExit unload{[] { load_media_players_and_rooms(); }};
+  ScopedEntity elsewhere("media_player", "Lounge speaker", django_media_player_data("media_player.lounge"), panel_rooms().other_room_id);
   load_media_players_and_rooms();
   update_row([](auto &settings) { settings.button1_mode = OPEN_MEDIA_PLAYER; });
   ScopedErrorLog log(spdlog::level::warn);
@@ -545,7 +524,7 @@ TEST_F(NSPanelTest, open_media_player_button_ignores_media_players_in_other_room
 
 TEST_F(NSPanelTest, open_media_player_button_falls_back_when_its_media_player_is_removed) {
   OnExit unload{[] { load_media_players_and_rooms(); }}; // Runs after the row is removed.
-  auto speaker = std::make_unique<ScopedEntity>("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id, panel_rooms().entities_page_id, 0);
+  auto speaker = std::make_unique<ScopedEntity>("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id);
   load_media_players_and_rooms();
   update_row([](auto &settings) { settings.button1_mode = OPEN_MEDIA_PLAYER; });
   load_panel();
@@ -728,7 +707,7 @@ TEST_F(NSPanelTest, relay_group_bindings_are_sent_per_relay) {
   EXPECT_EQ(std::vector<int>(config->relay2_relay_group().begin(), config->relay2_relay_group().end()), std::vector<int>({11}));
 }
 
-TEST_F(NSPanelTest, unlocked_panel_gets_every_room_with_its_pages) {
+TEST_F(NSPanelTest, unlocked_panel_gets_every_room) {
   load_panel();
 
   auto config = last_published_config();
@@ -736,8 +715,6 @@ TEST_F(NSPanelTest, unlocked_panel_gets_every_room_with_its_pages) {
   EXPECT_EQ(config->room_infos_size(), static_cast<int>(EntityManager::get_all_rooms()->size()));
   auto room = std::find_if(config->room_infos().begin(), config->room_infos().end(), [](auto &info) { return info.room_id() == panel_rooms().room_id; });
   ASSERT_NE(room, config->room_infos().end());
-  EXPECT_EQ(std::vector<int>(room->entity_page_ids().begin(), room->entity_page_ids().end()), std::vector<int>({panel_rooms().entities_page_id}));
-  EXPECT_EQ(std::vector<int>(room->scene_page_ids().begin(), room->scene_page_ids().end()), std::vector<int>({panel_rooms().scenes_page_id}));
   EXPECT_TRUE(std::any_of(config->room_infos().begin(), config->room_infos().end(), [](auto &info) { return info.room_id() == panel_rooms().other_room_id; }));
 }
 
@@ -751,7 +728,6 @@ TEST_F(NSPanelTest, panel_locked_to_its_room_only_gets_that_room) {
   EXPECT_TRUE(config->locked_to_default_room());
   ASSERT_EQ(config->room_infos_size(), 1);
   EXPECT_EQ(config->room_infos(0).room_id(), panel_rooms().room_id);
-  EXPECT_EQ(std::vector<int>(config->room_infos(0).entity_page_ids().begin(), config->room_infos(0).entity_page_ids().end()), std::vector<int>({panel_rooms().entities_page_id}));
 }
 
 TEST_F(NSPanelTest, config_only_has_the_default_timer_sound_without_buzzer_settings) {
@@ -781,25 +757,21 @@ TEST_F(NSPanelTest, global_buzzer_sounds_are_sent_per_event) {
   OnExit reset{[] {
     MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_TOUCH, "");
     MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_ACTIVATED, "");
-    MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_SAVED, "");
   }};
   MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_TOUCH, "touch:d=32,o=6,b=190:g6");
   MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_ACTIVATED, "activated:d=16,o=6,b=180:c,e,g");
-  MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_SAVED, "saved:d=8,o=5,b=120:c6");
 
   load_panel();
 
   auto config = last_published_config();
   ASSERT_TRUE(config.has_value());
-  ASSERT_EQ(config->sounds_size(), 4);
+  ASSERT_EQ(config->sounds_size(), 3);
   EXPECT_EQ(config->sounds(0).event(), NSPanelConfig_NSPanelSoundEvent_TOUCH);
   EXPECT_EQ(config->sounds(0).rtttl(), "touch:d=32,o=6,b=190:g6");
   EXPECT_EQ(config->sounds(1).event(), NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED);
   EXPECT_EQ(config->sounds(1).rtttl(), "activated:d=16,o=6,b=180:c,e,g");
-  EXPECT_EQ(config->sounds(2).event(), NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED);
-  EXPECT_EQ(config->sounds(2).rtttl(), "saved:d=8,o=5,b=120:c6");
-  EXPECT_EQ(config->sounds(3).event(), NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED);
-  EXPECT_EQ(config->sounds(3).rtttl(), "timer:d=8,o=6,b=200:c7,p,c7,p,c7,p,c7");
+  EXPECT_EQ(config->sounds(2).event(), NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED);
+  EXPECT_EQ(config->sounds(2).rtttl(), "timer:d=8,o=6,b=200:c7,p,c7,p,c7,p,c7");
 }
 
 TEST_F(NSPanelTest, panel_buzzer_settings_override_the_global_sounds) {
@@ -811,18 +783,15 @@ TEST_F(NSPanelTest, panel_buzzer_settings_override_the_global_sounds) {
   MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_ACTIVATED, "global_activated:d=16,o=6,b=180:c");
   set_panel_setting("buzzer_sound_touch", "panel_touch:d=32,o=7,b=200:c");
   set_panel_setting("buzzer_sound_scene_activated", ""); // Silences the event on this panel only.
-  set_panel_setting("buzzer_sound_scene_saved", "panel_saved:d=8,o=5,b=120:e");
   set_panel_setting("buzzer_sound_timer_fired", ""); // The timer default is silenced on this panel only.
 
   load_panel();
 
   auto config = last_published_config();
   ASSERT_TRUE(config.has_value());
-  ASSERT_EQ(config->sounds_size(), 2);
+  ASSERT_EQ(config->sounds_size(), 1);
   EXPECT_EQ(config->sounds(0).event(), NSPanelConfig_NSPanelSoundEvent_TOUCH);
   EXPECT_EQ(config->sounds(0).rtttl(), "panel_touch:d=32,o=7,b=200:c");
-  EXPECT_EQ(config->sounds(1).event(), NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED);
-  EXPECT_EQ(config->sounds(1).rtttl(), "panel_saved:d=8,o=5,b=120:e");
 }
 
 TEST_F(NSPanelTest, muting_the_buzzer_sends_no_sounds_until_unmuted) {

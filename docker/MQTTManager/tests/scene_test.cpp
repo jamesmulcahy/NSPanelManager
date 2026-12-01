@@ -17,14 +17,12 @@ protected:
 };
 
 TEST_F(HomeAssistantSceneTest, loads_config_from_database) {
-  ScopedScene row("home_assistant", "Movie time", "scene.movie_time", kitchen_id, 6, 3);
+  ScopedScene row("home_assistant", "Movie time", "scene.movie_time", kitchen_id);
 
   HomeAssistantScene scene(row.id);
 
   EXPECT_EQ(scene.get_id(), row.id);
   EXPECT_EQ(scene.get_name(), "Movie time");
-  EXPECT_EQ(scene.get_entity_page_id(), 6);
-  EXPECT_EQ(scene.get_entity_page_slot(), 3);
   EXPECT_FALSE(scene.is_global());
   EXPECT_FALSE(scene.can_save());
   EXPECT_EQ(scene.get_type(), MQTT_MANAGER_ENTITY_TYPE::SCENE);

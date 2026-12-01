@@ -21,7 +21,6 @@ def light(room, name, group="", can_color_temperature=True):
             can_dim=True,
             can_color_temperature=can_color_temperature,
             can_rgb=False,
-            is_ceiling_light=group == "a",
             light_group=group,
             controlled_by_nspanel_main_page=True,
         ),
@@ -49,7 +48,7 @@ def button(room, name):
 
 
 def scene(room, name):
-    return Scene.objects.create(room=room, friendly_name=name, scene_type="home_assistant", backend_name=f"scene.{name.lower().replace(' ', '_')}", room_view_position=0)
+    return Scene.objects.create(room=room, friendly_name=name, scene_type="home_assistant", backend_name=f"scene.{name.lower().replace(' ', '_')}")
 
 
 def build_full(room):

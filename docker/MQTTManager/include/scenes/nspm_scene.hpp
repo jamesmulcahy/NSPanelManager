@@ -28,8 +28,6 @@ public:
   uint16_t get_icon_color();
   uint16_t get_icon_active_color();
 
-  void command_callback(NSPanelMQTTManagerCommand &command);
-
 private:
   uint16_t _id;
   std::string _name;

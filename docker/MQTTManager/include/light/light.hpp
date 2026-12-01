@@ -18,16 +18,7 @@ enum MQTT_MANAGER_LIGHT_MODE {
   RGB      // Send updated values as HSV and not brightness and/or color_temperature.
 };
 
-// Follows the light group (see Light::reload_config): CEILING is group A, TABLE group B and UNGROUPED
-// neither, so the first-page commands and the ceiling/table status fields act on the groups.
-enum MQTT_MANAGER_LIGHT_TYPE {
-  CEILING,
-  TABLE,
-  UNGROUPED
-};
-
-// The light group a light belongs to (entity_data "light_group": "a", "b" or ""). Group A is what
-// the panel's old pages call the ceiling lights, group B the table lights.
+// The light group a light belongs to (entity_data "light_group": "a", "b" or "" for none).
 enum MQTT_MANAGER_LIGHT_GROUP {
   NO_GROUP,
   GROUP_A,
@@ -49,12 +40,7 @@ public:
   uint16_t get_room_id();
 
   /**
-   * Get light type (ceiling or table)
-   */
-  MQTT_MANAGER_LIGHT_TYPE get_light_type();
-
-  /**
-   * The light's group. Read from "light_group", or from "is_ceiling_light" when a row has no such key.
+   * The light's group, read from "light_group". Group B when a row has no such key.
    */
   MQTT_MANAGER_LIGHT_GROUP get_light_group();
 
@@ -147,16 +133,6 @@ public:
   bool get_controlled_from_main_page();
 
   /**
-   * Get the ID of the entity page this entity is placed on.
-   */
-  uint32_t get_entity_page_id();
-
-  /**
-   * Get the slot in which this entity is placed on the given entity page.
-   */
-  uint8_t get_entity_page_slot();
-
-  /**
    * Go through the requested states and compare them with the current states.
    * If there is any difference, send the updated values to the controller.
    */
@@ -224,8 +200,6 @@ protected:
   uint16_t _room_id;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller;
   bool _controlled_from_main_page;
-  uint32_t _entity_page_id;
-  uint8_t _entity_page_slot;
 
   bool _can_dim = false;
   bool _can_color_temperature = false;
@@ -237,7 +211,6 @@ protected:
   uint16_t _current_hue = 0;
   uint8_t _current_saturation = 0;
   MQTT_MANAGER_LIGHT_MODE _current_mode = MQTT_MANAGER_LIGHT_MODE::DEFAULT;
-  MQTT_MANAGER_LIGHT_TYPE _light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
   MQTT_MANAGER_LIGHT_GROUP _light_group = MQTT_MANAGER_LIGHT_GROUP::NO_GROUP;
 
   bool _requested_state = false;

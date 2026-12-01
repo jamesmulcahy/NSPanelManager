@@ -6,7 +6,7 @@ import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStore";
 import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { Notify } from "../../NSPanelToastContainer";
 import { useRoomLayout } from "../../RoomPage/roomLayout";
 
@@ -15,8 +15,6 @@ const schema = z.object({
   type: z.string(),
   entity_type: z.string(),
   room_id: z.number(),
-  entities_page_id: z.number().nullable().optional(),
-  room_view_position: z.number().nullable().optional(),
   friendly_name: z.string().min(1),
   controller: z.string(),
   can_color_temperature: z.boolean().optional(),
@@ -24,7 +22,6 @@ const schema = z.object({
   can_rgb: z.boolean().optional(),
   controlled_by_nspanel_main_page: z.boolean().optional(),
   home_assistant_name: z.string().optional(),
-  is_ceiling_light: z.boolean().optional(),
   light_group: z.enum(["a", "b", ""]).optional(),
   openhab_item_color_temp: z.string().optional(),
   openhab_item_dimmer: z.string().optional(),
@@ -53,8 +50,6 @@ const select_components = {
 const MultiStep_AddEditEntity_Step3_Light = ({
   controller,
   room_id,
-  entities_page_id,
-  room_view_position,
   id,
   onComplete,
   placement,
@@ -62,8 +57,6 @@ const MultiStep_AddEditEntity_Step3_Light = ({
   controller: string;
   room_id: number;
   /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
-  entities_page_id?: number;
-  room_view_position?: number;
   id?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
@@ -85,13 +78,10 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       type: "entity",
       entity_type: "light",
       room_id: room_id ?? -1,
-      entities_page_id: entities_page_id,
-      room_view_position: room_view_position,
       can_color_temperature: false,
       can_dim: false,
       can_rgb: false,
       controlled_by_nspanel_main_page: true,
-      is_ceiling_light: false,
       light_group: "",
       home_assistant_name: "",
       openhab_item_color_temp: "",
@@ -103,10 +93,8 @@ const MultiStep_AddEditEntity_Step3_Light = ({
 
   const light_group = watch("light_group") ?? "";
   const { layout } = useRoomLayout(room_id);
-  // is_ceiling_light is kept in step with the group until the old field is removed (group A is the ceiling).
   function setLightGroup(group: "a" | "b" | "") {
     setValue("light_group", group, { shouldValidate: true, shouldDirty: true });
-    setValue("is_ceiling_light", group === "a", { shouldValidate: true, shouldDirty: true });
   }
 
   function getCookie(name: string) {
@@ -126,17 +114,17 @@ const MultiStep_AddEditEntity_Step3_Light = ({
 
   useEffect(() => {
     if (id != null) {
-      const entityData = useEntitiesPagesStore.getState().entities.find((entity) => entity.id == id);
+      const entityData = useRoomEntitiesStore.getState().entities.find((entity) => entity.id == id);
       if (entityData) {
-        const { light_group: stored, is_ceiling_light } = entityData as { light_group?: string; is_ceiling_light?: boolean };
-        // Lights saved before groups existed only have is_ceiling_light (ceiling is group A, table is B).
-        const light_group = stored === "a" || stored === "b" || stored === "" ? stored : is_ceiling_light ? "a" : "b";
+        const { light_group: stored } = entityData as { light_group?: string };
+        // A light without a group is in group B.
+        const light_group = stored === "a" || stored === "b" || stored === "" ? stored : "b";
         reset({ ...entityData, light_group } as LightFormData);
       } else {
         reset(entityData);
       }
     }
-  }, [id, useEntitiesPagesStore.getState().entities]);
+  }, [id, useRoomEntitiesStore.getState().entities]);
 
   // if (id && !hasFetchedConfig) {
   //   fetch(`/rest/entities/${id}`)
@@ -261,7 +249,6 @@ const MultiStep_AddEditEntity_Step3_Light = ({
 
         {/*Light group: which of the room's two overview sliders this light is on*/}
         <label className="block mb-2 mt-4 text-sm font-medium">Light group</label>
-        <input type="hidden" {...register("is_ceiling_light")} />
         <input type="hidden" {...register("light_group")} />
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Light group">
           {(

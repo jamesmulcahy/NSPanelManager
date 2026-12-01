@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MultiStep_AddOrEditEntity from "./MultiStep_AddEditEntity";
 import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore, type IEntityOrSceneData } from "../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore, type IEntityOrSceneData } from "../../stores/RoomEntitiesStore";
 import { useSettingsStore } from "../../stores/SettingsStore";
 
 vi.mock("../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
@@ -12,7 +12,7 @@ type Settings = NonNullable<ReturnType<typeof useSettingsStore.getState>["settin
 
 function renderWizard(id?: number) {
   return render(
-    <MultiStep_AddOrEditEntity room_id={1} entities_page_id={2} room_view_position={3} type="entity" id={id} opened={true} setOpened={() => {}} />,
+    <MultiStep_AddOrEditEntity room_id={1} id={id} opened={true} setOpened={() => {}} />,
   );
 }
 
@@ -20,7 +20,7 @@ beforeEach(() => {
   // Both Home Assistant and OpenHAB are configured, so the controller step is limited only by the entity type.
   useSettingsStore.setState({ status: "loaded", settings: { home_assistant_token_set: true, openhab_token_set: true } as Settings });
   useAvailableEntitiesStore.setState({ status: "loaded", home_assistant_entities: [], home_assistant_options: [], openhab_items: [], openhab_options: [] });
-  useEntitiesPagesStore.setState({ entities_pages: [{ id: 2, display_order: 0, number_of_entities: 8, type: "entity", room_id: 1 }], entities: [], scenes: [] });
+  useRoomEntitiesStore.setState({ entities: [], scenes: [] });
 });
 
 describe("add or edit entity wizard", () => {
@@ -76,7 +76,7 @@ describe("add or edit entity wizard", () => {
   });
 
   it("opens an existing media player straight on its form", async () => {
-    useEntitiesPagesStore.setState({
+    useRoomEntitiesStore.setState({
       entities: [
         {
           id: 7,
@@ -84,8 +84,6 @@ describe("add or edit entity wizard", () => {
           type: "entity",
           entity_type: "media_player",
           room_id: 1,
-          entities_page_id: 2,
-          room_view_position: 3,
           controller: "home_assistant",
           controlled_by_nspanel_main_page: false,
           home_assistant_name: "media_player.kitchen_zone",
@@ -149,8 +147,8 @@ describe("placement in a custom-ordered room (D13)", () => {
 
   it("never offers the choice when editing", async () => {
     serveLayout(true);
-    useEntitiesPagesStore.setState({
-      entities: [{ id: 5, friendly_name: "Lamp", type: "entity", entity_type: "light", controller: "openhab", room_view_position: 3, entities_page_id: 2, controlled_by_nspanel_main_page: true } as IEntityOrSceneData],
+    useRoomEntitiesStore.setState({
+      entities: [{ id: 5, friendly_name: "Lamp", type: "entity", entity_type: "light", controller: "openhab", controlled_by_nspanel_main_page: true } as IEntityOrSceneData],
     });
     renderWizard(5);
     await screen.findByText("Light group");

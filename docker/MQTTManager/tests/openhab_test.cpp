@@ -218,13 +218,11 @@ TEST_F(OpenhabCoverTest, ignores_state_changes_for_other_items) {
 class OpenhabSceneTest : public OpenhabTest {};
 
 TEST_F(OpenhabSceneTest, loads_config_from_database) {
-  ScopedScene row("openhab", "Movie time", "movie_rule", 3, 6, 2);
+  ScopedScene row("openhab", "Movie time", "movie_rule", 3);
 
   OpenhabScene scene(row.id);
 
   EXPECT_EQ(scene.get_name(), "Movie time");
-  EXPECT_EQ(scene.get_entity_page_id(), 6);
-  EXPECT_EQ(scene.get_entity_page_slot(), 2);
   EXPECT_FALSE(scene.is_global());
   EXPECT_FALSE(scene.can_save());
   EXPECT_EQ(scene.get_controller(), MQTT_MANAGER_ENTITY_CONTROLLER::OPENHAB);
@@ -286,7 +284,7 @@ static nlohmann::json django_openhab_thermostat_data() {
 class OpenhabThermostatTest : public OpenhabTest {
 protected:
   void create_thermostat() {
-    row = std::make_unique<ScopedEntity>("thermostat", "Heat pump", django_openhab_thermostat_data(), 2, 8, 1);
+    row = std::make_unique<ScopedEntity>("thermostat", "Heat pump", django_openhab_thermostat_data(), 2);
     thermostat = std::make_unique<OpenhabThermostat>(row->id);
   }
 
@@ -440,7 +438,7 @@ TEST_F(OpenhabThermostatTest, reads_preset_and_swing_items_saved_by_the_older_se
   data["openhab_preset_item"] = "Old_Preset";
   data["openhab_swing_item"] = "Old_Swing";
   data["openhab_swingh_item"] = "Old_SwingH";
-  row = std::make_unique<ScopedEntity>("thermostat", "Heat pump", data, 2, 8, 1);
+  row = std::make_unique<ScopedEntity>("thermostat", "Heat pump", data, 2);
   thermostat = std::make_unique<OpenhabThermostat>(row->id);
 
   thermostat->set_preset("away");

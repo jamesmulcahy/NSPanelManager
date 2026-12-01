@@ -5,7 +5,7 @@ import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-import { useEntitiesPagesStore } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect } from "react";
 import { Notify } from "../../NSPanelToastContainer";
 
@@ -15,8 +15,6 @@ const schema = z.object({
   controller: z.string(),
   scene_type: z.string(),
   room_id: z.number().nullable(), // Room ID is null in case the entity is not associated with a room (ie. global scene)
-  entities_page_id: z.number().nullable().optional(),
-  room_view_position: z.number().nullable().optional(),
   friendly_name: z.string().min(1),
   backend_name: z.string().optional(),
 });
@@ -42,8 +40,6 @@ const select_components = {
 const MultiStep_AddEditEntity_Step3_Scene = ({
   controller,
   room_id,
-  entities_page_id,
-  room_view_position,
   id,
   onComplete,
   placement,
@@ -52,8 +48,6 @@ const MultiStep_AddEditEntity_Step3_Scene = ({
   controller: string;
   room_id: number;
   /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
-  entities_page_id?: number;
-  room_view_position?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
   placement?: "group" | "end";
@@ -73,8 +67,6 @@ const MultiStep_AddEditEntity_Step3_Scene = ({
       scene_type: "",
       controller: controller,
       room_id: room_id,
-      entities_page_id: entities_page_id,
-      room_view_position: room_view_position,
       friendly_name: "",
       backend_name: "",
     },
@@ -105,10 +97,10 @@ const MultiStep_AddEditEntity_Step3_Scene = ({
 
   useEffect(() => {
     if (id != null) {
-      const sceneData = useEntitiesPagesStore.getState().scenes.find((scene) => scene.id == id);
+      const sceneData = useRoomEntitiesStore.getState().scenes.find((scene) => scene.id == id);
       reset(sceneData);
     }
-  }, [id, useEntitiesPagesStore.getState().scenes]);
+  }, [id, useRoomEntitiesStore.getState().scenes]);
 
   function saveEntity(data: SceneFormData) {
     // PUT request using fetch with error handling

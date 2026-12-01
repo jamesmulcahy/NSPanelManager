@@ -5,7 +5,7 @@ import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-import { useEntitiesPagesStore } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect } from "react";
 import { Notify } from "../..//NSPanelToastContainer";
 
@@ -14,8 +14,6 @@ const schema = z.object({
   type: z.string(),
   entity_type: z.string(),
   room_id: z.number(),
-  entities_page_id: z.number().nullable().optional(),
-  room_view_position: z.number().nullable().optional(),
   friendly_name: z.string().min(1),
   controller: z.string(),
   home_assistant_name: z.string().optional(),
@@ -43,8 +41,6 @@ const select_components = {
 const MultiStep_AddEditEntity_Step3_Switch = ({
   controller,
   room_id,
-  entities_page_id,
-  room_view_position,
   id,
   onComplete,
   placement,
@@ -53,8 +49,6 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
   controller: string;
   room_id: number;
   /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
-  entities_page_id?: number;
-  room_view_position?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
   placement?: "group" | "end";
@@ -74,8 +68,6 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
       type: "entity",
       entity_type: "light",
       room_id: room_id,
-      entities_page_id: entities_page_id,
-      room_view_position: room_view_position,
       openhab_item_switch: "",
       home_assistant_name: "",
     },
@@ -98,10 +90,10 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
 
   useEffect(() => {
     if (id != null) {
-      const entityData = useEntitiesPagesStore.getState().entities.find((entity) => entity.id == id);
+      const entityData = useRoomEntitiesStore.getState().entities.find((entity) => entity.id == id);
       reset(entityData);
     }
-  }, [id, useEntitiesPagesStore.getState().entities]);
+  }, [id, useRoomEntitiesStore.getState().entities]);
 
   function saveEntity(data: SwitchFormData) {
     // PUT request using fetch with error handling

@@ -449,15 +449,11 @@ export interface components {
             created: components["schemas"]["ImportedEntity"][];
             /** @description Entities imported by someone else since the candidates were listed. */
             skipped: components["schemas"]["SkippedEntity"][];
-            /** @description Entity pages created because the rooms had too few free slots. */
-            pages_added: number;
         };
         ImportedEntity: {
             entity_id: string;
             entity_pk: number;
             room_id: number;
-            page_id: number;
-            position: number;
         };
         /**
          * @description * `entity` - entity

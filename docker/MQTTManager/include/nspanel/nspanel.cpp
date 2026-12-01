@@ -7,7 +7,6 @@
 #include "mqtt_manager/mqtt_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
 #include "protobuf_nspanel.pb.h"
-#include "room/room_entities_page.hpp"
 #include "web_helper/WebHelper.hpp"
 #include <algorithm>
 #include <boost/algorithm/string.hpp>
@@ -263,7 +262,6 @@ void NSPanel::reload_config(const char *reason) {
     this->_mqtt_pressure_topic = fmt::format("nspanel/{}/pressure", this->_mac);
     this->_mqtt_topic_home_page_status = fmt::format("nspanel/{}/home_page", this->_mac);
     this->_mqtt_topic_home_page_all_rooms_status = fmt::format("nspanel/{}/home_page_all", this->_mac);
-    this->_mqtt_topic_room_entities_page_status = fmt::format("nspanel/{}/entities_page", this->_mac);
 
     if (this->_has_registered_to_manager && !panel_settings.denied && panel_settings.accepted) {
       WebsocketServer::set_stomp_topic_retained(this->_mqtt_status_topic, true);
@@ -322,7 +320,6 @@ void NSPanel::send_config(const char *reason) {
   config.set_nspanel_id(this->_id);
   config.set_name(this->_name);
   config.set_default_room(this->_settings.room_id);
-  config.set_default_page(static_cast<NSPanelConfig_NSPanelDefaultPage>(std::stoi(this->_get_nspanel_setting_with_default("default_page", "0"))));
   config.set_min_button_push_time(MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::MIN_BUTTON_PUSH_TIME));
   config.set_button_long_press_time(MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::BUTTON_LONG_PRESS_TIME));
   config.set_special_mode_trigger_time(MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::SPECIAL_MODE_TRIGGER_TIME));
@@ -505,13 +502,6 @@ void NSPanel::send_config(const char *reason) {
     if (room) {
       NSPanelConfig_RoomInfo *room_info = config.add_room_infos();
       room_info->set_room_id((*room)->get_id());
-      // Get all entity pages attached to room and add those IDs to list of availabe entity pages for that room
-      for (std::shared_ptr<RoomEntitiesPage> &page : (*room)->get_all_entities_pages()) {
-        room_info->add_entity_page_ids(page->get_id());
-      }
-      for (std::shared_ptr<RoomEntitiesPage> &page : (*room)->get_all_scenes_pages()) {
-        room_info->add_scene_page_ids(page->get_id());
-      }
     }
   } else {
     auto rooms = EntityManager::get_all_rooms();
@@ -520,13 +510,6 @@ void NSPanel::send_config(const char *reason) {
         if (room != nullptr) {
           NSPanelConfig_RoomInfo *room_info = config.add_room_infos();
           room_info->set_room_id(room->get_id());
-          // Get all entity pages attached to room and add those IDs to list of availabe entity pages for that room
-          for (std::shared_ptr<RoomEntitiesPage> &page : room->get_all_entities_pages()) {
-            room_info->add_entity_page_ids(page->get_id());
-          }
-          for (std::shared_ptr<RoomEntitiesPage> &page : room->get_all_scenes_pages()) {
-            room_info->add_scene_page_ids(page->get_id());
-          }
         }
       }
     } else {
@@ -535,23 +518,11 @@ void NSPanel::send_config(const char *reason) {
   }
   SPDLOG_DEBUG("NSPanel {}::{} loaded {} rooms.", this->_id, this->_name, config.room_infos_size());
 
-  // Load global scenes
-  std::vector<uint32_t> global_scene_entity_pages_ids;
-  auto global_entities_pages = EntityManager::get_all_global_room_entities_pages();
-  if (global_entities_pages) {
-    for (auto &page : *global_entities_pages) {
-      config.add_global_scene_entity_page_ids(page->get_id());
-    }
-  } else {
-    SPDLOG_WARN("No global entities pages were loaded while building config for NSPanel {}::{}", this->_id, this->_name);
-  }
-
   // Load buzzer sounds. A panel setting overrides the global one, an empty value means no sound for that event.
   // While the buzzer is muted no sounds are sent, which silences every event.
   const std::vector<std::tuple<NSPanelConfig_NSPanelSoundEvent, std::string, MQTT_MANAGER_SETTING>> sound_settings = {
       {NSPanelConfig_NSPanelSoundEvent_TOUCH, "buzzer_sound_touch", MQTT_MANAGER_SETTING::BUZZER_SOUND_TOUCH},
       {NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED, "buzzer_sound_scene_activated", MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_ACTIVATED},
-      {NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED, "buzzer_sound_scene_saved", MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_SAVED},
       {NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED, "buzzer_sound_timer_fired", MQTT_MANAGER_SETTING::BUZZER_SOUND_TIMER_FIRED},
   };
   for (const auto &[event, nspanel_setting_key, global_setting] : sound_settings) {

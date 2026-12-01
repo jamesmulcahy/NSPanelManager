@@ -13,12 +13,11 @@ from web.apps import send_mqttmanager_reload_command
 from web.entity_data import NSPM_TYPE_BY_HA_DOMAIN, build_entity_data_from_state, is_light_group, ha_domain
 from web.entity_names import suggest_entity_name
 from web import room_layout
-from web.entity_placement import place_in_room
 from web.ha_area_matching import suggest_area
 from web.home_assistant_api import HomeAssistantError, fetch_home_assistant_registry
 from web.models import Entity, IgnoredHomeAssistantArea, Room, Settings
 
-from .rooms import StrictCharField, StrictChoiceField, StrictIntegerField, TrimmedCharField, create_entity_pages_for_room
+from .rooms import StrictCharField, StrictChoiceField, StrictIntegerField, TrimmedCharField
 from .schema import extend_schema
 
 logger = logging.getLogger(__name__)
@@ -279,7 +278,6 @@ class RoomsFromAreasView(APIView):
                     home_assistant_link=Room.HomeAssistantLink.LINKED,
                     home_assistant_area_id=item["area_id"],
                 )
-                create_entity_pages_for_room(room)
                 created.append({"room_id": room.id, "area_id": item["area_id"]})
             # A new room replaces the "don't ask again" decision for its area.
             IgnoredHomeAssistantArea.objects.filter(area_id__in=area_ids).delete()
@@ -454,8 +452,6 @@ class ImportedEntitySerializer(serializers.Serializer):
     entity_id = serializers.CharField()
     entity_pk = serializers.IntegerField()
     room_id = serializers.IntegerField()
-    page_id = serializers.IntegerField()
-    position = serializers.IntegerField()
 
 
 class SkippedEntitySerializer(serializers.Serializer):
@@ -466,7 +462,6 @@ class SkippedEntitySerializer(serializers.Serializer):
 class ImportResultSerializer(serializers.Serializer):
     created = ImportedEntitySerializer(many=True)
     skipped = SkippedEntitySerializer(many=True, help_text="Entities imported by someone else since the candidates were listed.")
-    pages_added = serializers.IntegerField(help_text="Entity pages created because the rooms had too few free slots.")
 
 
 class ImportView(APIView):
@@ -495,7 +490,6 @@ class ImportView(APIView):
 
         created = []
         skipped = []
-        pages_added = 0
         with transaction.atomic():
             rooms = {r.id: r for r in Room.objects.select_for_update().filter(id__in={item["room_id"] for item in items})}
             for item in items:
@@ -521,28 +515,21 @@ class ImportView(APIView):
 
             made = {}
             for room_id, room_items in by_room.items():
-                placements, new_pages = place_in_room(rooms[room_id], len(room_items))
-                pages_added += new_pages
-                for item, (page, position) in zip(room_items, placements):
+                for item in room_items:
                     state = {"entity_id": item["entity_id"], "attributes": ha_entities[item["entity_id"]].get("attributes") or {}}
-                    made[item["entity_id"]] = (
-                        Entity.objects.create(
-                            room=rooms[room_id],
-                            room_order=room_layout.next_end_order(rooms[room_id]) if placement == "end" else None,
-                            friendly_name=item["friendly_name"],
-                            entities_page=page,
-                            room_view_position=position,
-                            entity_type=item["entity_type"],
-                            entity_data=build_entity_data_from_state(item["entity_type"], state),
-                        ),
-                        page,
+                    made[item["entity_id"]] = Entity.objects.create(
+                        room=rooms[room_id],
+                        room_order=room_layout.next_end_order(rooms[room_id]) if placement == "end" else None,
+                        friendly_name=item["friendly_name"],
+                        entity_type=item["entity_type"],
+                        entity_data=build_entity_data_from_state(item["entity_type"], state),
                     )
             for item in items:  # Report in request order.
                 if item["entity_id"] in made:
-                    entity, page = made[item["entity_id"]]
-                    created.append({"entity_id": item["entity_id"], "entity_pk": entity.pk, "room_id": entity.room_id, "page_id": page.id, "position": entity.room_view_position})
+                    entity = made[item["entity_id"]]
+                    created.append({"entity_id": item["entity_id"], "entity_pk": entity.pk, "room_id": entity.room_id})
 
-        logger.info("Imported %d Home Assistant entities (%d skipped, %d pages added)", len(created), len(skipped), pages_added)
+        logger.info("Imported %d Home Assistant entities (%d skipped)", len(created), len(skipped))
         if created:
             send_mqttmanager_reload_command()
-        return Response(ImportResultSerializer({"created": created, "skipped": skipped, "pages_added": pages_added}).data, status=status.HTTP_201_CREATED)
+        return Response(ImportResultSerializer({"created": created, "skipped": skipped}).data, status=status.HTTP_201_CREATED)

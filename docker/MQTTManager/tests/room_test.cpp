@@ -43,9 +43,9 @@ TEST_F(RoomStatusThreadTest, sends_one_status_after_a_burst_of_changes) {
   ScopedRoomRow row("Room thread test burst");
   auto room = std::make_unique<Room>(row.id);
 
-  room->page_changed_callback(nullptr);
-  room->page_changed_callback(nullptr);
-  room->page_changed_callback(nullptr);
+  room->entity_changed_callback(nullptr);
+  room->entity_changed_callback(nullptr);
+  room->entity_changed_callback(nullptr);
   std::this_thread::sleep_for(backoff_time() * 4);
 
   EXPECT_EQ(nspm_test::mqtt_published_to(state_topic(row.id)).size(), 1);
@@ -56,7 +56,7 @@ TEST_F(RoomStatusThreadTest, destroying_a_room_waiting_to_send_its_status_stops_
   auto room = std::make_unique<Room>(row.id);
 
   // The thread is now waiting for the change to settle, and would send the status once it has.
-  room->page_changed_callback(nullptr);
+  room->entity_changed_callback(nullptr);
   auto destroy_started = std::chrono::steady_clock::now();
   room.reset();
   auto destroy_time = std::chrono::steady_clock::now() - destroy_started;
@@ -72,7 +72,7 @@ TEST_F(RoomStatusThreadTest, destroying_a_room_waiting_for_a_change_stops_its_th
   auto room = std::make_unique<Room>(row.id);
 
   // Send one status, so that the thread is back waiting for the next change.
-  room->page_changed_callback(nullptr);
+  room->entity_changed_callback(nullptr);
   std::this_thread::sleep_for(backoff_time() * 4);
   ASSERT_EQ(nspm_test::mqtt_published_to(state_topic(row.id)).size(), 1);
 

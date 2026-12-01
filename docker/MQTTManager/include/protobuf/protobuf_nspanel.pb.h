@@ -106,9 +106,6 @@ extern NSPanelMQTTManagerCommand_RoomCoversCommandDefaultTypeInternal _NSPanelMQ
 class NSPanelMQTTManagerCommand_SaveScene;
 struct NSPanelMQTTManagerCommand_SaveSceneDefaultTypeInternal;
 extern NSPanelMQTTManagerCommand_SaveSceneDefaultTypeInternal _NSPanelMQTTManagerCommand_SaveScene_default_instance_;
-class NSPanelMQTTManagerCommand_SaveSceneCommand;
-struct NSPanelMQTTManagerCommand_SaveSceneCommandDefaultTypeInternal;
-extern NSPanelMQTTManagerCommand_SaveSceneCommandDefaultTypeInternal _NSPanelMQTTManagerCommand_SaveSceneCommand_default_instance_;
 class NSPanelMQTTManagerCommand_ThermostatCommand;
 struct NSPanelMQTTManagerCommand_ThermostatCommandDefaultTypeInternal;
 extern NSPanelMQTTManagerCommand_ThermostatCommandDefaultTypeInternal _NSPanelMQTTManagerCommand_ThermostatCommand_default_instance_;
@@ -118,15 +115,6 @@ extern NSPanelMQTTManagerCommand_ThermostatTemperatureCommandDefaultTypeInternal
 class NSPanelMQTTManagerCommand_TileTap;
 struct NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal;
 extern NSPanelMQTTManagerCommand_TileTapDefaultTypeInternal _NSPanelMQTTManagerCommand_TileTap_default_instance_;
-class NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage;
-struct NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPageDefaultTypeInternal;
-extern NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPageDefaultTypeInternal _NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage_default_instance_;
-class NSPanelRoomEntitiesPage;
-struct NSPanelRoomEntitiesPageDefaultTypeInternal;
-extern NSPanelRoomEntitiesPageDefaultTypeInternal _NSPanelRoomEntitiesPage_default_instance_;
-class NSPanelRoomEntitiesPage_EntitySlot;
-struct NSPanelRoomEntitiesPage_EntitySlotDefaultTypeInternal;
-extern NSPanelRoomEntitiesPage_EntitySlotDefaultTypeInternal _NSPanelRoomEntitiesPage_EntitySlot_default_instance_;
 class NSPanelRoomLayout;
 struct NSPanelRoomLayoutDefaultTypeInternal;
 extern NSPanelRoomLayoutDefaultTypeInternal _NSPanelRoomLayout_default_instance_;
@@ -153,40 +141,6 @@ namespace protobuf {
 }  // namespace protobuf
 }  // namespace google
 
-enum NSPanelConfig_NSPanelDefaultPage : int {
-  NSPanelConfig_NSPanelDefaultPage_HOME = 0,
-  NSPanelConfig_NSPanelDefaultPage_SCENES = 1,
-  NSPanelConfig_NSPanelDefaultPage_ENTITIES = 2,
-  NSPanelConfig_NSPanelDefaultPage_NSPanelConfig_NSPanelDefaultPage_INT_MIN_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::min(),
-  NSPanelConfig_NSPanelDefaultPage_NSPanelConfig_NSPanelDefaultPage_INT_MAX_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::max(),
-};
-
-bool NSPanelConfig_NSPanelDefaultPage_IsValid(int value);
-extern const uint32_t NSPanelConfig_NSPanelDefaultPage_internal_data_[];
-constexpr NSPanelConfig_NSPanelDefaultPage NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_MIN = static_cast<NSPanelConfig_NSPanelDefaultPage>(0);
-constexpr NSPanelConfig_NSPanelDefaultPage NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_MAX = static_cast<NSPanelConfig_NSPanelDefaultPage>(2);
-constexpr int NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_ARRAYSIZE = 2 + 1;
-const ::google::protobuf::EnumDescriptor*
-NSPanelConfig_NSPanelDefaultPage_descriptor();
-template <typename T>
-const std::string& NSPanelConfig_NSPanelDefaultPage_Name(T value) {
-  static_assert(std::is_same<T, NSPanelConfig_NSPanelDefaultPage>::value ||
-                    std::is_integral<T>::value,
-                "Incorrect type passed to NSPanelDefaultPage_Name().");
-  return NSPanelConfig_NSPanelDefaultPage_Name(static_cast<NSPanelConfig_NSPanelDefaultPage>(value));
-}
-template <>
-inline const std::string& NSPanelConfig_NSPanelDefaultPage_Name(NSPanelConfig_NSPanelDefaultPage value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelConfig_NSPanelDefaultPage_descriptor,
-                                                 0, 2>(
-      static_cast<int>(value));
-}
-inline bool NSPanelConfig_NSPanelDefaultPage_Parse(absl::string_view name, NSPanelConfig_NSPanelDefaultPage* value) {
-  return ::google::protobuf::internal::ParseNamedEnum<NSPanelConfig_NSPanelDefaultPage>(
-      NSPanelConfig_NSPanelDefaultPage_descriptor(), name, value);
-}
 enum NSPanelConfig_NSPanelScreensaverMode : int {
   NSPanelConfig_NSPanelScreensaverMode_WEATHER_WITH_BACKGROUND = 0,
   NSPanelConfig_NSPanelScreensaverMode_WEATHER_WITHOUT_BACKGROUND = 1,
@@ -263,7 +217,6 @@ inline bool NSPanelConfig_NSPanelButtonMode_Parse(absl::string_view name, NSPane
 enum NSPanelConfig_NSPanelSoundEvent : int {
   NSPanelConfig_NSPanelSoundEvent_TOUCH = 0,
   NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED = 1,
-  NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED = 2,
   NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED = 3,
   NSPanelConfig_NSPanelSoundEvent_NSPanelConfig_NSPanelSoundEvent_INT_MIN_SENTINEL_DO_NOT_USE_ =
       std::numeric_limits<::int32_t>::min(),
@@ -402,45 +355,6 @@ inline bool NSPanelStatusReport_NSPanelDisplayMode_Parse(absl::string_view name,
   return ::google::protobuf::internal::ParseNamedEnum<NSPanelStatusReport_NSPanelDisplayMode>(
       NSPanelStatusReport_NSPanelDisplayMode_descriptor(), name, value);
 }
-enum NSPanelRoomEntitiesPage_EntitySlot_EntityType : int {
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_UNSPECIFIED = 0,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_LIGHT = 1,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SWITCH = 2,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_BUTTON = 3,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_THERMOSTAT = 4,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SCENE = 5,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_MEDIA_PLAYER = 6,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_COVER = 7,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_NSPanelRoomEntitiesPage_EntitySlot_EntityType_INT_MIN_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::min(),
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType_NSPanelRoomEntitiesPage_EntitySlot_EntityType_INT_MAX_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::max(),
-};
-
-bool NSPanelRoomEntitiesPage_EntitySlot_EntityType_IsValid(int value);
-extern const uint32_t NSPanelRoomEntitiesPage_EntitySlot_EntityType_internal_data_[];
-constexpr NSPanelRoomEntitiesPage_EntitySlot_EntityType NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_MIN = static_cast<NSPanelRoomEntitiesPage_EntitySlot_EntityType>(0);
-constexpr NSPanelRoomEntitiesPage_EntitySlot_EntityType NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_MAX = static_cast<NSPanelRoomEntitiesPage_EntitySlot_EntityType>(7);
-constexpr int NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_ARRAYSIZE = 7 + 1;
-const ::google::protobuf::EnumDescriptor*
-NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor();
-template <typename T>
-const std::string& NSPanelRoomEntitiesPage_EntitySlot_EntityType_Name(T value) {
-  static_assert(std::is_same<T, NSPanelRoomEntitiesPage_EntitySlot_EntityType>::value ||
-                    std::is_integral<T>::value,
-                "Incorrect type passed to EntityType_Name().");
-  return NSPanelRoomEntitiesPage_EntitySlot_EntityType_Name(static_cast<NSPanelRoomEntitiesPage_EntitySlot_EntityType>(value));
-}
-template <>
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot_EntityType_Name(NSPanelRoomEntitiesPage_EntitySlot_EntityType value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor,
-                                                 0, 7>(
-      static_cast<int>(value));
-}
-inline bool NSPanelRoomEntitiesPage_EntitySlot_EntityType_Parse(absl::string_view name, NSPanelRoomEntitiesPage_EntitySlot_EntityType* value) {
-  return ::google::protobuf::internal::ParseNamedEnum<NSPanelRoomEntitiesPage_EntitySlot_EntityType>(
-      NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor(), name, value);
-}
 enum NSPanelRoomLayout_Tile_Kind : int {
   NSPanelRoomLayout_Tile_Kind_KIND_UNSPECIFIED = 0,
   NSPanelRoomLayout_Tile_Kind_LIGHT = 1,
@@ -479,43 +393,6 @@ inline const std::string& NSPanelRoomLayout_Tile_Kind_Name(NSPanelRoomLayout_Til
 inline bool NSPanelRoomLayout_Tile_Kind_Parse(absl::string_view name, NSPanelRoomLayout_Tile_Kind* value) {
   return ::google::protobuf::internal::ParseNamedEnum<NSPanelRoomLayout_Tile_Kind>(
       NSPanelRoomLayout_Tile_Kind_descriptor(), name, value);
-}
-enum NSPanelRoomStatus_RoomCoversState : int {
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_UNKNOWN = 0,
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_OPEN = 1,
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_CLOSED = 2,
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_OPENING = 3,
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_CLOSING = 4,
-  NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_MIXED = 5,
-  NSPanelRoomStatus_RoomCoversState_NSPanelRoomStatus_RoomCoversState_INT_MIN_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::min(),
-  NSPanelRoomStatus_RoomCoversState_NSPanelRoomStatus_RoomCoversState_INT_MAX_SENTINEL_DO_NOT_USE_ =
-      std::numeric_limits<::int32_t>::max(),
-};
-
-bool NSPanelRoomStatus_RoomCoversState_IsValid(int value);
-extern const uint32_t NSPanelRoomStatus_RoomCoversState_internal_data_[];
-constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus_RoomCoversState_RoomCoversState_MIN = static_cast<NSPanelRoomStatus_RoomCoversState>(0);
-constexpr NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus_RoomCoversState_RoomCoversState_MAX = static_cast<NSPanelRoomStatus_RoomCoversState>(5);
-constexpr int NSPanelRoomStatus_RoomCoversState_RoomCoversState_ARRAYSIZE = 5 + 1;
-const ::google::protobuf::EnumDescriptor*
-NSPanelRoomStatus_RoomCoversState_descriptor();
-template <typename T>
-const std::string& NSPanelRoomStatus_RoomCoversState_Name(T value) {
-  static_assert(std::is_same<T, NSPanelRoomStatus_RoomCoversState>::value ||
-                    std::is_integral<T>::value,
-                "Incorrect type passed to RoomCoversState_Name().");
-  return NSPanelRoomStatus_RoomCoversState_Name(static_cast<NSPanelRoomStatus_RoomCoversState>(value));
-}
-template <>
-inline const std::string& NSPanelRoomStatus_RoomCoversState_Name(NSPanelRoomStatus_RoomCoversState value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelRoomStatus_RoomCoversState_descriptor,
-                                                 0, 5>(
-      static_cast<int>(value));
-}
-inline bool NSPanelRoomStatus_RoomCoversState_Parse(absl::string_view name, NSPanelRoomStatus_RoomCoversState* value) {
-  return ::google::protobuf::internal::ParseNamedEnum<NSPanelRoomStatus_RoomCoversState>(
-      NSPanelRoomStatus_RoomCoversState_descriptor(), name, value);
 }
 enum NSPanelEnergyUpdate_Availability : int {
   NSPanelEnergyUpdate_Availability_NOT_CONFIGURED = 0,
@@ -627,8 +504,8 @@ inline bool NSPanelMQTTManagerCommand_CoverCommand_Action_Parse(absl::string_vie
 }
 enum NSPanelMQTTManagerCommand_AffectLightsOptions : int {
   NSPanelMQTTManagerCommand_AffectLightsOptions_ALL = 0,
-  NSPanelMQTTManagerCommand_AffectLightsOptions_TABLE_LIGHTS = 1,
-  NSPanelMQTTManagerCommand_AffectLightsOptions_CEILING_LIGHTS = 2,
+  NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_B = 1,
+  NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_A = 2,
   NSPanelMQTTManagerCommand_AffectLightsOptions_NSPanelMQTTManagerCommand_AffectLightsOptions_INT_MIN_SENTINEL_DO_NOT_USE_ =
       std::numeric_limits<::int32_t>::min(),
   NSPanelMQTTManagerCommand_AffectLightsOptions_NSPanelMQTTManagerCommand_AffectLightsOptions_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -761,7 +638,7 @@ class NSPanelWeatherUpdate_ForecastItem final : public ::google::protobuf::Messa
     return reinterpret_cast<const NSPanelWeatherUpdate_ForecastItem*>(
         &_NSPanelWeatherUpdate_ForecastItem_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 12;
+  static constexpr int kIndexInFileMessages = 10;
   friend void swap(NSPanelWeatherUpdate_ForecastItem& a, NSPanelWeatherUpdate_ForecastItem& b) { a.Swap(&b); }
   inline void Swap(NSPanelWeatherUpdate_ForecastItem* other) {
     if (other == this) return;
@@ -1237,7 +1114,7 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelRoomStatus*>(
         &_NSPanelRoomStatus_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 11;
+  static constexpr int kIndexInFileMessages = 9;
   friend void swap(NSPanelRoomStatus& a, NSPanelRoomStatus& b) { a.Swap(&b); }
   inline void Swap(NSPanelRoomStatus* other) {
     if (other == this) return;
@@ -1321,45 +1198,13 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
  public:
   ::google::protobuf::Metadata GetMetadata() const;
   // nested types ----------------------------------------------------
-  using RoomCoversState = NSPanelRoomStatus_RoomCoversState;
-  static constexpr RoomCoversState ROOM_COVERS_UNKNOWN = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_UNKNOWN;
-  static constexpr RoomCoversState ROOM_COVERS_OPEN = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_OPEN;
-  static constexpr RoomCoversState ROOM_COVERS_CLOSED = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_CLOSED;
-  static constexpr RoomCoversState ROOM_COVERS_OPENING = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_OPENING;
-  static constexpr RoomCoversState ROOM_COVERS_CLOSING = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_CLOSING;
-  static constexpr RoomCoversState ROOM_COVERS_MIXED = NSPanelRoomStatus_RoomCoversState_ROOM_COVERS_MIXED;
-  static inline bool RoomCoversState_IsValid(int value) {
-    return NSPanelRoomStatus_RoomCoversState_IsValid(value);
-  }
-  static constexpr RoomCoversState RoomCoversState_MIN = NSPanelRoomStatus_RoomCoversState_RoomCoversState_MIN;
-  static constexpr RoomCoversState RoomCoversState_MAX = NSPanelRoomStatus_RoomCoversState_RoomCoversState_MAX;
-  static constexpr int RoomCoversState_ARRAYSIZE = NSPanelRoomStatus_RoomCoversState_RoomCoversState_ARRAYSIZE;
-  static inline const ::google::protobuf::EnumDescriptor* RoomCoversState_descriptor() {
-    return NSPanelRoomStatus_RoomCoversState_descriptor();
-  }
-  template <typename T>
-  static inline const std::string& RoomCoversState_Name(T value) {
-    return NSPanelRoomStatus_RoomCoversState_Name(value);
-  }
-  static inline bool RoomCoversState_Parse(absl::string_view name, RoomCoversState* value) {
-    return NSPanelRoomStatus_RoomCoversState_Parse(name, value);
-  }
 
   // accessors -------------------------------------------------------
   enum : int {
-    kEntityPageIdsFieldNumber = 13,
     kNameFieldNumber = 2,
     kIdFieldNumber = 1,
     kAverageDimLevelFieldNumber = 3,
-    kCeilingLightsDimLevelFieldNumber = 4,
-    kTableLightsDimLevelFieldNumber = 5,
     kAverageColorTemperatureFieldNumber = 6,
-    kCeilingLightsColorTemperatureValueFieldNumber = 7,
-    kTableLightsColorTemperatureValueFieldNumber = 8,
-    kNumCeilingLightsFieldNumber = 9,
-    kNumTableLightsFieldNumber = 10,
-    kNumCeilingLightsOnFieldNumber = 11,
-    kNumTableLightsOnFieldNumber = 12,
     kNumColorTemperatureLightsFieldNumber = 14,
     kColorTemperatureLightsKnownFieldNumber = 15,
     kNumLightsFieldNumber = 16,
@@ -1372,28 +1217,7 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
     kNumGroupBLightsOnFieldNumber = 23,
     kGroupBDimLevelFieldNumber = 24,
     kGroupBColorTemperatureValueFieldNumber = 25,
-    kActiveMediaPlayerIdFieldNumber = 26,
-    kNumCoversFieldNumber = 27,
-    kCoversStateFieldNumber = 28,
   };
-  // repeated int32 entity_page_ids = 13;
-  int entity_page_ids_size() const;
-  private:
-  int _internal_entity_page_ids_size() const;
-
-  public:
-  void clear_entity_page_ids() ;
-  ::int32_t entity_page_ids(int index) const;
-  void set_entity_page_ids(int index, ::int32_t value);
-  void add_entity_page_ids(::int32_t value);
-  const ::google::protobuf::RepeatedField<::int32_t>& entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* mutable_entity_page_ids();
-
-  private:
-  const ::google::protobuf::RepeatedField<::int32_t>& _internal_entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* _internal_mutable_entity_page_ids();
-
-  public:
   // string name = 2;
   void clear_name() ;
   const std::string& name() const;
@@ -1430,26 +1254,6 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
   void _internal_set_average_dim_level(::int32_t value);
 
   public:
-  // int32 ceiling_lights_dim_level = 4;
-  void clear_ceiling_lights_dim_level() ;
-  ::int32_t ceiling_lights_dim_level() const;
-  void set_ceiling_lights_dim_level(::int32_t value);
-
-  private:
-  ::int32_t _internal_ceiling_lights_dim_level() const;
-  void _internal_set_ceiling_lights_dim_level(::int32_t value);
-
-  public:
-  // int32 table_lights_dim_level = 5;
-  void clear_table_lights_dim_level() ;
-  ::int32_t table_lights_dim_level() const;
-  void set_table_lights_dim_level(::int32_t value);
-
-  private:
-  ::int32_t _internal_table_lights_dim_level() const;
-  void _internal_set_table_lights_dim_level(::int32_t value);
-
-  public:
   // int32 average_color_temperature = 6;
   void clear_average_color_temperature() ;
   ::int32_t average_color_temperature() const;
@@ -1458,66 +1262,6 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
   private:
   ::int32_t _internal_average_color_temperature() const;
   void _internal_set_average_color_temperature(::int32_t value);
-
-  public:
-  // int32 ceiling_lights_color_temperature_value = 7;
-  void clear_ceiling_lights_color_temperature_value() ;
-  ::int32_t ceiling_lights_color_temperature_value() const;
-  void set_ceiling_lights_color_temperature_value(::int32_t value);
-
-  private:
-  ::int32_t _internal_ceiling_lights_color_temperature_value() const;
-  void _internal_set_ceiling_lights_color_temperature_value(::int32_t value);
-
-  public:
-  // int32 table_lights_color_temperature_value = 8;
-  void clear_table_lights_color_temperature_value() ;
-  ::int32_t table_lights_color_temperature_value() const;
-  void set_table_lights_color_temperature_value(::int32_t value);
-
-  private:
-  ::int32_t _internal_table_lights_color_temperature_value() const;
-  void _internal_set_table_lights_color_temperature_value(::int32_t value);
-
-  public:
-  // int32 num_ceiling_lights = 9;
-  void clear_num_ceiling_lights() ;
-  ::int32_t num_ceiling_lights() const;
-  void set_num_ceiling_lights(::int32_t value);
-
-  private:
-  ::int32_t _internal_num_ceiling_lights() const;
-  void _internal_set_num_ceiling_lights(::int32_t value);
-
-  public:
-  // int32 num_table_lights = 10;
-  void clear_num_table_lights() ;
-  ::int32_t num_table_lights() const;
-  void set_num_table_lights(::int32_t value);
-
-  private:
-  ::int32_t _internal_num_table_lights() const;
-  void _internal_set_num_table_lights(::int32_t value);
-
-  public:
-  // int32 num_ceiling_lights_on = 11;
-  void clear_num_ceiling_lights_on() ;
-  ::int32_t num_ceiling_lights_on() const;
-  void set_num_ceiling_lights_on(::int32_t value);
-
-  private:
-  ::int32_t _internal_num_ceiling_lights_on() const;
-  void _internal_set_num_ceiling_lights_on(::int32_t value);
-
-  public:
-  // int32 num_table_lights_on = 12;
-  void clear_num_table_lights_on() ;
-  ::int32_t num_table_lights_on() const;
-  void set_num_table_lights_on(::int32_t value);
-
-  private:
-  ::int32_t _internal_num_table_lights_on() const;
-  void _internal_set_num_table_lights_on(::int32_t value);
 
   public:
   // int32 num_color_temperature_lights = 14;
@@ -1640,43 +1384,13 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
   void _internal_set_group_b_color_temperature_value(::int32_t value);
 
   public:
-  // int32 active_media_player_id = 26;
-  void clear_active_media_player_id() ;
-  ::int32_t active_media_player_id() const;
-  void set_active_media_player_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_active_media_player_id() const;
-  void _internal_set_active_media_player_id(::int32_t value);
-
-  public:
-  // int32 num_covers = 27;
-  void clear_num_covers() ;
-  ::int32_t num_covers() const;
-  void set_num_covers(::int32_t value);
-
-  private:
-  ::int32_t _internal_num_covers() const;
-  void _internal_set_num_covers(::int32_t value);
-
-  public:
-  // .NSPanelRoomStatus.RoomCoversState covers_state = 28;
-  void clear_covers_state() ;
-  ::NSPanelRoomStatus_RoomCoversState covers_state() const;
-  void set_covers_state(::NSPanelRoomStatus_RoomCoversState value);
-
-  private:
-  ::NSPanelRoomStatus_RoomCoversState _internal_covers_state() const;
-  void _internal_set_covers_state(::NSPanelRoomStatus_RoomCoversState value);
-
-  public:
   // @@protoc_insertion_point(class_scope:NSPanelRoomStatus)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 28, 0,
-      54, 2>
+      5, 16, 0,
+      46, 2>
       _table_;
 
   friend class ::google::protobuf::MessageLite;
@@ -1693,20 +1407,10 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
     inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
                           ::google::protobuf::Arena* arena, const Impl_& from,
                           const NSPanelRoomStatus& from_msg);
-    ::google::protobuf::RepeatedField<::int32_t> entity_page_ids_;
-    ::google::protobuf::internal::CachedSize _entity_page_ids_cached_byte_size_;
     ::google::protobuf::internal::ArenaStringPtr name_;
     ::int32_t id_;
     ::int32_t average_dim_level_;
-    ::int32_t ceiling_lights_dim_level_;
-    ::int32_t table_lights_dim_level_;
     ::int32_t average_color_temperature_;
-    ::int32_t ceiling_lights_color_temperature_value_;
-    ::int32_t table_lights_color_temperature_value_;
-    ::int32_t num_ceiling_lights_;
-    ::int32_t num_table_lights_;
-    ::int32_t num_ceiling_lights_on_;
-    ::int32_t num_table_lights_on_;
     ::int32_t num_color_temperature_lights_;
     bool color_temperature_lights_known_;
     ::int32_t num_lights_;
@@ -1719,9 +1423,6 @@ class NSPanelRoomStatus final : public ::google::protobuf::Message
     ::int32_t num_group_b_lights_on_;
     ::int32_t group_b_dim_level_;
     ::int32_t group_b_color_temperature_value_;
-    ::int32_t active_media_player_id_;
-    ::int32_t num_covers_;
-    int covers_state_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -1789,7 +1490,7 @@ class NSPanelRoomLayout_Tile final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelRoomLayout_Tile*>(
         &_NSPanelRoomLayout_Tile_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 9;
+  static constexpr int kIndexInFileMessages = 7;
   friend void swap(NSPanelRoomLayout_Tile& a, NSPanelRoomLayout_Tile& b) { a.Swap(&b); }
   inline void Swap(NSPanelRoomLayout_Tile* other) {
     if (other == this) return;
@@ -2005,537 +1706,6 @@ class NSPanelRoomLayout_Tile final : public ::google::protobuf::Message
 };
 // -------------------------------------------------------------------
 
-class NSPanelRoomEntitiesPage_EntitySlot final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:NSPanelRoomEntitiesPage.EntitySlot) */ {
- public:
-  inline NSPanelRoomEntitiesPage_EntitySlot() : NSPanelRoomEntitiesPage_EntitySlot(nullptr) {}
-  ~NSPanelRoomEntitiesPage_EntitySlot() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(NSPanelRoomEntitiesPage_EntitySlot* msg, std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(NSPanelRoomEntitiesPage_EntitySlot));
-  }
-#endif
-
-  template <typename = void>
-  explicit PROTOBUF_CONSTEXPR NSPanelRoomEntitiesPage_EntitySlot(
-      ::google::protobuf::internal::ConstantInitialized);
-
-  inline NSPanelRoomEntitiesPage_EntitySlot(const NSPanelRoomEntitiesPage_EntitySlot& from) : NSPanelRoomEntitiesPage_EntitySlot(nullptr, from) {}
-  inline NSPanelRoomEntitiesPage_EntitySlot(NSPanelRoomEntitiesPage_EntitySlot&& from) noexcept
-      : NSPanelRoomEntitiesPage_EntitySlot(nullptr, std::move(from)) {}
-  inline NSPanelRoomEntitiesPage_EntitySlot& operator=(const NSPanelRoomEntitiesPage_EntitySlot& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline NSPanelRoomEntitiesPage_EntitySlot& operator=(NSPanelRoomEntitiesPage_EntitySlot&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  static const ::google::protobuf::Descriptor* descriptor() {
-    return GetDescriptor();
-  }
-  static const ::google::protobuf::Descriptor* GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  static const ::google::protobuf::Reflection* GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  static const NSPanelRoomEntitiesPage_EntitySlot& default_instance() {
-    return *internal_default_instance();
-  }
-  static inline const NSPanelRoomEntitiesPage_EntitySlot* internal_default_instance() {
-    return reinterpret_cast<const NSPanelRoomEntitiesPage_EntitySlot*>(
-        &_NSPanelRoomEntitiesPage_EntitySlot_default_instance_);
-  }
-  static constexpr int kIndexInFileMessages = 7;
-  friend void swap(NSPanelRoomEntitiesPage_EntitySlot& a, NSPanelRoomEntitiesPage_EntitySlot& b) { a.Swap(&b); }
-  inline void Swap(NSPanelRoomEntitiesPage_EntitySlot* other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(NSPanelRoomEntitiesPage_EntitySlot* other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  NSPanelRoomEntitiesPage_EntitySlot* New(::google::protobuf::Arena* arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<NSPanelRoomEntitiesPage_EntitySlot>(arena);
-  }
-  using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const NSPanelRoomEntitiesPage_EntitySlot& from);
-  using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const NSPanelRoomEntitiesPage_EntitySlot& from) { NSPanelRoomEntitiesPage_EntitySlot::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(
-      ::google::protobuf::MessageLite& to_msg,
-      const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  static ::uint8_t* _InternalSerialize(
-      const MessageLite& msg, ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream);
-
-  public:
-  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  ::size_t ByteSizeLong() const final;
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(NSPanelRoomEntitiesPage_EntitySlot* other);
- private:
-  template <typename T>
-  friend ::absl::string_view(
-      ::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "NSPanelRoomEntitiesPage.EntitySlot"; }
-
- protected:
-  explicit NSPanelRoomEntitiesPage_EntitySlot(::google::protobuf::Arena* arena);
-  NSPanelRoomEntitiesPage_EntitySlot(::google::protobuf::Arena* arena, const NSPanelRoomEntitiesPage_EntitySlot& from);
-  NSPanelRoomEntitiesPage_EntitySlot(::google::protobuf::Arena* arena, NSPanelRoomEntitiesPage_EntitySlot&& from) noexcept
-      : NSPanelRoomEntitiesPage_EntitySlot(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
-  static void* PlacementNew_(const void*, void* mem,
-                             ::google::protobuf::Arena* arena);
-  static constexpr auto InternalNewImpl_();
-  static const ::google::protobuf::internal::ClassDataFull _class_data_;
-
- public:
-  ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-  using EntityType = NSPanelRoomEntitiesPage_EntitySlot_EntityType;
-  static constexpr EntityType ENTITY_TYPE_UNSPECIFIED = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_UNSPECIFIED;
-  static constexpr EntityType ENTITY_TYPE_LIGHT = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_LIGHT;
-  static constexpr EntityType ENTITY_TYPE_SWITCH = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SWITCH;
-  static constexpr EntityType ENTITY_TYPE_BUTTON = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_BUTTON;
-  static constexpr EntityType ENTITY_TYPE_THERMOSTAT = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_THERMOSTAT;
-  static constexpr EntityType ENTITY_TYPE_SCENE = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SCENE;
-  static constexpr EntityType ENTITY_TYPE_MEDIA_PLAYER = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_MEDIA_PLAYER;
-  static constexpr EntityType ENTITY_TYPE_COVER = NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_COVER;
-  static inline bool EntityType_IsValid(int value) {
-    return NSPanelRoomEntitiesPage_EntitySlot_EntityType_IsValid(value);
-  }
-  static constexpr EntityType EntityType_MIN = NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_MIN;
-  static constexpr EntityType EntityType_MAX = NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_MAX;
-  static constexpr int EntityType_ARRAYSIZE = NSPanelRoomEntitiesPage_EntitySlot_EntityType_EntityType_ARRAYSIZE;
-  static inline const ::google::protobuf::EnumDescriptor* EntityType_descriptor() {
-    return NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor();
-  }
-  template <typename T>
-  static inline const std::string& EntityType_Name(T value) {
-    return NSPanelRoomEntitiesPage_EntitySlot_EntityType_Name(value);
-  }
-  static inline bool EntityType_Parse(absl::string_view name, EntityType* value) {
-    return NSPanelRoomEntitiesPage_EntitySlot_EntityType_Parse(name, value);
-  }
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kNameFieldNumber = 2,
-    kIconFieldNumber = 3,
-    kMqttStateTopicFieldNumber = 7,
-    kRoomViewPositionFieldNumber = 1,
-    kPcoFieldNumber = 4,
-    kPco2FieldNumber = 5,
-    kCanSaveSceneFieldNumber = 6,
-    kTypeFieldNumber = 8,
-    kIdFieldNumber = 9,
-  };
-  // string name = 2;
-  void clear_name() ;
-  const std::string& name() const;
-  template <typename Arg_ = const std::string&, typename... Args_>
-  void set_name(Arg_&& arg, Args_... args);
-  std::string* mutable_name();
-  PROTOBUF_NODISCARD std::string* release_name();
-  void set_allocated_name(std::string* value);
-
-  private:
-  const std::string& _internal_name() const;
-  inline PROTOBUF_ALWAYS_INLINE void _internal_set_name(
-      const std::string& value);
-  std::string* _internal_mutable_name();
-
-  public:
-  // string icon = 3;
-  void clear_icon() ;
-  const std::string& icon() const;
-  template <typename Arg_ = const std::string&, typename... Args_>
-  void set_icon(Arg_&& arg, Args_... args);
-  std::string* mutable_icon();
-  PROTOBUF_NODISCARD std::string* release_icon();
-  void set_allocated_icon(std::string* value);
-
-  private:
-  const std::string& _internal_icon() const;
-  inline PROTOBUF_ALWAYS_INLINE void _internal_set_icon(
-      const std::string& value);
-  std::string* _internal_mutable_icon();
-
-  public:
-  // string mqtt_state_topic = 7;
-  void clear_mqtt_state_topic() ;
-  const std::string& mqtt_state_topic() const;
-  template <typename Arg_ = const std::string&, typename... Args_>
-  void set_mqtt_state_topic(Arg_&& arg, Args_... args);
-  std::string* mutable_mqtt_state_topic();
-  PROTOBUF_NODISCARD std::string* release_mqtt_state_topic();
-  void set_allocated_mqtt_state_topic(std::string* value);
-
-  private:
-  const std::string& _internal_mqtt_state_topic() const;
-  inline PROTOBUF_ALWAYS_INLINE void _internal_set_mqtt_state_topic(
-      const std::string& value);
-  std::string* _internal_mutable_mqtt_state_topic();
-
-  public:
-  // int32 room_view_position = 1;
-  void clear_room_view_position() ;
-  ::int32_t room_view_position() const;
-  void set_room_view_position(::int32_t value);
-
-  private:
-  ::int32_t _internal_room_view_position() const;
-  void _internal_set_room_view_position(::int32_t value);
-
-  public:
-  // int32 pco = 4;
-  void clear_pco() ;
-  ::int32_t pco() const;
-  void set_pco(::int32_t value);
-
-  private:
-  ::int32_t _internal_pco() const;
-  void _internal_set_pco(::int32_t value);
-
-  public:
-  // int32 pco2 = 5;
-  void clear_pco2() ;
-  ::int32_t pco2() const;
-  void set_pco2(::int32_t value);
-
-  private:
-  ::int32_t _internal_pco2() const;
-  void _internal_set_pco2(::int32_t value);
-
-  public:
-  // bool can_save_scene = 6;
-  void clear_can_save_scene() ;
-  bool can_save_scene() const;
-  void set_can_save_scene(bool value);
-
-  private:
-  bool _internal_can_save_scene() const;
-  void _internal_set_can_save_scene(bool value);
-
-  public:
-  // .NSPanelRoomEntitiesPage.EntitySlot.EntityType type = 8;
-  void clear_type() ;
-  ::NSPanelRoomEntitiesPage_EntitySlot_EntityType type() const;
-  void set_type(::NSPanelRoomEntitiesPage_EntitySlot_EntityType value);
-
-  private:
-  ::NSPanelRoomEntitiesPage_EntitySlot_EntityType _internal_type() const;
-  void _internal_set_type(::NSPanelRoomEntitiesPage_EntitySlot_EntityType value);
-
-  public:
-  // int32 id = 9;
-  void clear_id() ;
-  ::int32_t id() const;
-  void set_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_id() const;
-  void _internal_set_id(::int32_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:NSPanelRoomEntitiesPage.EntitySlot)
- private:
-  class _Internal;
-  friend class ::google::protobuf::internal::TcParser;
-  static const ::google::protobuf::internal::TcParseTable<
-      4, 9, 0,
-      75, 2>
-      _table_;
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(
-        ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena);
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena, const Impl_& from,
-                          const NSPanelRoomEntitiesPage_EntitySlot& from_msg);
-    ::google::protobuf::internal::ArenaStringPtr name_;
-    ::google::protobuf::internal::ArenaStringPtr icon_;
-    ::google::protobuf::internal::ArenaStringPtr mqtt_state_topic_;
-    ::int32_t room_view_position_;
-    ::int32_t pco_;
-    ::int32_t pco2_;
-    bool can_save_scene_;
-    int type_;
-    ::int32_t id_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_protobuf_5fnspanel_2eproto;
-};
-// -------------------------------------------------------------------
-
-class NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage) */ {
- public:
-  inline NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage() : NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(nullptr) {}
-  ~NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* msg, std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage));
-  }
-#endif
-
-  template <typename = void>
-  explicit PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(
-      ::google::protobuf::internal::ConstantInitialized);
-
-  inline NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from) : NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(nullptr, from) {}
-  inline NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage&& from) noexcept
-      : NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(nullptr, std::move(from)) {}
-  inline NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& operator=(const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& operator=(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  static const ::google::protobuf::Descriptor* descriptor() {
-    return GetDescriptor();
-  }
-  static const ::google::protobuf::Descriptor* GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  static const ::google::protobuf::Reflection* GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  static const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& default_instance() {
-    return *internal_default_instance();
-  }
-  static inline const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* internal_default_instance() {
-    return reinterpret_cast<const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage*>(
-        &_NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage_default_instance_);
-  }
-  static constexpr int kIndexInFileMessages = 20;
-  friend void swap(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& a, NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& b) { a.Swap(&b); }
-  inline void Swap(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* New(::google::protobuf::Arena* arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage>(arena);
-  }
-  using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from);
-  using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from) { NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(
-      ::google::protobuf::MessageLite& to_msg,
-      const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  static ::uint8_t* _InternalSerialize(
-      const MessageLite& msg, ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream);
-
-  public:
-  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  ::size_t ByteSizeLong() const final;
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* other);
- private:
-  template <typename T>
-  friend ::absl::string_view(
-      ::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage"; }
-
- protected:
-  explicit NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(::google::protobuf::Arena* arena);
-  NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(::google::protobuf::Arena* arena, const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from);
-  NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(::google::protobuf::Arena* arena, NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage&& from) noexcept
-      : NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
-  static void* PlacementNew_(const void*, void* mem,
-                             ::google::protobuf::Arena* arena);
-  static constexpr auto InternalNewImpl_();
-  static const ::google::protobuf::internal::ClassDataFull _class_data_;
-
- public:
-  ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kEntityPageIdFieldNumber = 1,
-    kEntitySlotFieldNumber = 2,
-  };
-  // int32 entity_page_id = 1;
-  void clear_entity_page_id() ;
-  ::int32_t entity_page_id() const;
-  void set_entity_page_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_entity_page_id() const;
-  void _internal_set_entity_page_id(::int32_t value);
-
-  public:
-  // int32 entity_slot = 2;
-  void clear_entity_slot() ;
-  ::int32_t entity_slot() const;
-  void set_entity_slot(::int32_t value);
-
-  private:
-  ::int32_t _internal_entity_slot() const;
-  void _internal_set_entity_slot(::int32_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage)
- private:
-  class _Internal;
-  friend class ::google::protobuf::internal::TcParser;
-  static const ::google::protobuf::internal::TcParseTable<
-      1, 2, 0,
-      0, 2>
-      _table_;
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(
-        ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena);
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena, const Impl_& from,
-                          const NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& from_msg);
-    ::int32_t entity_page_id_;
-    ::int32_t entity_slot_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_protobuf_5fnspanel_2eproto;
-};
-// -------------------------------------------------------------------
-
 class NSPanelMQTTManagerCommand_TileTap final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:NSPanelMQTTManagerCommand.TileTap) */ {
  public:
@@ -2595,7 +1765,7 @@ class NSPanelMQTTManagerCommand_TileTap final : public ::google::protobuf::Messa
     return reinterpret_cast<const NSPanelMQTTManagerCommand_TileTap*>(
         &_NSPanelMQTTManagerCommand_TileTap_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 27;
+  static constexpr int kIndexInFileMessages = 23;
   friend void swap(NSPanelMQTTManagerCommand_TileTap& a, NSPanelMQTTManagerCommand_TileTap& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_TileTap* other) {
     if (other == this) return;
@@ -2797,7 +1967,7 @@ class NSPanelMQTTManagerCommand_ThermostatTemperatureCommand final : public ::go
     return reinterpret_cast<const NSPanelMQTTManagerCommand_ThermostatTemperatureCommand*>(
         &_NSPanelMQTTManagerCommand_ThermostatTemperatureCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 23;
+  static constexpr int kIndexInFileMessages = 19;
   friend void swap(NSPanelMQTTManagerCommand_ThermostatTemperatureCommand& a, NSPanelMQTTManagerCommand_ThermostatTemperatureCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_ThermostatTemperatureCommand* other) {
     if (other == this) return;
@@ -2999,7 +2169,7 @@ class NSPanelMQTTManagerCommand_ThermostatCommand final : public ::google::proto
     return reinterpret_cast<const NSPanelMQTTManagerCommand_ThermostatCommand*>(
         &_NSPanelMQTTManagerCommand_ThermostatCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 24;
+  static constexpr int kIndexInFileMessages = 20;
   friend void swap(NSPanelMQTTManagerCommand_ThermostatCommand& a, NSPanelMQTTManagerCommand_ThermostatCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_ThermostatCommand* other) {
     if (other == this) return;
@@ -3166,208 +2336,6 @@ class NSPanelMQTTManagerCommand_ThermostatCommand final : public ::google::proto
 };
 // -------------------------------------------------------------------
 
-class NSPanelMQTTManagerCommand_SaveSceneCommand final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:NSPanelMQTTManagerCommand.SaveSceneCommand) */ {
- public:
-  inline NSPanelMQTTManagerCommand_SaveSceneCommand() : NSPanelMQTTManagerCommand_SaveSceneCommand(nullptr) {}
-  ~NSPanelMQTTManagerCommand_SaveSceneCommand() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(NSPanelMQTTManagerCommand_SaveSceneCommand* msg, std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(NSPanelMQTTManagerCommand_SaveSceneCommand));
-  }
-#endif
-
-  template <typename = void>
-  explicit PROTOBUF_CONSTEXPR NSPanelMQTTManagerCommand_SaveSceneCommand(
-      ::google::protobuf::internal::ConstantInitialized);
-
-  inline NSPanelMQTTManagerCommand_SaveSceneCommand(const NSPanelMQTTManagerCommand_SaveSceneCommand& from) : NSPanelMQTTManagerCommand_SaveSceneCommand(nullptr, from) {}
-  inline NSPanelMQTTManagerCommand_SaveSceneCommand(NSPanelMQTTManagerCommand_SaveSceneCommand&& from) noexcept
-      : NSPanelMQTTManagerCommand_SaveSceneCommand(nullptr, std::move(from)) {}
-  inline NSPanelMQTTManagerCommand_SaveSceneCommand& operator=(const NSPanelMQTTManagerCommand_SaveSceneCommand& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline NSPanelMQTTManagerCommand_SaveSceneCommand& operator=(NSPanelMQTTManagerCommand_SaveSceneCommand&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  static const ::google::protobuf::Descriptor* descriptor() {
-    return GetDescriptor();
-  }
-  static const ::google::protobuf::Descriptor* GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  static const ::google::protobuf::Reflection* GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  static const NSPanelMQTTManagerCommand_SaveSceneCommand& default_instance() {
-    return *internal_default_instance();
-  }
-  static inline const NSPanelMQTTManagerCommand_SaveSceneCommand* internal_default_instance() {
-    return reinterpret_cast<const NSPanelMQTTManagerCommand_SaveSceneCommand*>(
-        &_NSPanelMQTTManagerCommand_SaveSceneCommand_default_instance_);
-  }
-  static constexpr int kIndexInFileMessages = 21;
-  friend void swap(NSPanelMQTTManagerCommand_SaveSceneCommand& a, NSPanelMQTTManagerCommand_SaveSceneCommand& b) { a.Swap(&b); }
-  inline void Swap(NSPanelMQTTManagerCommand_SaveSceneCommand* other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(NSPanelMQTTManagerCommand_SaveSceneCommand* other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  NSPanelMQTTManagerCommand_SaveSceneCommand* New(::google::protobuf::Arena* arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<NSPanelMQTTManagerCommand_SaveSceneCommand>(arena);
-  }
-  using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const NSPanelMQTTManagerCommand_SaveSceneCommand& from);
-  using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const NSPanelMQTTManagerCommand_SaveSceneCommand& from) { NSPanelMQTTManagerCommand_SaveSceneCommand::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(
-      ::google::protobuf::MessageLite& to_msg,
-      const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  static ::uint8_t* _InternalSerialize(
-      const MessageLite& msg, ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream);
-
-  public:
-  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  ::size_t ByteSizeLong() const final;
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(NSPanelMQTTManagerCommand_SaveSceneCommand* other);
- private:
-  template <typename T>
-  friend ::absl::string_view(
-      ::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "NSPanelMQTTManagerCommand.SaveSceneCommand"; }
-
- protected:
-  explicit NSPanelMQTTManagerCommand_SaveSceneCommand(::google::protobuf::Arena* arena);
-  NSPanelMQTTManagerCommand_SaveSceneCommand(::google::protobuf::Arena* arena, const NSPanelMQTTManagerCommand_SaveSceneCommand& from);
-  NSPanelMQTTManagerCommand_SaveSceneCommand(::google::protobuf::Arena* arena, NSPanelMQTTManagerCommand_SaveSceneCommand&& from) noexcept
-      : NSPanelMQTTManagerCommand_SaveSceneCommand(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
-  static void* PlacementNew_(const void*, void* mem,
-                             ::google::protobuf::Arena* arena);
-  static constexpr auto InternalNewImpl_();
-  static const ::google::protobuf::internal::ClassDataFull _class_data_;
-
- public:
-  ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kEntityPageIdFieldNumber = 1,
-    kEntitySlotFieldNumber = 2,
-  };
-  // int32 entity_page_id = 1;
-  void clear_entity_page_id() ;
-  ::int32_t entity_page_id() const;
-  void set_entity_page_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_entity_page_id() const;
-  void _internal_set_entity_page_id(::int32_t value);
-
-  public:
-  // int32 entity_slot = 2;
-  void clear_entity_slot() ;
-  ::int32_t entity_slot() const;
-  void set_entity_slot(::int32_t value);
-
-  private:
-  ::int32_t _internal_entity_slot() const;
-  void _internal_set_entity_slot(::int32_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:NSPanelMQTTManagerCommand.SaveSceneCommand)
- private:
-  class _Internal;
-  friend class ::google::protobuf::internal::TcParser;
-  static const ::google::protobuf::internal::TcParseTable<
-      1, 2, 0,
-      0, 2>
-      _table_;
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(
-        ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena);
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena, const Impl_& from,
-                          const NSPanelMQTTManagerCommand_SaveSceneCommand& from_msg);
-    ::int32_t entity_page_id_;
-    ::int32_t entity_slot_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_protobuf_5fnspanel_2eproto;
-};
-// -------------------------------------------------------------------
-
 class NSPanelMQTTManagerCommand_SaveScene final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:NSPanelMQTTManagerCommand.SaveScene) */ {
  public:
@@ -3427,7 +2395,7 @@ class NSPanelMQTTManagerCommand_SaveScene final : public ::google::protobuf::Mes
     return reinterpret_cast<const NSPanelMQTTManagerCommand_SaveScene*>(
         &_NSPanelMQTTManagerCommand_SaveScene_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 28;
+  static constexpr int kIndexInFileMessages = 24;
   friend void swap(NSPanelMQTTManagerCommand_SaveScene& a, NSPanelMQTTManagerCommand_SaveScene& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_SaveScene* other) {
     if (other == this) return;
@@ -3617,7 +2585,7 @@ class NSPanelMQTTManagerCommand_RoomCoversCommand final : public ::google::proto
     return reinterpret_cast<const NSPanelMQTTManagerCommand_RoomCoversCommand*>(
         &_NSPanelMQTTManagerCommand_RoomCoversCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 29;
+  static constexpr int kIndexInFileMessages = 25;
   friend void swap(NSPanelMQTTManagerCommand_RoomCoversCommand& a, NSPanelMQTTManagerCommand_RoomCoversCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_RoomCoversCommand* other) {
     if (other == this) return;
@@ -3819,7 +2787,7 @@ class NSPanelMQTTManagerCommand_MediaPlayerCommand final : public ::google::prot
     return reinterpret_cast<const NSPanelMQTTManagerCommand_MediaPlayerCommand*>(
         &_NSPanelMQTTManagerCommand_MediaPlayerCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 25;
+  static constexpr int kIndexInFileMessages = 21;
   friend void swap(NSPanelMQTTManagerCommand_MediaPlayerCommand& a, NSPanelMQTTManagerCommand_MediaPlayerCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_MediaPlayerCommand* other) {
     if (other == this) return;
@@ -4151,7 +3119,7 @@ class NSPanelMQTTManagerCommand_LvglLook final : public ::google::protobuf::Mess
     return reinterpret_cast<const NSPanelMQTTManagerCommand_LvglLook*>(
         &_NSPanelMQTTManagerCommand_LvglLook_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 30;
+  static constexpr int kIndexInFileMessages = 26;
   friend void swap(NSPanelMQTTManagerCommand_LvglLook& a, NSPanelMQTTManagerCommand_LvglLook& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_LvglLook* other) {
     if (other == this) return;
@@ -4365,7 +3333,7 @@ class NSPanelMQTTManagerCommand_LightCommand final : public ::google::protobuf::
     return reinterpret_cast<const NSPanelMQTTManagerCommand_LightCommand*>(
         &_NSPanelMQTTManagerCommand_LightCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 19;
+  static constexpr int kIndexInFileMessages = 17;
   friend void swap(NSPanelMQTTManagerCommand_LightCommand& a, NSPanelMQTTManagerCommand_LightCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_LightCommand* other) {
     if (other == this) return;
@@ -4660,7 +3628,7 @@ class NSPanelMQTTManagerCommand_FirstPageTurnLightOn final : public ::google::pr
     return reinterpret_cast<const NSPanelMQTTManagerCommand_FirstPageTurnLightOn*>(
         &_NSPanelMQTTManagerCommand_FirstPageTurnLightOn_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 17;
+  static constexpr int kIndexInFileMessages = 15;
   friend void swap(NSPanelMQTTManagerCommand_FirstPageTurnLightOn& a, NSPanelMQTTManagerCommand_FirstPageTurnLightOn& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_FirstPageTurnLightOn* other) {
     if (other == this) return;
@@ -4922,7 +3890,7 @@ class NSPanelMQTTManagerCommand_FirstPageTurnLightOff final : public ::google::p
     return reinterpret_cast<const NSPanelMQTTManagerCommand_FirstPageTurnLightOff*>(
         &_NSPanelMQTTManagerCommand_FirstPageTurnLightOff_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 18;
+  static constexpr int kIndexInFileMessages = 16;
   friend void swap(NSPanelMQTTManagerCommand_FirstPageTurnLightOff& a, NSPanelMQTTManagerCommand_FirstPageTurnLightOff& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_FirstPageTurnLightOff* other) {
     if (other == this) return;
@@ -5124,7 +4092,7 @@ class NSPanelMQTTManagerCommand_CoverCommand final : public ::google::protobuf::
     return reinterpret_cast<const NSPanelMQTTManagerCommand_CoverCommand*>(
         &_NSPanelMQTTManagerCommand_CoverCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 26;
+  static constexpr int kIndexInFileMessages = 22;
   friend void swap(NSPanelMQTTManagerCommand_CoverCommand& a, NSPanelMQTTManagerCommand_CoverCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_CoverCommand* other) {
     if (other == this) return;
@@ -5398,7 +4366,7 @@ class NSPanelMQTTManagerCommand_ButtonPressed final : public ::google::protobuf:
     return reinterpret_cast<const NSPanelMQTTManagerCommand_ButtonPressed*>(
         &_NSPanelMQTTManagerCommand_ButtonPressed_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 22;
+  static constexpr int kIndexInFileMessages = 18;
   friend void swap(NSPanelMQTTManagerCommand_ButtonPressed& a, NSPanelMQTTManagerCommand_ButtonPressed& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand_ButtonPressed* other) {
     if (other == this) return;
@@ -5588,7 +4556,7 @@ class NSPanelEnergyUpdate final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelEnergyUpdate*>(
         &_NSPanelEnergyUpdate_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 16;
+  static constexpr int kIndexInFileMessages = 14;
   friend void swap(NSPanelEnergyUpdate& a, NSPanelEnergyUpdate& b) { a.Swap(&b); }
   inline void Swap(NSPanelEnergyUpdate* other) {
     if (other == this) return;
@@ -6415,46 +5383,8 @@ class NSPanelConfig_RoomInfo final : public ::google::protobuf::Message
 
   // accessors -------------------------------------------------------
   enum : int {
-    kEntityPageIdsFieldNumber = 2,
-    kScenePageIdsFieldNumber = 3,
     kRoomIdFieldNumber = 1,
   };
-  // repeated int32 entity_page_ids = 2;
-  int entity_page_ids_size() const;
-  private:
-  int _internal_entity_page_ids_size() const;
-
-  public:
-  void clear_entity_page_ids() ;
-  ::int32_t entity_page_ids(int index) const;
-  void set_entity_page_ids(int index, ::int32_t value);
-  void add_entity_page_ids(::int32_t value);
-  const ::google::protobuf::RepeatedField<::int32_t>& entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* mutable_entity_page_ids();
-
-  private:
-  const ::google::protobuf::RepeatedField<::int32_t>& _internal_entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* _internal_mutable_entity_page_ids();
-
-  public:
-  // repeated int32 scene_page_ids = 3;
-  int scene_page_ids_size() const;
-  private:
-  int _internal_scene_page_ids_size() const;
-
-  public:
-  void clear_scene_page_ids() ;
-  ::int32_t scene_page_ids(int index) const;
-  void set_scene_page_ids(int index, ::int32_t value);
-  void add_scene_page_ids(::int32_t value);
-  const ::google::protobuf::RepeatedField<::int32_t>& scene_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* mutable_scene_page_ids();
-
-  private:
-  const ::google::protobuf::RepeatedField<::int32_t>& _internal_scene_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* _internal_mutable_scene_page_ids();
-
-  public:
   // int32 room_id = 1;
   void clear_room_id() ;
   ::int32_t room_id() const;
@@ -6470,7 +5400,7 @@ class NSPanelConfig_RoomInfo final : public ::google::protobuf::Message
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      2, 3, 0,
+      0, 1, 0,
       0, 2>
       _table_;
 
@@ -6488,10 +5418,6 @@ class NSPanelConfig_RoomInfo final : public ::google::protobuf::Message
     inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
                           ::google::protobuf::Arena* arena, const Impl_& from,
                           const NSPanelConfig_RoomInfo& from_msg);
-    ::google::protobuf::RepeatedField<::int32_t> entity_page_ids_;
-    ::google::protobuf::internal::CachedSize _entity_page_ids_cached_byte_size_;
-    ::google::protobuf::RepeatedField<::int32_t> scene_page_ids_;
-    ::google::protobuf::internal::CachedSize _scene_page_ids_cached_byte_size_;
     ::int32_t room_id_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
@@ -6560,7 +5486,7 @@ class NSPanelCalendarUpdate_Event final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelCalendarUpdate_Event*>(
         &_NSPanelCalendarUpdate_Event_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 14;
+  static constexpr int kIndexInFileMessages = 12;
   friend void swap(NSPanelCalendarUpdate_Event& a, NSPanelCalendarUpdate_Event& b) { a.Swap(&b); }
   inline void Swap(NSPanelCalendarUpdate_Event* other) {
     if (other == this) return;
@@ -7132,7 +6058,7 @@ class NSPanelWeatherUpdate final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelWeatherUpdate*>(
         &_NSPanelWeatherUpdate_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 13;
+  static constexpr int kIndexInFileMessages = 11;
   friend void swap(NSPanelWeatherUpdate& a, NSPanelWeatherUpdate& b) { a.Swap(&b); }
   inline void Swap(NSPanelWeatherUpdate* other) {
     if (other == this) return;
@@ -7985,7 +6911,7 @@ class NSPanelRoomLayout final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelRoomLayout*>(
         &_NSPanelRoomLayout_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 10;
+  static constexpr int kIndexInFileMessages = 8;
   friend void swap(NSPanelRoomLayout& a, NSPanelRoomLayout& b) { a.Swap(&b); }
   inline void Swap(NSPanelRoomLayout* other) {
     if (other == this) return;
@@ -8184,246 +7110,6 @@ class NSPanelRoomLayout final : public ::google::protobuf::Message
 };
 // -------------------------------------------------------------------
 
-class NSPanelRoomEntitiesPage final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:NSPanelRoomEntitiesPage) */ {
- public:
-  inline NSPanelRoomEntitiesPage() : NSPanelRoomEntitiesPage(nullptr) {}
-  ~NSPanelRoomEntitiesPage() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(NSPanelRoomEntitiesPage* msg, std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(NSPanelRoomEntitiesPage));
-  }
-#endif
-
-  template <typename = void>
-  explicit PROTOBUF_CONSTEXPR NSPanelRoomEntitiesPage(
-      ::google::protobuf::internal::ConstantInitialized);
-
-  inline NSPanelRoomEntitiesPage(const NSPanelRoomEntitiesPage& from) : NSPanelRoomEntitiesPage(nullptr, from) {}
-  inline NSPanelRoomEntitiesPage(NSPanelRoomEntitiesPage&& from) noexcept
-      : NSPanelRoomEntitiesPage(nullptr, std::move(from)) {}
-  inline NSPanelRoomEntitiesPage& operator=(const NSPanelRoomEntitiesPage& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline NSPanelRoomEntitiesPage& operator=(NSPanelRoomEntitiesPage&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  static const ::google::protobuf::Descriptor* descriptor() {
-    return GetDescriptor();
-  }
-  static const ::google::protobuf::Descriptor* GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  static const ::google::protobuf::Reflection* GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  static const NSPanelRoomEntitiesPage& default_instance() {
-    return *internal_default_instance();
-  }
-  static inline const NSPanelRoomEntitiesPage* internal_default_instance() {
-    return reinterpret_cast<const NSPanelRoomEntitiesPage*>(
-        &_NSPanelRoomEntitiesPage_default_instance_);
-  }
-  static constexpr int kIndexInFileMessages = 8;
-  friend void swap(NSPanelRoomEntitiesPage& a, NSPanelRoomEntitiesPage& b) { a.Swap(&b); }
-  inline void Swap(NSPanelRoomEntitiesPage* other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(NSPanelRoomEntitiesPage* other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  NSPanelRoomEntitiesPage* New(::google::protobuf::Arena* arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<NSPanelRoomEntitiesPage>(arena);
-  }
-  using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const NSPanelRoomEntitiesPage& from);
-  using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const NSPanelRoomEntitiesPage& from) { NSPanelRoomEntitiesPage::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(
-      ::google::protobuf::MessageLite& to_msg,
-      const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  static ::uint8_t* _InternalSerialize(
-      const MessageLite& msg, ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream);
-
-  public:
-  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  ::size_t ByteSizeLong() const final;
-  ::uint8_t* _InternalSerialize(
-      ::uint8_t* target,
-      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(NSPanelRoomEntitiesPage* other);
- private:
-  template <typename T>
-  friend ::absl::string_view(
-      ::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "NSPanelRoomEntitiesPage"; }
-
- protected:
-  explicit NSPanelRoomEntitiesPage(::google::protobuf::Arena* arena);
-  NSPanelRoomEntitiesPage(::google::protobuf::Arena* arena, const NSPanelRoomEntitiesPage& from);
-  NSPanelRoomEntitiesPage(::google::protobuf::Arena* arena, NSPanelRoomEntitiesPage&& from) noexcept
-      : NSPanelRoomEntitiesPage(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
-  static void* PlacementNew_(const void*, void* mem,
-                             ::google::protobuf::Arena* arena);
-  static constexpr auto InternalNewImpl_();
-  static const ::google::protobuf::internal::ClassDataFull _class_data_;
-
- public:
-  ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-  using EntitySlot = NSPanelRoomEntitiesPage_EntitySlot;
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kEntitiesFieldNumber = 4,
-    kHeaderTextFieldNumber = 3,
-    kIdFieldNumber = 1,
-    kPageTypeFieldNumber = 2,
-  };
-  // repeated .NSPanelRoomEntitiesPage.EntitySlot entities = 4;
-  int entities_size() const;
-  private:
-  int _internal_entities_size() const;
-
-  public:
-  void clear_entities() ;
-  ::NSPanelRoomEntitiesPage_EntitySlot* mutable_entities(int index);
-  ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>* mutable_entities();
-
-  private:
-  const ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>& _internal_entities() const;
-  ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>* _internal_mutable_entities();
-  public:
-  const ::NSPanelRoomEntitiesPage_EntitySlot& entities(int index) const;
-  ::NSPanelRoomEntitiesPage_EntitySlot* add_entities();
-  const ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>& entities() const;
-  // string header_text = 3;
-  void clear_header_text() ;
-  const std::string& header_text() const;
-  template <typename Arg_ = const std::string&, typename... Args_>
-  void set_header_text(Arg_&& arg, Args_... args);
-  std::string* mutable_header_text();
-  PROTOBUF_NODISCARD std::string* release_header_text();
-  void set_allocated_header_text(std::string* value);
-
-  private:
-  const std::string& _internal_header_text() const;
-  inline PROTOBUF_ALWAYS_INLINE void _internal_set_header_text(
-      const std::string& value);
-  std::string* _internal_mutable_header_text();
-
-  public:
-  // int32 id = 1;
-  void clear_id() ;
-  ::int32_t id() const;
-  void set_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_id() const;
-  void _internal_set_id(::int32_t value);
-
-  public:
-  // int32 page_type = 2;
-  void clear_page_type() ;
-  ::int32_t page_type() const;
-  void set_page_type(::int32_t value);
-
-  private:
-  ::int32_t _internal_page_type() const;
-  void _internal_set_page_type(::int32_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:NSPanelRoomEntitiesPage)
- private:
-  class _Internal;
-  friend class ::google::protobuf::internal::TcParser;
-  static const ::google::protobuf::internal::TcParseTable<
-      2, 4, 1,
-      43, 2>
-      _table_;
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(
-        ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena);
-    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                          ::google::protobuf::Arena* arena, const Impl_& from,
-                          const NSPanelRoomEntitiesPage& from_msg);
-    ::google::protobuf::RepeatedPtrField< ::NSPanelRoomEntitiesPage_EntitySlot > entities_;
-    ::google::protobuf::internal::ArenaStringPtr header_text_;
-    ::int32_t id_;
-    ::int32_t page_type_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_protobuf_5fnspanel_2eproto;
-};
-// -------------------------------------------------------------------
-
 class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:NSPanelMQTTManagerCommand) */ {
  public:
@@ -8483,8 +7169,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
     kFirstPageTurnOn = 1,
     kFirstPageTurnOff = 2,
     kLightCommand = 3,
-    kToggleEntityFromEntitiesPage = 4,
-    kSaveSceneCommand = 5,
     kButtonPressed = 6,
     kThermostatTemperatureCommand = 7,
     kThermostatCommand = 8,
@@ -8500,7 +7184,7 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelMQTTManagerCommand*>(
         &_NSPanelMQTTManagerCommand_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 31;
+  static constexpr int kIndexInFileMessages = 27;
   friend void swap(NSPanelMQTTManagerCommand& a, NSPanelMQTTManagerCommand& b) { a.Swap(&b); }
   inline void Swap(NSPanelMQTTManagerCommand* other) {
     if (other == this) return;
@@ -8587,8 +7271,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
   using FirstPageTurnLightOn = NSPanelMQTTManagerCommand_FirstPageTurnLightOn;
   using FirstPageTurnLightOff = NSPanelMQTTManagerCommand_FirstPageTurnLightOff;
   using LightCommand = NSPanelMQTTManagerCommand_LightCommand;
-  using ToggleEntityFromEntitiesPage = NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage;
-  using SaveSceneCommand = NSPanelMQTTManagerCommand_SaveSceneCommand;
   using ButtonPressed = NSPanelMQTTManagerCommand_ButtonPressed;
   using ThermostatTemperatureCommand = NSPanelMQTTManagerCommand_ThermostatTemperatureCommand;
   using ThermostatCommand = NSPanelMQTTManagerCommand_ThermostatCommand;
@@ -8600,8 +7282,8 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
   using LvglLook = NSPanelMQTTManagerCommand_LvglLook;
   using AffectLightsOptions = NSPanelMQTTManagerCommand_AffectLightsOptions;
   static constexpr AffectLightsOptions ALL = NSPanelMQTTManagerCommand_AffectLightsOptions_ALL;
-  static constexpr AffectLightsOptions TABLE_LIGHTS = NSPanelMQTTManagerCommand_AffectLightsOptions_TABLE_LIGHTS;
-  static constexpr AffectLightsOptions CEILING_LIGHTS = NSPanelMQTTManagerCommand_AffectLightsOptions_CEILING_LIGHTS;
+  static constexpr AffectLightsOptions GROUP_B = NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_B;
+  static constexpr AffectLightsOptions GROUP_A = NSPanelMQTTManagerCommand_AffectLightsOptions_GROUP_A;
   static inline bool AffectLightsOptions_IsValid(int value) {
     return NSPanelMQTTManagerCommand_AffectLightsOptions_IsValid(value);
   }
@@ -8625,8 +7307,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
     kFirstPageTurnOnFieldNumber = 1,
     kFirstPageTurnOffFieldNumber = 2,
     kLightCommandFieldNumber = 3,
-    kToggleEntityFromEntitiesPageFieldNumber = 4,
-    kSaveSceneCommandFieldNumber = 5,
     kButtonPressedFieldNumber = 6,
     kThermostatTemperatureCommandFieldNumber = 7,
     kThermostatCommandFieldNumber = 8,
@@ -8702,44 +7382,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
   private:
   const ::NSPanelMQTTManagerCommand_LightCommand& _internal_light_command() const;
   ::NSPanelMQTTManagerCommand_LightCommand* _internal_mutable_light_command();
-
-  public:
-  // .NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage toggle_entity_from_entities_page = 4;
-  bool has_toggle_entity_from_entities_page() const;
-  private:
-  bool _internal_has_toggle_entity_from_entities_page() const;
-
-  public:
-  void clear_toggle_entity_from_entities_page() ;
-  const ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& toggle_entity_from_entities_page() const;
-  PROTOBUF_NODISCARD ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* release_toggle_entity_from_entities_page();
-  ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* mutable_toggle_entity_from_entities_page();
-  void set_allocated_toggle_entity_from_entities_page(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* value);
-  void unsafe_arena_set_allocated_toggle_entity_from_entities_page(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* value);
-  ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* unsafe_arena_release_toggle_entity_from_entities_page();
-
-  private:
-  const ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& _internal_toggle_entity_from_entities_page() const;
-  ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* _internal_mutable_toggle_entity_from_entities_page();
-
-  public:
-  // .NSPanelMQTTManagerCommand.SaveSceneCommand save_scene_command = 5;
-  bool has_save_scene_command() const;
-  private:
-  bool _internal_has_save_scene_command() const;
-
-  public:
-  void clear_save_scene_command() ;
-  const ::NSPanelMQTTManagerCommand_SaveSceneCommand& save_scene_command() const;
-  PROTOBUF_NODISCARD ::NSPanelMQTTManagerCommand_SaveSceneCommand* release_save_scene_command();
-  ::NSPanelMQTTManagerCommand_SaveSceneCommand* mutable_save_scene_command();
-  void set_allocated_save_scene_command(::NSPanelMQTTManagerCommand_SaveSceneCommand* value);
-  void unsafe_arena_set_allocated_save_scene_command(::NSPanelMQTTManagerCommand_SaveSceneCommand* value);
-  ::NSPanelMQTTManagerCommand_SaveSceneCommand* unsafe_arena_release_save_scene_command();
-
-  private:
-  const ::NSPanelMQTTManagerCommand_SaveSceneCommand& _internal_save_scene_command() const;
-  ::NSPanelMQTTManagerCommand_SaveSceneCommand* _internal_mutable_save_scene_command();
 
   public:
   // .NSPanelMQTTManagerCommand.ButtonPressed button_pressed = 6;
@@ -8921,8 +7563,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
   void set_has_first_page_turn_on();
   void set_has_first_page_turn_off();
   void set_has_light_command();
-  void set_has_toggle_entity_from_entities_page();
-  void set_has_save_scene_command();
   void set_has_button_pressed();
   void set_has_thermostat_temperature_command();
   void set_has_thermostat_command();
@@ -8936,7 +7576,7 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
   inline void clear_has_CommandData();
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      0, 15, 14,
+      0, 13, 12,
       0, 7>
       _table_;
 
@@ -8961,8 +7601,6 @@ class NSPanelMQTTManagerCommand final : public ::google::protobuf::Message
       ::NSPanelMQTTManagerCommand_FirstPageTurnLightOn* first_page_turn_on_;
       ::NSPanelMQTTManagerCommand_FirstPageTurnLightOff* first_page_turn_off_;
       ::NSPanelMQTTManagerCommand_LightCommand* light_command_;
-      ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* toggle_entity_from_entities_page_;
-      ::NSPanelMQTTManagerCommand_SaveSceneCommand* save_scene_command_;
       ::NSPanelMQTTManagerCommand_ButtonPressed* button_pressed_;
       ::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand* thermostat_temperature_command_;
       ::NSPanelMQTTManagerCommand_ThermostatCommand* thermostat_command_;
@@ -9128,26 +7766,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
   using RoomInfo = NSPanelConfig_RoomInfo;
   using Sound = NSPanelConfig_Sound;
   using ScreensaverCard = NSPanelConfig_ScreensaverCard;
-  using NSPanelDefaultPage = NSPanelConfig_NSPanelDefaultPage;
-  static constexpr NSPanelDefaultPage HOME = NSPanelConfig_NSPanelDefaultPage_HOME;
-  static constexpr NSPanelDefaultPage SCENES = NSPanelConfig_NSPanelDefaultPage_SCENES;
-  static constexpr NSPanelDefaultPage ENTITIES = NSPanelConfig_NSPanelDefaultPage_ENTITIES;
-  static inline bool NSPanelDefaultPage_IsValid(int value) {
-    return NSPanelConfig_NSPanelDefaultPage_IsValid(value);
-  }
-  static constexpr NSPanelDefaultPage NSPanelDefaultPage_MIN = NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_MIN;
-  static constexpr NSPanelDefaultPage NSPanelDefaultPage_MAX = NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_MAX;
-  static constexpr int NSPanelDefaultPage_ARRAYSIZE = NSPanelConfig_NSPanelDefaultPage_NSPanelDefaultPage_ARRAYSIZE;
-  static inline const ::google::protobuf::EnumDescriptor* NSPanelDefaultPage_descriptor() {
-    return NSPanelConfig_NSPanelDefaultPage_descriptor();
-  }
-  template <typename T>
-  static inline const std::string& NSPanelDefaultPage_Name(T value) {
-    return NSPanelConfig_NSPanelDefaultPage_Name(value);
-  }
-  static inline bool NSPanelDefaultPage_Parse(absl::string_view name, NSPanelDefaultPage* value) {
-    return NSPanelConfig_NSPanelDefaultPage_Parse(name, value);
-  }
   using NSPanelScreensaverMode = NSPanelConfig_NSPanelScreensaverMode;
   static constexpr NSPanelScreensaverMode WEATHER_WITH_BACKGROUND = NSPanelConfig_NSPanelScreensaverMode_WEATHER_WITH_BACKGROUND;
   static constexpr NSPanelScreensaverMode WEATHER_WITHOUT_BACKGROUND = NSPanelConfig_NSPanelScreensaverMode_WEATHER_WITHOUT_BACKGROUND;
@@ -9196,7 +7814,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
   using NSPanelSoundEvent = NSPanelConfig_NSPanelSoundEvent;
   static constexpr NSPanelSoundEvent TOUCH = NSPanelConfig_NSPanelSoundEvent_TOUCH;
   static constexpr NSPanelSoundEvent SCENE_ACTIVATED = NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED;
-  static constexpr NSPanelSoundEvent SCENE_SAVED = NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED;
   static constexpr NSPanelSoundEvent TIMER_FIRED = NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED;
   static inline bool NSPanelSoundEvent_IsValid(int value) {
     return NSPanelConfig_NSPanelSoundEvent_IsValid(value);
@@ -9239,7 +7856,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
   // accessors -------------------------------------------------------
   enum : int {
     kRoomInfosFieldNumber = 17,
-    kGlobalSceneEntityPageIdsFieldNumber = 30,
     kRelay1RelayGroupFieldNumber = 35,
     kRelay2RelayGroupFieldNumber = 37,
     kSoundsFieldNumber = 45,
@@ -9253,7 +7869,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
     kLvglBackgroundFieldNumber = 50,
     kScreensaverMediaPlayerTopicFieldNumber = 53,
     kDefaultRoomFieldNumber = 2,
-    kDefaultPageFieldNumber = 3,
     kScreensaverActivationTimeoutFieldNumber = 4,
     kMinButtonPushTimeFieldNumber = 5,
     kButtonLongPressTimeFieldNumber = 6,
@@ -9301,24 +7916,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
   const ::NSPanelConfig_RoomInfo& room_infos(int index) const;
   ::NSPanelConfig_RoomInfo* add_room_infos();
   const ::google::protobuf::RepeatedPtrField<::NSPanelConfig_RoomInfo>& room_infos() const;
-  // repeated int32 global_scene_entity_page_ids = 30;
-  int global_scene_entity_page_ids_size() const;
-  private:
-  int _internal_global_scene_entity_page_ids_size() const;
-
-  public:
-  void clear_global_scene_entity_page_ids() ;
-  ::int32_t global_scene_entity_page_ids(int index) const;
-  void set_global_scene_entity_page_ids(int index, ::int32_t value);
-  void add_global_scene_entity_page_ids(::int32_t value);
-  const ::google::protobuf::RepeatedField<::int32_t>& global_scene_entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* mutable_global_scene_entity_page_ids();
-
-  private:
-  const ::google::protobuf::RepeatedField<::int32_t>& _internal_global_scene_entity_page_ids() const;
-  ::google::protobuf::RepeatedField<::int32_t>* _internal_mutable_global_scene_entity_page_ids();
-
-  public:
   // repeated int32 relay1_relay_group = 35;
   int relay1_relay_group_size() const;
   private:
@@ -9525,16 +8122,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
   private:
   ::int32_t _internal_default_room() const;
   void _internal_set_default_room(::int32_t value);
-
-  public:
-  // .NSPanelConfig.NSPanelDefaultPage default_page = 3;
-  void clear_default_page() ;
-  ::NSPanelConfig_NSPanelDefaultPage default_page() const;
-  void set_default_page(::NSPanelConfig_NSPanelDefaultPage value);
-
-  private:
-  ::NSPanelConfig_NSPanelDefaultPage _internal_default_page() const;
-  void _internal_set_default_page(::NSPanelConfig_NSPanelDefaultPage value);
 
   public:
   // int32 screensaver_activation_timeout = 4;
@@ -9832,7 +8419,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 45, 3,
+      5, 43, 3,
       215, 9>
       _table_;
 
@@ -9851,8 +8438,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
                           ::google::protobuf::Arena* arena, const Impl_& from,
                           const NSPanelConfig& from_msg);
     ::google::protobuf::RepeatedPtrField< ::NSPanelConfig_RoomInfo > room_infos_;
-    ::google::protobuf::RepeatedField<::int32_t> global_scene_entity_page_ids_;
-    ::google::protobuf::internal::CachedSize _global_scene_entity_page_ids_cached_byte_size_;
     ::google::protobuf::RepeatedField<::int32_t> relay1_relay_group_;
     ::google::protobuf::internal::CachedSize _relay1_relay_group_cached_byte_size_;
     ::google::protobuf::RepeatedField<::int32_t> relay2_relay_group_;
@@ -9868,7 +8453,6 @@ class NSPanelConfig final : public ::google::protobuf::Message
     ::google::protobuf::internal::ArenaStringPtr lvgl_background_;
     ::google::protobuf::internal::ArenaStringPtr screensaver_media_player_topic_;
     ::int32_t default_room_;
-    int default_page_;
     ::int32_t screensaver_activation_timeout_;
     ::int32_t min_button_push_time_;
     ::int32_t button_long_press_time_;
@@ -9965,7 +8549,7 @@ class NSPanelCalendarUpdate final : public ::google::protobuf::Message
     return reinterpret_cast<const NSPanelCalendarUpdate*>(
         &_NSPanelCalendarUpdate_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 15;
+  static constexpr int kIndexInFileMessages = 13;
   friend void swap(NSPanelCalendarUpdate& a, NSPanelCalendarUpdate& b) { a.Swap(&b); }
   inline void Swap(NSPanelCalendarUpdate* other) {
     if (other == this) return;
@@ -10165,96 +8749,6 @@ inline void NSPanelConfig_RoomInfo::_internal_set_room_id(::int32_t value) {
   _impl_.room_id_ = value;
 }
 
-// repeated int32 entity_page_ids = 2;
-inline int NSPanelConfig_RoomInfo::_internal_entity_page_ids_size() const {
-  return _internal_entity_page_ids().size();
-}
-inline int NSPanelConfig_RoomInfo::entity_page_ids_size() const {
-  return _internal_entity_page_ids_size();
-}
-inline void NSPanelConfig_RoomInfo::clear_entity_page_ids() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_ids_.Clear();
-}
-inline ::int32_t NSPanelConfig_RoomInfo::entity_page_ids(int index) const {
-  // @@protoc_insertion_point(field_get:NSPanelConfig.RoomInfo.entity_page_ids)
-  return _internal_entity_page_ids().Get(index);
-}
-inline void NSPanelConfig_RoomInfo::set_entity_page_ids(int index, ::int32_t value) {
-  _internal_mutable_entity_page_ids()->Set(index, value);
-  // @@protoc_insertion_point(field_set:NSPanelConfig.RoomInfo.entity_page_ids)
-}
-inline void NSPanelConfig_RoomInfo::add_entity_page_ids(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _internal_mutable_entity_page_ids()->Add(value);
-  // @@protoc_insertion_point(field_add:NSPanelConfig.RoomInfo.entity_page_ids)
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>& NSPanelConfig_RoomInfo::entity_page_ids() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_list:NSPanelConfig.RoomInfo.entity_page_ids)
-  return _internal_entity_page_ids();
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig_RoomInfo::mutable_entity_page_ids()
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable_list:NSPanelConfig.RoomInfo.entity_page_ids)
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _internal_mutable_entity_page_ids();
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>&
-NSPanelConfig_RoomInfo::_internal_entity_page_ids() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_page_ids_;
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig_RoomInfo::_internal_mutable_entity_page_ids() {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return &_impl_.entity_page_ids_;
-}
-
-// repeated int32 scene_page_ids = 3;
-inline int NSPanelConfig_RoomInfo::_internal_scene_page_ids_size() const {
-  return _internal_scene_page_ids().size();
-}
-inline int NSPanelConfig_RoomInfo::scene_page_ids_size() const {
-  return _internal_scene_page_ids_size();
-}
-inline void NSPanelConfig_RoomInfo::clear_scene_page_ids() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.scene_page_ids_.Clear();
-}
-inline ::int32_t NSPanelConfig_RoomInfo::scene_page_ids(int index) const {
-  // @@protoc_insertion_point(field_get:NSPanelConfig.RoomInfo.scene_page_ids)
-  return _internal_scene_page_ids().Get(index);
-}
-inline void NSPanelConfig_RoomInfo::set_scene_page_ids(int index, ::int32_t value) {
-  _internal_mutable_scene_page_ids()->Set(index, value);
-  // @@protoc_insertion_point(field_set:NSPanelConfig.RoomInfo.scene_page_ids)
-}
-inline void NSPanelConfig_RoomInfo::add_scene_page_ids(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _internal_mutable_scene_page_ids()->Add(value);
-  // @@protoc_insertion_point(field_add:NSPanelConfig.RoomInfo.scene_page_ids)
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>& NSPanelConfig_RoomInfo::scene_page_ids() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_list:NSPanelConfig.RoomInfo.scene_page_ids)
-  return _internal_scene_page_ids();
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig_RoomInfo::mutable_scene_page_ids()
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable_list:NSPanelConfig.RoomInfo.scene_page_ids)
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _internal_mutable_scene_page_ids();
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>&
-NSPanelConfig_RoomInfo::_internal_scene_page_ids() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.scene_page_ids_;
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig_RoomInfo::_internal_mutable_scene_page_ids() {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return &_impl_.scene_page_ids_;
-}
-
 // -------------------------------------------------------------------
 
 // NSPanelConfig_Sound
@@ -10449,28 +8943,6 @@ inline ::int32_t NSPanelConfig::_internal_default_room() const {
 inline void NSPanelConfig::_internal_set_default_room(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.default_room_ = value;
-}
-
-// .NSPanelConfig.NSPanelDefaultPage default_page = 3;
-inline void NSPanelConfig::clear_default_page() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.default_page_ = 0;
-}
-inline ::NSPanelConfig_NSPanelDefaultPage NSPanelConfig::default_page() const {
-  // @@protoc_insertion_point(field_get:NSPanelConfig.default_page)
-  return _internal_default_page();
-}
-inline void NSPanelConfig::set_default_page(::NSPanelConfig_NSPanelDefaultPage value) {
-  _internal_set_default_page(value);
-  // @@protoc_insertion_point(field_set:NSPanelConfig.default_page)
-}
-inline ::NSPanelConfig_NSPanelDefaultPage NSPanelConfig::_internal_default_page() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return static_cast<::NSPanelConfig_NSPanelDefaultPage>(_impl_.default_page_);
-}
-inline void NSPanelConfig::_internal_set_default_page(::NSPanelConfig_NSPanelDefaultPage value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.default_page_ = value;
 }
 
 // int32 screensaver_activation_timeout = 4;
@@ -10938,51 +9410,6 @@ inline ::NSPanelConfig_NSPanelButtonMode NSPanelConfig::_internal_button2_mode()
 inline void NSPanelConfig::_internal_set_button2_mode(::NSPanelConfig_NSPanelButtonMode value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.button2_mode_ = value;
-}
-
-// repeated int32 global_scene_entity_page_ids = 30;
-inline int NSPanelConfig::_internal_global_scene_entity_page_ids_size() const {
-  return _internal_global_scene_entity_page_ids().size();
-}
-inline int NSPanelConfig::global_scene_entity_page_ids_size() const {
-  return _internal_global_scene_entity_page_ids_size();
-}
-inline void NSPanelConfig::clear_global_scene_entity_page_ids() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.global_scene_entity_page_ids_.Clear();
-}
-inline ::int32_t NSPanelConfig::global_scene_entity_page_ids(int index) const {
-  // @@protoc_insertion_point(field_get:NSPanelConfig.global_scene_entity_page_ids)
-  return _internal_global_scene_entity_page_ids().Get(index);
-}
-inline void NSPanelConfig::set_global_scene_entity_page_ids(int index, ::int32_t value) {
-  _internal_mutable_global_scene_entity_page_ids()->Set(index, value);
-  // @@protoc_insertion_point(field_set:NSPanelConfig.global_scene_entity_page_ids)
-}
-inline void NSPanelConfig::add_global_scene_entity_page_ids(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _internal_mutable_global_scene_entity_page_ids()->Add(value);
-  // @@protoc_insertion_point(field_add:NSPanelConfig.global_scene_entity_page_ids)
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>& NSPanelConfig::global_scene_entity_page_ids() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_list:NSPanelConfig.global_scene_entity_page_ids)
-  return _internal_global_scene_entity_page_ids();
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig::mutable_global_scene_entity_page_ids()
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable_list:NSPanelConfig.global_scene_entity_page_ids)
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _internal_mutable_global_scene_entity_page_ids();
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>&
-NSPanelConfig::_internal_global_scene_entity_page_ids() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.global_scene_entity_page_ids_;
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelConfig::_internal_mutable_global_scene_entity_page_ids() {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return &_impl_.global_scene_entity_page_ids_;
 }
 
 // bool optimistic_mode = 31;
@@ -12942,431 +11369,6 @@ inline void BuildInfo::set_allocated_ota_partition(std::string* value) {
 
 // -------------------------------------------------------------------
 
-// NSPanelRoomEntitiesPage_EntitySlot
-
-// int32 room_view_position = 1;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_room_view_position() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.room_view_position_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::room_view_position() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.room_view_position)
-  return _internal_room_view_position();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_room_view_position(::int32_t value) {
-  _internal_set_room_view_position(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.room_view_position)
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::_internal_room_view_position() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.room_view_position_;
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_room_view_position(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.room_view_position_ = value;
-}
-
-// string name = 2;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_name() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.name_.ClearToEmpty();
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::name() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.name)
-  return _internal_name();
-}
-template <typename Arg_, typename... Args_>
-inline PROTOBUF_ALWAYS_INLINE void NSPanelRoomEntitiesPage_EntitySlot::set_name(Arg_&& arg,
-                                                     Args_... args) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.name_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.name)
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::mutable_name() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  std::string* _s = _internal_mutable_name();
-  // @@protoc_insertion_point(field_mutable:NSPanelRoomEntitiesPage.EntitySlot.name)
-  return _s;
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::_internal_name() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.name_.Get();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_name(const std::string& value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.name_.Set(value, GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::_internal_mutable_name() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _impl_.name_.Mutable( GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::release_name() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  // @@protoc_insertion_point(field_release:NSPanelRoomEntitiesPage.EntitySlot.name)
-  return _impl_.name_.Release();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_allocated_name(std::string* value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.name_.SetAllocated(value, GetArena());
-  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.name_.IsDefault()) {
-    _impl_.name_.Set("", GetArena());
-  }
-  // @@protoc_insertion_point(field_set_allocated:NSPanelRoomEntitiesPage.EntitySlot.name)
-}
-
-// string icon = 3;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_icon() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.icon_.ClearToEmpty();
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::icon() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.icon)
-  return _internal_icon();
-}
-template <typename Arg_, typename... Args_>
-inline PROTOBUF_ALWAYS_INLINE void NSPanelRoomEntitiesPage_EntitySlot::set_icon(Arg_&& arg,
-                                                     Args_... args) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.icon_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.icon)
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::mutable_icon() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  std::string* _s = _internal_mutable_icon();
-  // @@protoc_insertion_point(field_mutable:NSPanelRoomEntitiesPage.EntitySlot.icon)
-  return _s;
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::_internal_icon() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.icon_.Get();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_icon(const std::string& value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.icon_.Set(value, GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::_internal_mutable_icon() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _impl_.icon_.Mutable( GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::release_icon() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  // @@protoc_insertion_point(field_release:NSPanelRoomEntitiesPage.EntitySlot.icon)
-  return _impl_.icon_.Release();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_allocated_icon(std::string* value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.icon_.SetAllocated(value, GetArena());
-  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.icon_.IsDefault()) {
-    _impl_.icon_.Set("", GetArena());
-  }
-  // @@protoc_insertion_point(field_set_allocated:NSPanelRoomEntitiesPage.EntitySlot.icon)
-}
-
-// int32 pco = 4;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_pco() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.pco_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::pco() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.pco)
-  return _internal_pco();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_pco(::int32_t value) {
-  _internal_set_pco(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.pco)
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::_internal_pco() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.pco_;
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_pco(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.pco_ = value;
-}
-
-// int32 pco2 = 5;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_pco2() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.pco2_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::pco2() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.pco2)
-  return _internal_pco2();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_pco2(::int32_t value) {
-  _internal_set_pco2(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.pco2)
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::_internal_pco2() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.pco2_;
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_pco2(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.pco2_ = value;
-}
-
-// bool can_save_scene = 6;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_can_save_scene() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.can_save_scene_ = false;
-}
-inline bool NSPanelRoomEntitiesPage_EntitySlot::can_save_scene() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.can_save_scene)
-  return _internal_can_save_scene();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_can_save_scene(bool value) {
-  _internal_set_can_save_scene(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.can_save_scene)
-}
-inline bool NSPanelRoomEntitiesPage_EntitySlot::_internal_can_save_scene() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.can_save_scene_;
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_can_save_scene(bool value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.can_save_scene_ = value;
-}
-
-// string mqtt_state_topic = 7;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_mqtt_state_topic() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.mqtt_state_topic_.ClearToEmpty();
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::mqtt_state_topic() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.mqtt_state_topic)
-  return _internal_mqtt_state_topic();
-}
-template <typename Arg_, typename... Args_>
-inline PROTOBUF_ALWAYS_INLINE void NSPanelRoomEntitiesPage_EntitySlot::set_mqtt_state_topic(Arg_&& arg,
-                                                     Args_... args) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.mqtt_state_topic_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.mqtt_state_topic)
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::mutable_mqtt_state_topic() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  std::string* _s = _internal_mutable_mqtt_state_topic();
-  // @@protoc_insertion_point(field_mutable:NSPanelRoomEntitiesPage.EntitySlot.mqtt_state_topic)
-  return _s;
-}
-inline const std::string& NSPanelRoomEntitiesPage_EntitySlot::_internal_mqtt_state_topic() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.mqtt_state_topic_.Get();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_mqtt_state_topic(const std::string& value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.mqtt_state_topic_.Set(value, GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::_internal_mutable_mqtt_state_topic() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _impl_.mqtt_state_topic_.Mutable( GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage_EntitySlot::release_mqtt_state_topic() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  // @@protoc_insertion_point(field_release:NSPanelRoomEntitiesPage.EntitySlot.mqtt_state_topic)
-  return _impl_.mqtt_state_topic_.Release();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_allocated_mqtt_state_topic(std::string* value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.mqtt_state_topic_.SetAllocated(value, GetArena());
-  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.mqtt_state_topic_.IsDefault()) {
-    _impl_.mqtt_state_topic_.Set("", GetArena());
-  }
-  // @@protoc_insertion_point(field_set_allocated:NSPanelRoomEntitiesPage.EntitySlot.mqtt_state_topic)
-}
-
-// .NSPanelRoomEntitiesPage.EntitySlot.EntityType type = 8;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_type() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.type_ = 0;
-}
-inline ::NSPanelRoomEntitiesPage_EntitySlot_EntityType NSPanelRoomEntitiesPage_EntitySlot::type() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.type)
-  return _internal_type();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_type(::NSPanelRoomEntitiesPage_EntitySlot_EntityType value) {
-  _internal_set_type(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.type)
-}
-inline ::NSPanelRoomEntitiesPage_EntitySlot_EntityType NSPanelRoomEntitiesPage_EntitySlot::_internal_type() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return static_cast<::NSPanelRoomEntitiesPage_EntitySlot_EntityType>(_impl_.type_);
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_type(::NSPanelRoomEntitiesPage_EntitySlot_EntityType value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.type_ = value;
-}
-
-// int32 id = 9;
-inline void NSPanelRoomEntitiesPage_EntitySlot::clear_id() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.id_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::id() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.EntitySlot.id)
-  return _internal_id();
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::set_id(::int32_t value) {
-  _internal_set_id(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.EntitySlot.id)
-}
-inline ::int32_t NSPanelRoomEntitiesPage_EntitySlot::_internal_id() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.id_;
-}
-inline void NSPanelRoomEntitiesPage_EntitySlot::_internal_set_id(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.id_ = value;
-}
-
-// -------------------------------------------------------------------
-
-// NSPanelRoomEntitiesPage
-
-// int32 id = 1;
-inline void NSPanelRoomEntitiesPage::clear_id() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.id_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage::id() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.id)
-  return _internal_id();
-}
-inline void NSPanelRoomEntitiesPage::set_id(::int32_t value) {
-  _internal_set_id(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.id)
-}
-inline ::int32_t NSPanelRoomEntitiesPage::_internal_id() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.id_;
-}
-inline void NSPanelRoomEntitiesPage::_internal_set_id(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.id_ = value;
-}
-
-// int32 page_type = 2;
-inline void NSPanelRoomEntitiesPage::clear_page_type() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.page_type_ = 0;
-}
-inline ::int32_t NSPanelRoomEntitiesPage::page_type() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.page_type)
-  return _internal_page_type();
-}
-inline void NSPanelRoomEntitiesPage::set_page_type(::int32_t value) {
-  _internal_set_page_type(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.page_type)
-}
-inline ::int32_t NSPanelRoomEntitiesPage::_internal_page_type() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.page_type_;
-}
-inline void NSPanelRoomEntitiesPage::_internal_set_page_type(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.page_type_ = value;
-}
-
-// string header_text = 3;
-inline void NSPanelRoomEntitiesPage::clear_header_text() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.header_text_.ClearToEmpty();
-}
-inline const std::string& NSPanelRoomEntitiesPage::header_text() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.header_text)
-  return _internal_header_text();
-}
-template <typename Arg_, typename... Args_>
-inline PROTOBUF_ALWAYS_INLINE void NSPanelRoomEntitiesPage::set_header_text(Arg_&& arg,
-                                                     Args_... args) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.header_text_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
-  // @@protoc_insertion_point(field_set:NSPanelRoomEntitiesPage.header_text)
-}
-inline std::string* NSPanelRoomEntitiesPage::mutable_header_text() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  std::string* _s = _internal_mutable_header_text();
-  // @@protoc_insertion_point(field_mutable:NSPanelRoomEntitiesPage.header_text)
-  return _s;
-}
-inline const std::string& NSPanelRoomEntitiesPage::_internal_header_text() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.header_text_.Get();
-}
-inline void NSPanelRoomEntitiesPage::_internal_set_header_text(const std::string& value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.header_text_.Set(value, GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage::_internal_mutable_header_text() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _impl_.header_text_.Mutable( GetArena());
-}
-inline std::string* NSPanelRoomEntitiesPage::release_header_text() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  // @@protoc_insertion_point(field_release:NSPanelRoomEntitiesPage.header_text)
-  return _impl_.header_text_.Release();
-}
-inline void NSPanelRoomEntitiesPage::set_allocated_header_text(std::string* value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.header_text_.SetAllocated(value, GetArena());
-  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.header_text_.IsDefault()) {
-    _impl_.header_text_.Set("", GetArena());
-  }
-  // @@protoc_insertion_point(field_set_allocated:NSPanelRoomEntitiesPage.header_text)
-}
-
-// repeated .NSPanelRoomEntitiesPage.EntitySlot entities = 4;
-inline int NSPanelRoomEntitiesPage::_internal_entities_size() const {
-  return _internal_entities().size();
-}
-inline int NSPanelRoomEntitiesPage::entities_size() const {
-  return _internal_entities_size();
-}
-inline void NSPanelRoomEntitiesPage::clear_entities() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entities_.Clear();
-}
-inline ::NSPanelRoomEntitiesPage_EntitySlot* NSPanelRoomEntitiesPage::mutable_entities(int index)
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable:NSPanelRoomEntitiesPage.entities)
-  return _internal_mutable_entities()->Mutable(index);
-}
-inline ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>* NSPanelRoomEntitiesPage::mutable_entities()
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable_list:NSPanelRoomEntitiesPage.entities)
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _internal_mutable_entities();
-}
-inline const ::NSPanelRoomEntitiesPage_EntitySlot& NSPanelRoomEntitiesPage::entities(int index) const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelRoomEntitiesPage.entities)
-  return _internal_entities().Get(index);
-}
-inline ::NSPanelRoomEntitiesPage_EntitySlot* NSPanelRoomEntitiesPage::add_entities() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  ::NSPanelRoomEntitiesPage_EntitySlot* _add = _internal_mutable_entities()->Add();
-  // @@protoc_insertion_point(field_add:NSPanelRoomEntitiesPage.entities)
-  return _add;
-}
-inline const ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>& NSPanelRoomEntitiesPage::entities() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_list:NSPanelRoomEntitiesPage.entities)
-  return _internal_entities();
-}
-inline const ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>&
-NSPanelRoomEntitiesPage::_internal_entities() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entities_;
-}
-inline ::google::protobuf::RepeatedPtrField<::NSPanelRoomEntitiesPage_EntitySlot>*
-NSPanelRoomEntitiesPage::_internal_mutable_entities() {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return &_impl_.entities_;
-}
-
-// -------------------------------------------------------------------
-
 // NSPanelRoomLayout_Tile
 
 // .NSPanelRoomLayout.Tile.Kind kind = 1;
@@ -13820,50 +11822,6 @@ inline void NSPanelRoomStatus::_internal_set_average_dim_level(::int32_t value) 
   _impl_.average_dim_level_ = value;
 }
 
-// int32 ceiling_lights_dim_level = 4;
-inline void NSPanelRoomStatus::clear_ceiling_lights_dim_level() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.ceiling_lights_dim_level_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::ceiling_lights_dim_level() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.ceiling_lights_dim_level)
-  return _internal_ceiling_lights_dim_level();
-}
-inline void NSPanelRoomStatus::set_ceiling_lights_dim_level(::int32_t value) {
-  _internal_set_ceiling_lights_dim_level(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.ceiling_lights_dim_level)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_ceiling_lights_dim_level() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.ceiling_lights_dim_level_;
-}
-inline void NSPanelRoomStatus::_internal_set_ceiling_lights_dim_level(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.ceiling_lights_dim_level_ = value;
-}
-
-// int32 table_lights_dim_level = 5;
-inline void NSPanelRoomStatus::clear_table_lights_dim_level() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.table_lights_dim_level_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::table_lights_dim_level() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.table_lights_dim_level)
-  return _internal_table_lights_dim_level();
-}
-inline void NSPanelRoomStatus::set_table_lights_dim_level(::int32_t value) {
-  _internal_set_table_lights_dim_level(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.table_lights_dim_level)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_table_lights_dim_level() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.table_lights_dim_level_;
-}
-inline void NSPanelRoomStatus::_internal_set_table_lights_dim_level(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.table_lights_dim_level_ = value;
-}
-
 // int32 average_color_temperature = 6;
 inline void NSPanelRoomStatus::clear_average_color_temperature() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
@@ -13884,183 +11842,6 @@ inline ::int32_t NSPanelRoomStatus::_internal_average_color_temperature() const 
 inline void NSPanelRoomStatus::_internal_set_average_color_temperature(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.average_color_temperature_ = value;
-}
-
-// int32 ceiling_lights_color_temperature_value = 7;
-inline void NSPanelRoomStatus::clear_ceiling_lights_color_temperature_value() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.ceiling_lights_color_temperature_value_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::ceiling_lights_color_temperature_value() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.ceiling_lights_color_temperature_value)
-  return _internal_ceiling_lights_color_temperature_value();
-}
-inline void NSPanelRoomStatus::set_ceiling_lights_color_temperature_value(::int32_t value) {
-  _internal_set_ceiling_lights_color_temperature_value(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.ceiling_lights_color_temperature_value)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_ceiling_lights_color_temperature_value() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.ceiling_lights_color_temperature_value_;
-}
-inline void NSPanelRoomStatus::_internal_set_ceiling_lights_color_temperature_value(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.ceiling_lights_color_temperature_value_ = value;
-}
-
-// int32 table_lights_color_temperature_value = 8;
-inline void NSPanelRoomStatus::clear_table_lights_color_temperature_value() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.table_lights_color_temperature_value_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::table_lights_color_temperature_value() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.table_lights_color_temperature_value)
-  return _internal_table_lights_color_temperature_value();
-}
-inline void NSPanelRoomStatus::set_table_lights_color_temperature_value(::int32_t value) {
-  _internal_set_table_lights_color_temperature_value(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.table_lights_color_temperature_value)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_table_lights_color_temperature_value() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.table_lights_color_temperature_value_;
-}
-inline void NSPanelRoomStatus::_internal_set_table_lights_color_temperature_value(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.table_lights_color_temperature_value_ = value;
-}
-
-// int32 num_ceiling_lights = 9;
-inline void NSPanelRoomStatus::clear_num_ceiling_lights() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_ceiling_lights_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::num_ceiling_lights() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.num_ceiling_lights)
-  return _internal_num_ceiling_lights();
-}
-inline void NSPanelRoomStatus::set_num_ceiling_lights(::int32_t value) {
-  _internal_set_num_ceiling_lights(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.num_ceiling_lights)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_num_ceiling_lights() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.num_ceiling_lights_;
-}
-inline void NSPanelRoomStatus::_internal_set_num_ceiling_lights(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_ceiling_lights_ = value;
-}
-
-// int32 num_table_lights = 10;
-inline void NSPanelRoomStatus::clear_num_table_lights() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_table_lights_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::num_table_lights() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.num_table_lights)
-  return _internal_num_table_lights();
-}
-inline void NSPanelRoomStatus::set_num_table_lights(::int32_t value) {
-  _internal_set_num_table_lights(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.num_table_lights)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_num_table_lights() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.num_table_lights_;
-}
-inline void NSPanelRoomStatus::_internal_set_num_table_lights(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_table_lights_ = value;
-}
-
-// int32 num_ceiling_lights_on = 11;
-inline void NSPanelRoomStatus::clear_num_ceiling_lights_on() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_ceiling_lights_on_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::num_ceiling_lights_on() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.num_ceiling_lights_on)
-  return _internal_num_ceiling_lights_on();
-}
-inline void NSPanelRoomStatus::set_num_ceiling_lights_on(::int32_t value) {
-  _internal_set_num_ceiling_lights_on(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.num_ceiling_lights_on)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_num_ceiling_lights_on() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.num_ceiling_lights_on_;
-}
-inline void NSPanelRoomStatus::_internal_set_num_ceiling_lights_on(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_ceiling_lights_on_ = value;
-}
-
-// int32 num_table_lights_on = 12;
-inline void NSPanelRoomStatus::clear_num_table_lights_on() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_table_lights_on_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::num_table_lights_on() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.num_table_lights_on)
-  return _internal_num_table_lights_on();
-}
-inline void NSPanelRoomStatus::set_num_table_lights_on(::int32_t value) {
-  _internal_set_num_table_lights_on(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.num_table_lights_on)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_num_table_lights_on() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.num_table_lights_on_;
-}
-inline void NSPanelRoomStatus::_internal_set_num_table_lights_on(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_table_lights_on_ = value;
-}
-
-// repeated int32 entity_page_ids = 13;
-inline int NSPanelRoomStatus::_internal_entity_page_ids_size() const {
-  return _internal_entity_page_ids().size();
-}
-inline int NSPanelRoomStatus::entity_page_ids_size() const {
-  return _internal_entity_page_ids_size();
-}
-inline void NSPanelRoomStatus::clear_entity_page_ids() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_ids_.Clear();
-}
-inline ::int32_t NSPanelRoomStatus::entity_page_ids(int index) const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.entity_page_ids)
-  return _internal_entity_page_ids().Get(index);
-}
-inline void NSPanelRoomStatus::set_entity_page_ids(int index, ::int32_t value) {
-  _internal_mutable_entity_page_ids()->Set(index, value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.entity_page_ids)
-}
-inline void NSPanelRoomStatus::add_entity_page_ids(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _internal_mutable_entity_page_ids()->Add(value);
-  // @@protoc_insertion_point(field_add:NSPanelRoomStatus.entity_page_ids)
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>& NSPanelRoomStatus::entity_page_ids() const
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_list:NSPanelRoomStatus.entity_page_ids)
-  return _internal_entity_page_ids();
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelRoomStatus::mutable_entity_page_ids()
-    ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_mutable_list:NSPanelRoomStatus.entity_page_ids)
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  return _internal_mutable_entity_page_ids();
-}
-inline const ::google::protobuf::RepeatedField<::int32_t>&
-NSPanelRoomStatus::_internal_entity_page_ids() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_page_ids_;
-}
-inline ::google::protobuf::RepeatedField<::int32_t>* NSPanelRoomStatus::_internal_mutable_entity_page_ids() {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return &_impl_.entity_page_ids_;
 }
 
 // int32 num_color_temperature_lights = 14;
@@ -14325,72 +12106,6 @@ inline ::int32_t NSPanelRoomStatus::_internal_group_b_color_temperature_value() 
 inline void NSPanelRoomStatus::_internal_set_group_b_color_temperature_value(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.group_b_color_temperature_value_ = value;
-}
-
-// int32 active_media_player_id = 26;
-inline void NSPanelRoomStatus::clear_active_media_player_id() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.active_media_player_id_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::active_media_player_id() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.active_media_player_id)
-  return _internal_active_media_player_id();
-}
-inline void NSPanelRoomStatus::set_active_media_player_id(::int32_t value) {
-  _internal_set_active_media_player_id(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.active_media_player_id)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_active_media_player_id() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.active_media_player_id_;
-}
-inline void NSPanelRoomStatus::_internal_set_active_media_player_id(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.active_media_player_id_ = value;
-}
-
-// int32 num_covers = 27;
-inline void NSPanelRoomStatus::clear_num_covers() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_covers_ = 0;
-}
-inline ::int32_t NSPanelRoomStatus::num_covers() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.num_covers)
-  return _internal_num_covers();
-}
-inline void NSPanelRoomStatus::set_num_covers(::int32_t value) {
-  _internal_set_num_covers(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.num_covers)
-}
-inline ::int32_t NSPanelRoomStatus::_internal_num_covers() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.num_covers_;
-}
-inline void NSPanelRoomStatus::_internal_set_num_covers(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.num_covers_ = value;
-}
-
-// .NSPanelRoomStatus.RoomCoversState covers_state = 28;
-inline void NSPanelRoomStatus::clear_covers_state() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.covers_state_ = 0;
-}
-inline ::NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::covers_state() const {
-  // @@protoc_insertion_point(field_get:NSPanelRoomStatus.covers_state)
-  return _internal_covers_state();
-}
-inline void NSPanelRoomStatus::set_covers_state(::NSPanelRoomStatus_RoomCoversState value) {
-  _internal_set_covers_state(value);
-  // @@protoc_insertion_point(field_set:NSPanelRoomStatus.covers_state)
-}
-inline ::NSPanelRoomStatus_RoomCoversState NSPanelRoomStatus::_internal_covers_state() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return static_cast<::NSPanelRoomStatus_RoomCoversState>(_impl_.covers_state_);
-}
-inline void NSPanelRoomStatus::_internal_set_covers_state(::NSPanelRoomStatus_RoomCoversState value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.covers_state_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -15998,102 +13713,6 @@ inline void NSPanelMQTTManagerCommand_LightCommand::_internal_set_saturation(::i
 
 // -------------------------------------------------------------------
 
-// NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage
-
-// int32 entity_page_id = 1;
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::clear_entity_page_id() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_id_ = 0;
-}
-inline ::int32_t NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::entity_page_id() const {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage.entity_page_id)
-  return _internal_entity_page_id();
-}
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::set_entity_page_id(::int32_t value) {
-  _internal_set_entity_page_id(value);
-  // @@protoc_insertion_point(field_set:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage.entity_page_id)
-}
-inline ::int32_t NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::_internal_entity_page_id() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_page_id_;
-}
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::_internal_set_entity_page_id(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_id_ = value;
-}
-
-// int32 entity_slot = 2;
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::clear_entity_slot() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_slot_ = 0;
-}
-inline ::int32_t NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::entity_slot() const {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage.entity_slot)
-  return _internal_entity_slot();
-}
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::set_entity_slot(::int32_t value) {
-  _internal_set_entity_slot(value);
-  // @@protoc_insertion_point(field_set:NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage.entity_slot)
-}
-inline ::int32_t NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::_internal_entity_slot() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_slot_;
-}
-inline void NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage::_internal_set_entity_slot(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_slot_ = value;
-}
-
-// -------------------------------------------------------------------
-
-// NSPanelMQTTManagerCommand_SaveSceneCommand
-
-// int32 entity_page_id = 1;
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::clear_entity_page_id() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_id_ = 0;
-}
-inline ::int32_t NSPanelMQTTManagerCommand_SaveSceneCommand::entity_page_id() const {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.SaveSceneCommand.entity_page_id)
-  return _internal_entity_page_id();
-}
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::set_entity_page_id(::int32_t value) {
-  _internal_set_entity_page_id(value);
-  // @@protoc_insertion_point(field_set:NSPanelMQTTManagerCommand.SaveSceneCommand.entity_page_id)
-}
-inline ::int32_t NSPanelMQTTManagerCommand_SaveSceneCommand::_internal_entity_page_id() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_page_id_;
-}
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::_internal_set_entity_page_id(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_page_id_ = value;
-}
-
-// int32 entity_slot = 2;
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::clear_entity_slot() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_slot_ = 0;
-}
-inline ::int32_t NSPanelMQTTManagerCommand_SaveSceneCommand::entity_slot() const {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.SaveSceneCommand.entity_slot)
-  return _internal_entity_slot();
-}
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::set_entity_slot(::int32_t value) {
-  _internal_set_entity_slot(value);
-  // @@protoc_insertion_point(field_set:NSPanelMQTTManagerCommand.SaveSceneCommand.entity_slot)
-}
-inline ::int32_t NSPanelMQTTManagerCommand_SaveSceneCommand::_internal_entity_slot() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.entity_slot_;
-}
-inline void NSPanelMQTTManagerCommand_SaveSceneCommand::_internal_set_entity_slot(::int32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.entity_slot_ = value;
-}
-
-// -------------------------------------------------------------------
-
 // NSPanelMQTTManagerCommand_ButtonPressed
 
 // int32 button_id = 2;
@@ -17163,164 +14782,6 @@ inline ::NSPanelMQTTManagerCommand_LightCommand* NSPanelMQTTManagerCommand::muta
   return _msg;
 }
 
-// .NSPanelMQTTManagerCommand.ToggleEntityFromEntitiesPage toggle_entity_from_entities_page = 4;
-inline bool NSPanelMQTTManagerCommand::has_toggle_entity_from_entities_page() const {
-  return CommandData_case() == kToggleEntityFromEntitiesPage;
-}
-inline bool NSPanelMQTTManagerCommand::_internal_has_toggle_entity_from_entities_page() const {
-  return CommandData_case() == kToggleEntityFromEntitiesPage;
-}
-inline void NSPanelMQTTManagerCommand::set_has_toggle_entity_from_entities_page() {
-  _impl_._oneof_case_[0] = kToggleEntityFromEntitiesPage;
-}
-inline void NSPanelMQTTManagerCommand::clear_toggle_entity_from_entities_page() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  if (CommandData_case() == kToggleEntityFromEntitiesPage) {
-    if (GetArena() == nullptr) {
-      delete _impl_.CommandData_.toggle_entity_from_entities_page_;
-    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
-      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.CommandData_.toggle_entity_from_entities_page_);
-    }
-    clear_has_CommandData();
-  }
-}
-inline ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* NSPanelMQTTManagerCommand::release_toggle_entity_from_entities_page() {
-  // @@protoc_insertion_point(field_release:NSPanelMQTTManagerCommand.toggle_entity_from_entities_page)
-  if (CommandData_case() == kToggleEntityFromEntitiesPage) {
-    clear_has_CommandData();
-    auto* temp = _impl_.CommandData_.toggle_entity_from_entities_page_;
-    if (GetArena() != nullptr) {
-      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
-    }
-    _impl_.CommandData_.toggle_entity_from_entities_page_ = nullptr;
-    return temp;
-  } else {
-    return nullptr;
-  }
-}
-inline const ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& NSPanelMQTTManagerCommand::_internal_toggle_entity_from_entities_page() const {
-  return CommandData_case() == kToggleEntityFromEntitiesPage ? *_impl_.CommandData_.toggle_entity_from_entities_page_ : reinterpret_cast<::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage&>(::_NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage_default_instance_);
-}
-inline const ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage& NSPanelMQTTManagerCommand::toggle_entity_from_entities_page() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.toggle_entity_from_entities_page)
-  return _internal_toggle_entity_from_entities_page();
-}
-inline ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* NSPanelMQTTManagerCommand::unsafe_arena_release_toggle_entity_from_entities_page() {
-  // @@protoc_insertion_point(field_unsafe_arena_release:NSPanelMQTTManagerCommand.toggle_entity_from_entities_page)
-  if (CommandData_case() == kToggleEntityFromEntitiesPage) {
-    clear_has_CommandData();
-    auto* temp = _impl_.CommandData_.toggle_entity_from_entities_page_;
-    _impl_.CommandData_.toggle_entity_from_entities_page_ = nullptr;
-    return temp;
-  } else {
-    return nullptr;
-  }
-}
-inline void NSPanelMQTTManagerCommand::unsafe_arena_set_allocated_toggle_entity_from_entities_page(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* value) {
-  // We rely on the oneof clear method to free the earlier contents
-  // of this oneof. We can directly use the pointer we're given to
-  // set the new value.
-  clear_CommandData();
-  if (value) {
-    set_has_toggle_entity_from_entities_page();
-    _impl_.CommandData_.toggle_entity_from_entities_page_ = value;
-  }
-  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:NSPanelMQTTManagerCommand.toggle_entity_from_entities_page)
-}
-inline ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* NSPanelMQTTManagerCommand::_internal_mutable_toggle_entity_from_entities_page() {
-  if (CommandData_case() != kToggleEntityFromEntitiesPage) {
-    clear_CommandData();
-    set_has_toggle_entity_from_entities_page();
-    _impl_.CommandData_.toggle_entity_from_entities_page_ =
-        ::google::protobuf::Message::DefaultConstruct<::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage>(GetArena());
-  }
-  return _impl_.CommandData_.toggle_entity_from_entities_page_;
-}
-inline ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* NSPanelMQTTManagerCommand::mutable_toggle_entity_from_entities_page() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  ::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage* _msg = _internal_mutable_toggle_entity_from_entities_page();
-  // @@protoc_insertion_point(field_mutable:NSPanelMQTTManagerCommand.toggle_entity_from_entities_page)
-  return _msg;
-}
-
-// .NSPanelMQTTManagerCommand.SaveSceneCommand save_scene_command = 5;
-inline bool NSPanelMQTTManagerCommand::has_save_scene_command() const {
-  return CommandData_case() == kSaveSceneCommand;
-}
-inline bool NSPanelMQTTManagerCommand::_internal_has_save_scene_command() const {
-  return CommandData_case() == kSaveSceneCommand;
-}
-inline void NSPanelMQTTManagerCommand::set_has_save_scene_command() {
-  _impl_._oneof_case_[0] = kSaveSceneCommand;
-}
-inline void NSPanelMQTTManagerCommand::clear_save_scene_command() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  if (CommandData_case() == kSaveSceneCommand) {
-    if (GetArena() == nullptr) {
-      delete _impl_.CommandData_.save_scene_command_;
-    } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
-      ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.CommandData_.save_scene_command_);
-    }
-    clear_has_CommandData();
-  }
-}
-inline ::NSPanelMQTTManagerCommand_SaveSceneCommand* NSPanelMQTTManagerCommand::release_save_scene_command() {
-  // @@protoc_insertion_point(field_release:NSPanelMQTTManagerCommand.save_scene_command)
-  if (CommandData_case() == kSaveSceneCommand) {
-    clear_has_CommandData();
-    auto* temp = _impl_.CommandData_.save_scene_command_;
-    if (GetArena() != nullptr) {
-      temp = ::google::protobuf::internal::DuplicateIfNonNull(temp);
-    }
-    _impl_.CommandData_.save_scene_command_ = nullptr;
-    return temp;
-  } else {
-    return nullptr;
-  }
-}
-inline const ::NSPanelMQTTManagerCommand_SaveSceneCommand& NSPanelMQTTManagerCommand::_internal_save_scene_command() const {
-  return CommandData_case() == kSaveSceneCommand ? *_impl_.CommandData_.save_scene_command_ : reinterpret_cast<::NSPanelMQTTManagerCommand_SaveSceneCommand&>(::_NSPanelMQTTManagerCommand_SaveSceneCommand_default_instance_);
-}
-inline const ::NSPanelMQTTManagerCommand_SaveSceneCommand& NSPanelMQTTManagerCommand::save_scene_command() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  // @@protoc_insertion_point(field_get:NSPanelMQTTManagerCommand.save_scene_command)
-  return _internal_save_scene_command();
-}
-inline ::NSPanelMQTTManagerCommand_SaveSceneCommand* NSPanelMQTTManagerCommand::unsafe_arena_release_save_scene_command() {
-  // @@protoc_insertion_point(field_unsafe_arena_release:NSPanelMQTTManagerCommand.save_scene_command)
-  if (CommandData_case() == kSaveSceneCommand) {
-    clear_has_CommandData();
-    auto* temp = _impl_.CommandData_.save_scene_command_;
-    _impl_.CommandData_.save_scene_command_ = nullptr;
-    return temp;
-  } else {
-    return nullptr;
-  }
-}
-inline void NSPanelMQTTManagerCommand::unsafe_arena_set_allocated_save_scene_command(::NSPanelMQTTManagerCommand_SaveSceneCommand* value) {
-  // We rely on the oneof clear method to free the earlier contents
-  // of this oneof. We can directly use the pointer we're given to
-  // set the new value.
-  clear_CommandData();
-  if (value) {
-    set_has_save_scene_command();
-    _impl_.CommandData_.save_scene_command_ = value;
-  }
-  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:NSPanelMQTTManagerCommand.save_scene_command)
-}
-inline ::NSPanelMQTTManagerCommand_SaveSceneCommand* NSPanelMQTTManagerCommand::_internal_mutable_save_scene_command() {
-  if (CommandData_case() != kSaveSceneCommand) {
-    clear_CommandData();
-    set_has_save_scene_command();
-    _impl_.CommandData_.save_scene_command_ =
-        ::google::protobuf::Message::DefaultConstruct<::NSPanelMQTTManagerCommand_SaveSceneCommand>(GetArena());
-  }
-  return _impl_.CommandData_.save_scene_command_;
-}
-inline ::NSPanelMQTTManagerCommand_SaveSceneCommand* NSPanelMQTTManagerCommand::mutable_save_scene_command() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  ::NSPanelMQTTManagerCommand_SaveSceneCommand* _msg = _internal_mutable_save_scene_command();
-  // @@protoc_insertion_point(field_mutable:NSPanelMQTTManagerCommand.save_scene_command)
-  return _msg;
-}
-
 // .NSPanelMQTTManagerCommand.ButtonPressed button_pressed = 6;
 inline bool NSPanelMQTTManagerCommand::has_button_pressed() const {
   return CommandData_case() == kButtonPressed;
@@ -18074,12 +15535,6 @@ namespace google {
 namespace protobuf {
 
 template <>
-struct is_proto_enum<::NSPanelConfig_NSPanelDefaultPage> : std::true_type {};
-template <>
-inline const EnumDescriptor* GetEnumDescriptor<::NSPanelConfig_NSPanelDefaultPage>() {
-  return ::NSPanelConfig_NSPanelDefaultPage_descriptor();
-}
-template <>
 struct is_proto_enum<::NSPanelConfig_NSPanelScreensaverMode> : std::true_type {};
 template <>
 inline const EnumDescriptor* GetEnumDescriptor<::NSPanelConfig_NSPanelScreensaverMode>() {
@@ -18116,22 +15571,10 @@ inline const EnumDescriptor* GetEnumDescriptor<::NSPanelStatusReport_NSPanelDisp
   return ::NSPanelStatusReport_NSPanelDisplayMode_descriptor();
 }
 template <>
-struct is_proto_enum<::NSPanelRoomEntitiesPage_EntitySlot_EntityType> : std::true_type {};
-template <>
-inline const EnumDescriptor* GetEnumDescriptor<::NSPanelRoomEntitiesPage_EntitySlot_EntityType>() {
-  return ::NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor();
-}
-template <>
 struct is_proto_enum<::NSPanelRoomLayout_Tile_Kind> : std::true_type {};
 template <>
 inline const EnumDescriptor* GetEnumDescriptor<::NSPanelRoomLayout_Tile_Kind>() {
   return ::NSPanelRoomLayout_Tile_Kind_descriptor();
-}
-template <>
-struct is_proto_enum<::NSPanelRoomStatus_RoomCoversState> : std::true_type {};
-template <>
-inline const EnumDescriptor* GetEnumDescriptor<::NSPanelRoomStatus_RoomCoversState>() {
-  return ::NSPanelRoomStatus_RoomCoversState_descriptor();
 }
 template <>
 struct is_proto_enum<::NSPanelEnergyUpdate_Availability> : std::true_type {};

@@ -41,8 +41,6 @@ void SwitchEntity::reload_config() {
   SPDLOG_DEBUG("Loading switch {}::{}.", this->_id, this->_name);
 
   this->_room_id = switch_entity.room_id;
-  this->_entity_page_id = switch_entity.entities_page_id;
-  this->_entity_page_slot = switch_entity.room_view_position;
 
   nlohmann::json entity_data = switch_entity.get_entity_data_json();
   if (entity_data.contains("controller")) {
@@ -75,14 +73,6 @@ uint16_t SwitchEntity::get_id() {
 
 std::string SwitchEntity::get_name() {
   return this->_name;
-}
-
-uint32_t SwitchEntity::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t SwitchEntity::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 void SwitchEntity::turn_on(bool send_update) {

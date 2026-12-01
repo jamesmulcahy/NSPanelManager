@@ -37,11 +37,7 @@ Light::Light(uint32_t light_id) {
   this->_requested_hue = 50;
   CommandManager::attach_callback(boost::bind(&Light::command_callback, this, _1));
 
-  SPDLOG_DEBUG("Light {}::{} base loaded, can dim: {}, can color temp: {}, can_rgb: {}. Controlled from main page? {}. Entities page ID {} in slot {}.", this->_id, this->_name, this->_can_dim ? "yes" : "no", this->_can_color_temperature ? "yes" : "no", this->_can_rgb ? "yes" : "no", this->_controlled_from_main_page ? "Yes" : "No", this->_entity_page_id, this->_entity_page_slot);
-}
-
-MQTT_MANAGER_LIGHT_TYPE Light::get_light_type() {
-  return this->_light_type;
+  SPDLOG_DEBUG("Light {}::{} base loaded, can dim: {}, can color temp: {}, can_rgb: {}. Controlled from main page? {}.", this->_id, this->_name, this->_can_dim ? "yes" : "no", this->_can_color_temperature ? "yes" : "no", this->_can_rgb ? "yes" : "no", this->_controlled_from_main_page ? "Yes" : "No");
 }
 
 MQTT_MANAGER_LIGHT_GROUP Light::get_light_group() {
@@ -61,8 +57,6 @@ void Light::reload_config() {
     SPDLOG_ERROR("Will use default values.");
     this->_name = "UNKNOWN";
     this->_room_id = 0;
-    this->_entity_page_id = 0;
-    this->_entity_page_slot = 0;
     return;
   }
 
@@ -70,8 +64,6 @@ void Light::reload_config() {
   SPDLOG_DEBUG("Loading light {}::{}.", this->_id, this->_name);
 
   this->_room_id = light.room_id;
-  this->_entity_page_id = light.entities_page_id;
-  this->_entity_page_slot = light.room_view_position;
   nlohmann::json entity_data = light.get_entity_data_json();
 
   if (entity_data.contains("controlled_by_nspanel_main_page")) {
@@ -80,37 +72,18 @@ void Light::reload_config() {
     this->_controlled_from_main_page = true;
   }
 
-  if (entity_data.contains("is_ceiling_light") && entity_data["is_ceiling_light"] == true) {
-    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
-  } else {
-    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::TABLE;
-  }
-
   if (entity_data.contains("light_group") && entity_data["light_group"].is_string()) {
     std::string light_group = entity_data["light_group"];
     if (light_group.compare("a") == 0) {
       this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_A;
-    } else if (light_group.compare("b") == 0) {
-      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
-    } else {
+    } else if (light_group.empty()) {
       this->_light_group = MQTT_MANAGER_LIGHT_GROUP::NO_GROUP;
+    } else {
+      this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
     }
   } else {
-    // A row written before light groups existed. The migration puts a ceiling light in group A and any other in group B.
-    this->_light_group = this->_light_type == MQTT_MANAGER_LIGHT_TYPE::CEILING ? MQTT_MANAGER_LIGHT_GROUP::GROUP_A : MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
-  }
-  // The type follows the group, so that a light the user put in no group is moved by neither group's
-  // control (the overview's group A/B sliders send CEILING_LIGHTS/TABLE_LIGHTS).
-  switch (this->_light_group) {
-  case MQTT_MANAGER_LIGHT_GROUP::GROUP_A:
-    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::CEILING;
-    break;
-  case MQTT_MANAGER_LIGHT_GROUP::GROUP_B:
-    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::TABLE;
-    break;
-  default:
-    this->_light_type = MQTT_MANAGER_LIGHT_TYPE::UNGROUPED;
-    break;
+    // The web interface always writes the group. Group B is what it gives a light without a valid one.
+    this->_light_group = MQTT_MANAGER_LIGHT_GROUP::GROUP_B;
   }
 
   if (entity_data.contains("controller")) {
@@ -168,14 +141,6 @@ std::string Light::get_name() {
 
 bool Light::get_controlled_from_main_page() {
   return this->_controlled_from_main_page;
-}
-
-uint32_t Light::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t Light::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 void Light::send_state_update_to_nspanel() {

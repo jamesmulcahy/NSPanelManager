@@ -6,7 +6,7 @@ legacy panel-facing api/ endpoints.
 from django.urls import reverse
 
 from web import room_layout
-from web.models import Entity, NSPanel, RoomEntitiesPage
+from web.models import Entity, NSPanel
 from web.settings_helper import get_nspanel_setting_with_default, set_nspanel_setting_value
 
 from .harness import NSPMTestCase
@@ -123,7 +123,6 @@ PANEL_FORM = {
     "temperature_calibration": "",
     "relay1_default_mode": "False",
     "relay2_default_mode": "False",
-    "default_page": "0",
     "lock_to_default_room": "False",
     "reverse_relays": "False",
     "button1_relay_lower_temperature": "",
@@ -151,12 +150,11 @@ class PanelSettingsFormTests(NSPMTestCase):
     def test_save_basic_settings(self):
         lounge = self.make_room("Lounge")
 
-        response = self.save(room_id=lounge.id, name="Renamed", default_page="2", temperature_calibration="-1.5")
+        response = self.save(room_id=lounge.id, name="Renamed", temperature_calibration="-1.5")
 
         self.assertRedirects(response, reverse("edit_nspanel", kwargs={"panel_id": self.panel.id}), fetch_redirect_response=False)
         self.panel.refresh_from_db()
         self.assertEqual((self.panel.friendly_name, self.panel.room), ("Renamed", lounge))
-        self.assertEqual(self.panel_setting("default_page"), "2")
         self.assertEqual(self.panel_setting("temperature_calibration"), "-1.5")
         self.assertManagerReloaded(times=1)
 
@@ -357,7 +355,7 @@ class FirstMediaPlayerTests(NSPMTestCase):
         self.room = self.make_room("Office")
 
     def player(self, name):
-        return Entity.objects.create(room=self.room, entities_page=self.entities_page(self.room), room_view_position=0, entity_type=Entity.EntityType.MEDIA_PLAYER, friendly_name=name)
+        return Entity.objects.create(room=self.room, entity_type=Entity.EntityType.MEDIA_PLAYER, friendly_name=name)
 
     def test_none_without_a_media_player(self):
         Entity.objects.create(room=self.room, entity_type=Entity.EntityType.LIGHT, friendly_name="Lamp")

@@ -34,8 +34,6 @@ from .models import (
     RelayGroup,
     RelayGroupBinding,
     Room,
-    RoomEntitiesPage,
-    Scene,
     Settings,
     TftUpload,
 )
@@ -134,7 +132,6 @@ def edit_room(request, room_id: int):
             "total_num_rooms": Room.objects.count(),
             "room": room,
             "nspanels": room.nspanel_set.filter(accepted=True, denied=False),
-            "entity_pages": RoomEntitiesPage.objects.filter(room=room),
         }
     )
 
@@ -145,22 +142,6 @@ def save_new_room(request):
     new_room = Room()
     new_room.friendly_name = request.POST["friendly_name"]
     new_room.save()
-
-    # Create RoomEntitiesPage for scenes
-    scenes_page = RoomEntitiesPage()
-    scenes_page.room = new_room
-    scenes_page.page_type = 4
-    scenes_page.is_scenes_page = True
-    scenes_page.display_order = 0
-    scenes_page.save()
-
-    # Create RoomEntitiesPage for entities
-    entities_page = RoomEntitiesPage()
-    entities_page.room = new_room
-    entities_page.page_type = 4
-    entities_page.is_scenes_page = False
-    entities_page.display_order = 0
-    entities_page.save()
 
     send_mqttmanager_reload_command()
     return redirect("edit_room", room_id=new_room.id)
@@ -209,7 +190,6 @@ def edit_nspanel(request, panel_id: int):
         "button1_relay_upper_temperature": get_nspanel_setting_with_default(panel_id, "button1_relay_upper_temperature", ""),
         "button2_relay_lower_temperature": get_nspanel_setting_with_default(panel_id, "button2_relay_lower_temperature", ""),
         "button2_relay_upper_temperature": get_nspanel_setting_with_default(panel_id, "button2_relay_upper_temperature", ""),
-        "default_page": get_nspanel_setting_with_default(panel_id, "default_page", "0"),
         "lvgl_theme": get_nspanel_setting_with_default(panel_id, "lvgl_theme", ""),
         "lvgl_background": get_nspanel_setting_with_default(panel_id, "lvgl_background", ""),
     }
@@ -356,7 +336,6 @@ def save_panel_settings(request, panel_id: int):
 
     set_nspanel_setting_value(panel_id, "relay1_default_mode", request.POST["relay1_default_mode"])
     set_nspanel_setting_value(panel_id, "relay2_default_mode", request.POST["relay2_default_mode"])
-    set_nspanel_setting_value(panel_id, "default_page", request.POST["default_page"])
     set_nspanel_setting_value(panel_id, "lock_to_default_room", request.POST["lock_to_default_room"])
     set_nspanel_setting_value(panel_id, "reverse_relays", request.POST["reverse_relays"])
 
@@ -659,12 +638,6 @@ def get_manual(request):
     response = HttpResponse(fs.open("manual.pdf").read(), content_type="application/pdf")
     response["Content-Disposition"] = 'attachment; filename="manual.pdf"'
     return response
-
-
-def global_scenes(request):
-    data = get_base_data(request)
-    data["global_scenes"] = Scene.objects.filter(room__isnull=True)
-    return render(request, "global_scenes.html", data)
 
 
 def relay_groups(request):

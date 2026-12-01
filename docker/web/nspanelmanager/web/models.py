@@ -70,13 +70,6 @@ class IgnoredHomeAssistantArea(models.Model):
     area_id = models.CharField(max_length=255, unique=True)
 
 
-class RoomEntitiesPage(models.Model):
-    room = models.ForeignKey(Room, on_delete=models.CASCADE, null=True)
-    display_order = models.IntegerField()
-    page_type = models.IntegerField()  # Is this page displaying 4, 8 or 12 entities?
-    is_scenes_page = models.BooleanField(default=False)
-
-
 class NSPanel(models.Model):
     class NSPanelModel(models.TextChoices):
         SONOFF = "sonoff"
@@ -131,8 +124,6 @@ class Entity(models.Model):
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE)
     friendly_name = models.CharField(max_length=255, default="")
-    entities_page = models.ForeignKey(RoomEntitiesPage, on_delete=models.CASCADE, null=True)
-    room_view_position = models.IntegerField(default=0)
     # Position in the room's tile order, written by web/room_layout.py. None: not placed yet.
     room_order = models.IntegerField(null=True)
     entity_type = models.CharField(max_length=64, choices=EntityType)
@@ -145,8 +136,6 @@ class Scene(models.Model):
     backend_name = models.CharField(max_length=32, null=True, default=None)
     scene_type = models.CharField(max_length=64)
     room = models.ForeignKey(Room, null=True, blank=True, on_delete=models.CASCADE)
-    room_view_position = models.IntegerField()
-    entities_page = models.ForeignKey(RoomEntitiesPage, on_delete=models.CASCADE, null=True)
     # Position in the room's tile order, written by web/room_layout.py. None: not placed yet.
     room_order = models.IntegerField(null=True)
 

@@ -5,12 +5,8 @@ syntax = "proto3";
 message NSPanelConfig {
   string name = 1;
   int32 default_room = 2;
-  enum NSPanelDefaultPage {
-    HOME = 0;
-    SCENES = 1;
-    ENTITIES = 2;
-  }
-  NSPanelDefaultPage default_page = 3;
+  reserved 3;
+  reserved "default_page";
   int32 screensaver_activation_timeout = 4;
   int32 min_button_push_time = 5;
   int32 button_long_press_time = 6;
@@ -36,8 +32,8 @@ message NSPanelConfig {
 
   message RoomInfo {
     int32 room_id = 1;
-    repeated int32 entity_page_ids = 2;
-    repeated int32 scene_page_ids = 3;
+    reserved 2, 3;
+    reserved "entity_page_ids", "scene_page_ids";
   }
   repeated RoomInfo room_infos = 17; // Allowed rooms
 
@@ -59,7 +55,8 @@ message NSPanelConfig {
   NSPanelButtonMode button1_mode = 22;
   NSPanelButtonMode button2_mode = 25;
 
-  repeated int32 global_scene_entity_page_ids = 30;
+  reserved 30;
+  reserved "global_scene_entity_page_ids";
   bool optimistic_mode = 31;
   int32 raise_light_level_to_100_above = 32;
   int32 nspanel_id = 33;
@@ -83,7 +80,8 @@ message NSPanelConfig {
   enum NSPanelSoundEvent {
     TOUCH = 0;           // The screen was touched
     SCENE_ACTIVATED = 1; // A scene was triggered from the panel. Played instead of the TOUCH sound for that touch.
-    SCENE_SAVED = 2;     // A scene was saved from the panel
+    reserved 2;
+    reserved "SCENE_SAVED";
     TIMER_FIRED = 3;     // A timer started on the panel finished. Repeated until dismissed.
   }
   message Sound {
@@ -206,39 +204,6 @@ message BuildInfo {
   string ota_partition = 8; // Label of the running partition: ota_0, ota_1 or factory
 }
 
-// Container of data shown on the "Entities page".
-// When pressing the next or previous button on the panel it will request a new NSPanelRoomEnititesPage from the manager.
-message NSPanelRoomEntitiesPage {
-  int32 id = 1;
-  int32 page_type = 2; // 12, 8 or 4 entities shown?
-  string header_text = 3;
-
-  message EntitySlot {
-    int32 room_view_position = 1;
-    string name = 2;
-    string icon = 3;
-    int32 pco = 4;
-    int32 pco2 = 5;
-    bool can_save_scene = 6;
-    string mqtt_state_topic = 7; // MQTT topic where NSPanelEntityState is sent for control of individual entity. Empty if not controllable individually.
-
-    enum EntityType {
-      ENTITY_TYPE_UNSPECIFIED = 0;
-      ENTITY_TYPE_LIGHT = 1;
-      ENTITY_TYPE_SWITCH = 2;
-      ENTITY_TYPE_BUTTON = 3;
-      ENTITY_TYPE_THERMOSTAT = 4;
-      ENTITY_TYPE_SCENE = 5;
-      ENTITY_TYPE_MEDIA_PLAYER = 6;
-      ENTITY_TYPE_COVER = 7;
-    }
-    EntityType type = 8;
-    int32 id = 9;
-  }
-
-  repeated EntitySlot entities = 4;
-}
-
 // The room's tiles in order (overview + tile pages). Retained on
 // nspanel/mqttmanager_<address>/room/<room_id>/layout and republished only when it changes
 // (config, not state). Tile state comes from each tile's own NSPanelEntityState topic.
@@ -274,22 +239,14 @@ message NSPanelRoomStatus {
   int32 id = 1;
   string name = 2;
   int32 average_dim_level = 3;
-  int32 ceiling_lights_dim_level = 4;
-  int32 table_lights_dim_level = 5;
   int32 average_color_temperature = 6;
-  int32 ceiling_lights_color_temperature_value = 7;
-  int32 table_lights_color_temperature_value = 8;
-  // The lights controlled from the main page, in the room (or in every room, for "All rooms").
-  // A panel hides a group's control when its count is 0; every manager that sends this message
-  // sends these.
-  int32 num_ceiling_lights = 9;
-  int32 num_table_lights = 10;
-  int32 num_ceiling_lights_on = 11;
-  int32 num_table_lights_on = 12;
+  // Fields 4, 5 and 7 to 12 held the ceiling and table lights, which are light groups A and B now (fields 18 to 25).
+  reserved 4, 5, 7, 8, 9, 10, 11, 12, 13, 26, 27, 28;
+  reserved "ceiling_lights_dim_level", "table_lights_dim_level", "ceiling_lights_color_temperature_value", "table_lights_color_temperature_value";
+  reserved "num_ceiling_lights", "num_table_lights", "num_ceiling_lights_on", "num_table_lights_on", "entity_page_ids";
+  reserved "active_media_player_id", "num_covers", "covers_state";
 
-  repeated int32 entity_page_ids = 13;
-
-  // How many of the lights counted in num_ceiling_lights and num_table_lights can change colour
+  // How many of the main-page lights (num_lights) can change colour
   // temperature. The panel hides the colour-temperature slider when this is 0, but only if
   // color_temperature_lights_known is set: a manager from before these fields never sends either,
   // and a missing count must read as "not known" (show the slider, as panels always have), not as
@@ -308,20 +265,6 @@ message NSPanelRoomStatus {
   int32 num_group_b_lights_on = 23;
   int32 group_b_dim_level = 24;
   int32 group_b_color_temperature_value = 25;
-
-  // M4. The playing media player (else the room's first, in room order); 0 when the room has none.
-  int32 active_media_player_id = 26;
-  // M4. Covers in the room and what they add up to.
-  enum RoomCoversState {
-    ROOM_COVERS_UNKNOWN = 0;
-    ROOM_COVERS_OPEN = 1;     // Aggregated by the manager (Room in MQTTManager)
-    ROOM_COVERS_CLOSED = 2;
-    ROOM_COVERS_OPENING = 3;
-    ROOM_COVERS_CLOSING = 4;
-    ROOM_COVERS_MIXED = 5;
-  }
-  int32 num_covers = 27;
-  RoomCoversState covers_state = 28;
 }
 
 message NSPanelWeatherUpdate {
@@ -380,13 +323,13 @@ message NSPanelEnergyUpdate {
 
 // Command send from NSPanel to MQTTManager
 message NSPanelMQTTManagerCommand {
+  // The numbers are the old TABLE_LIGHTS (1) and CEILING_LIGHTS (2), so a panel built before the rename still works.
   enum AffectLightsOptions {
     ALL = 0;
-    TABLE_LIGHTS = 1;
-    CEILING_LIGHTS = 2;
+    GROUP_B = 1;
+    GROUP_A = 2;
   }
-  // The group sliders on the room overview reuse FirstPageTurnLightOn/Off: CEILING_LIGHTS means
-  // light group A and TABLE_LIGHTS means light group B (the names change at cleanup).
+  // The group sliders on the room overview use FirstPageTurnLightOn/Off.
   message FirstPageTurnLightOn {
     AffectLightsOptions affect_lights = 1;
     int32 brightness_slider_value = 2;
@@ -413,16 +356,6 @@ message NSPanelMQTTManagerCommand {
     int32 hue = 7;
     bool has_saturation = 8;
     int32 saturation = 9;
-  }
-
-  message ToggleEntityFromEntitiesPage {
-    int32 entity_page_id = 1;
-    int32 entity_slot = 2;
-  }
-
-  message SaveSceneCommand {
-    int32 entity_page_id = 1;
-    int32 entity_slot = 2;
   }
 
   message ButtonPressed {
@@ -507,12 +440,13 @@ message NSPanelMQTTManagerCommand {
     string background = 2; // none, ocean, dusk, aurora or peaks
   }
 
+  reserved 4, 5;
+  reserved "toggle_entity_from_entities_page", "save_scene_command";
+
   oneof CommandData {
     FirstPageTurnLightOn first_page_turn_on = 1;
     FirstPageTurnLightOff first_page_turn_off = 2;
     LightCommand light_command = 3;
-    ToggleEntityFromEntitiesPage toggle_entity_from_entities_page = 4;
-    SaveSceneCommand save_scene_command = 5;
     ButtonPressed button_pressed = 6;
 
     ThermostatTemperatureCommand thermostat_temperature_command = 7;

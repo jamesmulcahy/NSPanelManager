@@ -2,7 +2,6 @@
 // fields of its status, its first media player, the switch state topic, and what a tap on a tile does.
 
 #include "test_helpers.hpp"
-#include "command_manager/command_manager.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -79,12 +78,13 @@ std::vector<TileSummary> tiles_of(const NSPanelRoomLayout &layout) {
   return tiles;
 }
 
-nlohmann::json light_data(const std::string &home_assistant_name, std::optional<std::string> light_group, bool ceiling) {
+nlohmann::json light_data(const std::string &home_assistant_name, std::optional<std::string> light_group) {
   nlohmann::json data = django_light_data();
   data["home_assistant_name"] = home_assistant_name;
-  data["is_ceiling_light"] = ceiling;
   if (light_group) {
-    data["light_group"] = *light_group; // A row from before light groups has no such key.
+    data["light_group"] = *light_group;
+  } else {
+    data.erase("light_group"); // Without the key a light is in group B.
   }
   return data;
 }
@@ -115,9 +115,6 @@ protected:
 
   void TearDown() override {
     // The test's rows are gone by now: unload what was loaded from them, and the rooms.
-    for (int page_id : page_ids) {
-      database_manager::database.remove<database_manager::RoomEntitiesPage>(page_id);
-    }
     database_manager::database.remove<database_manager::Room>(room_id);
     database_manager::database.remove<database_manager::Room>(other_room_id);
     reload();
@@ -163,25 +160,24 @@ protected:
 
   // A switch row in the room, as a default Home Assistant switch.
   std::unique_ptr<ScopedEntity> add_switch(const std::string &name, std::optional<int> room_order, int in_room = 0) {
-    return std::make_unique<ScopedEntity>("switch", name, django_switch_data("home_assistant", "switch." + name), in_room == 0 ? room_id : in_room, 1, 0, room_order);
+    return std::make_unique<ScopedEntity>("switch", name, django_switch_data("home_assistant", "switch." + name), in_room == 0 ? room_id : in_room, room_order);
   }
 
   int room_id = 0;
   int other_room_id = 0;
-  std::vector<int> page_ids; // Removed again in TearDown.
 };
 
 TEST_F(RoomLayoutTest, lists_every_entity_and_scene_of_the_room_in_room_order) {
-  ScopedEntity light("light", "Island", light_data("light.island", "a", true), room_id, 1, 0, 3);
-  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 1, 0, 0);
-  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 1, 0, 1);
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 2);
-  ScopedEntity player("media_player", "Kitchen Sonos", django_media_player_data("media_player.kitchen"), room_id, 1, 0, 4);
-  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 5);
-  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 1, 0, 6);
+  ScopedEntity light("light", "Island", light_data("light.island", "a"), room_id, 3);
+  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 0);
+  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 1);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 2);
+  ScopedEntity player("media_player", "Kitchen Sonos", django_media_player_data("media_player.kitchen"), room_id, 4);
+  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 5);
+  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 6);
   // Not in the room: another room's entity, and a scene that belongs to no room.
-  ScopedEntity elsewhere("switch", "Elsewhere", django_switch_data("home_assistant", "switch.elsewhere"), other_room_id, 1, 0, 0);
-  ScopedScene global_scene("home_assistant", "All off", "scene.all_off", std::nullopt, 1, 0, 0);
+  ScopedEntity elsewhere("switch", "Elsewhere", django_switch_data("home_assistant", "switch.elsewhere"), other_room_id, 0);
+  ScopedScene global_scene("home_assistant", "All off", "scene.all_off", std::nullopt, 0);
 
   auto layout = reload_and_take_layout();
 
@@ -199,7 +195,7 @@ TEST_F(RoomLayoutTest, lists_every_entity_and_scene_of_the_room_in_room_order) {
 
 // The layout is config: retained, and published on the room's own layout topic.
 TEST_F(RoomLayoutTest, is_published_retained_on_the_rooms_layout_topic) {
-  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 1, 0, 0);
+  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 0);
   reload();
 
   auto messages = MQTT_Manager::test_take_published_messages();
@@ -219,7 +215,7 @@ TEST_F(RoomLayoutTest, rows_not_placed_yet_come_last_and_ties_go_by_id) {
   auto c = add_switch("c", std::nullopt);
   auto d = add_switch("d", 2);   // Same place as b, a later row.
   auto e = add_switch("e", 0);   // The last row, but placed first.
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 1);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1);
 
   auto layout = reload_and_take_layout();
 
@@ -234,13 +230,13 @@ TEST_F(RoomLayoutTest, rows_not_placed_yet_come_last_and_ties_go_by_id) {
 }
 
 TEST_F(RoomLayoutTest, state_topic_is_the_entitys_own_per_kind) {
-  ScopedEntity light("light", "Island", light_data("light.island", "a", true), room_id, 1, 0, 0);
-  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 1, 0, 1);
-  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 1, 0, 2);
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 3);
-  ScopedEntity player("media_player", "Kitchen Sonos", django_media_player_data("media_player.kitchen"), room_id, 1, 0, 4);
-  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 5);
-  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 1, 0, 6);
+  ScopedEntity light("light", "Island", light_data("light.island", "a"), room_id, 0);
+  ScopedEntity switch_entity("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 1);
+  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 2);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 3);
+  ScopedEntity player("media_player", "Kitchen Sonos", django_media_player_data("media_player.kitchen"), room_id, 4);
+  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 5);
+  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 6);
 
   auto layout = reload_and_take_layout();
 
@@ -271,7 +267,7 @@ TEST_F(RoomLayoutTest, density_and_group_names_come_from_the_room) {
 
 TEST_F(RoomLayoutTest, an_entity_that_could_not_be_loaded_gets_no_tile) {
   auto working = add_switch("working", 0);
-  ScopedEntity unsupported("button", "Zigbee", django_button_data("zigbee", ""), room_id, 1, 0, 1);
+  ScopedEntity unsupported("button", "Zigbee", django_button_data("zigbee", ""), room_id, 1);
 
   auto layout = reload_and_take_layout();
 
@@ -280,7 +276,7 @@ TEST_F(RoomLayoutTest, an_entity_that_could_not_be_loaded_gets_no_tile) {
 
 TEST_F(RoomLayoutTest, a_reload_with_nothing_changed_publishes_nothing) {
   auto fan = add_switch("fan", 0);
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 1);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1);
   reload_and_take_layout();
 
   EXPECT_TRUE(reload_and_take_layouts().empty());
@@ -298,7 +294,7 @@ TEST_F(RoomLayoutTest, renaming_an_entity_publishes_the_layout_again) {
 }
 
 TEST_F(RoomLayoutTest, renaming_a_scene_publishes_the_layout_again) {
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 0);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 0);
   reload_and_take_layout();
 
   database_manager::database.update_all(sqlite_orm::set(sqlite_orm::c(&database_manager::Scene::friendly_name) = "Supper"),
@@ -420,13 +416,13 @@ protected:
 };
 
 TEST_F(RoomStatusGroupsTest, lights_are_counted_by_light_group) {
-  // None of these is on an entities page: the room's lights are the rows with its id.
-  ScopedEntity a_on("light", "A on", light_data("light.a_on", "a", true), room_id, 1, 0, 0);
-  ScopedEntity a_off("light", "A off", light_data("light.a_off", "a", true), room_id, 1, 0, 1);
-  ScopedEntity b_on("light", "B on", light_data("light.b_on", "b", false), room_id, 1, 0, 2);
-  ScopedEntity b_off("light", "B off", light_data("light.b_off", "b", false), room_id, 1, 0, 3);
-  ScopedEntity none_on("light", "No group on", light_data("light.none_on", "", false), room_id, 1, 0, 4);
-  ScopedEntity none_off("light", "No group off", light_data("light.none_off", "", false), room_id, 1, 0, 5);
+  // The room's lights are the rows with its id.
+  ScopedEntity a_on("light", "A on", light_data("light.a_on", "a"), room_id, 0);
+  ScopedEntity a_off("light", "A off", light_data("light.a_off", "a"), room_id, 1);
+  ScopedEntity b_on("light", "B on", light_data("light.b_on", "b"), room_id, 2);
+  ScopedEntity b_off("light", "B off", light_data("light.b_off", "b"), room_id, 3);
+  ScopedEntity none_on("light", "No group on", light_data("light.none_on", ""), room_id, 4);
+  ScopedEntity none_off("light", "No group off", light_data("light.none_off", ""), room_id, 5);
   EntityManager::load_lights();
   receive_light_on("light.a_on", 255, kelvin_at(1));
   receive_light_on("light.b_on", 128, kelvin_at(3));
@@ -447,61 +443,24 @@ TEST_F(RoomStatusGroupsTest, lights_are_counted_by_light_group) {
   EXPECT_EQ(status->group_b_color_temperature_value(), color_temperature_percent(kelvin_at(3)));
 }
 
-// The fields from before light groups mirror the groups: ceiling is group A, table is group B, and a light in no group is neither.
-TEST_F(RoomStatusGroupsTest, ceiling_and_table_fields_mirror_the_groups) {
-  ScopedEntity a_on("light", "A on", light_data("light.a_on", "a", true), room_id, 1, 0, 0);
-  ScopedEntity b_on("light", "B on", light_data("light.b_on", "b", false), room_id, 1, 0, 1);
-  ScopedEntity none_off("light", "No group off", light_data("light.none_off", "", false), room_id, 1, 0, 2);
-  EntityManager::load_lights();
-  receive_light_on("light.a_on", 255, kelvin_at(1));
-  receive_light_on("light.b_on", 128, kelvin_at(3));
+// The web interface always writes the group. A row without one is in group B.
+TEST_F(RoomStatusGroupsTest, a_light_without_a_light_group_key_is_in_group_b) {
+  ScopedEntity lamp("light", "Lamp", light_data("light.lamp", std::nullopt), room_id, 0);
+  ScopedEntity other_lamp("light", "Other lamp", light_data("light.other_lamp", std::nullopt), room_id, 1);
 
   auto status = load_and_take_status();
 
   ASSERT_TRUE(status.has_value());
-  EXPECT_EQ(status->num_ceiling_lights(), 1);
-  EXPECT_EQ(status->num_ceiling_lights_on(), 1);
-  EXPECT_EQ(status->ceiling_lights_dim_level(), 100);
-  EXPECT_EQ(status->ceiling_lights_color_temperature_value(), color_temperature_percent(kelvin_at(1)));
-  EXPECT_EQ(status->num_table_lights(), 1);
-  EXPECT_EQ(status->num_table_lights_on(), 1);
-  EXPECT_EQ(status->table_lights_dim_level(), 50);
-  EXPECT_EQ(status->table_lights_color_temperature_value(), color_temperature_percent(kelvin_at(3)));
-}
-
-// A row from before light groups has no "light_group": a ceiling light is in group A, any other in group B.
-TEST_F(RoomStatusGroupsTest, a_light_without_a_light_group_key_follows_is_ceiling_light) {
-  ScopedEntity ceiling("light", "Ceiling", light_data("light.ceiling", std::nullopt, true), room_id, 1, 0, 0);
-  ScopedEntity lamp("light", "Lamp", light_data("light.lamp", std::nullopt, false), room_id, 1, 0, 1);
-  ScopedEntity other_lamp("light", "Other lamp", light_data("light.other_lamp", std::nullopt, false), room_id, 1, 0, 2);
-
-  auto status = load_and_take_status();
-
-  ASSERT_TRUE(status.has_value());
-  EXPECT_EQ(status->num_lights(), 3);
-  EXPECT_EQ(status->num_group_a_lights(), 1);
+  EXPECT_EQ(status->num_lights(), 2);
+  EXPECT_EQ(status->num_group_a_lights(), 0);
   EXPECT_EQ(status->num_group_b_lights(), 2);
 }
 
-// The key wins over is_ceiling_light when it is there.
-TEST_F(RoomStatusGroupsTest, the_light_group_key_wins_over_is_ceiling_light) {
-  ScopedEntity ceiling_in_b("light", "Ceiling in B", light_data("light.ceiling_in_b", "b", true), room_id, 1, 0, 0);
-  ScopedEntity lamp_in_a("light", "Lamp in A", light_data("light.lamp_in_a", "a", false), room_id, 1, 0, 1);
-  ScopedEntity ceiling_in_none("light", "Ceiling in none", light_data("light.ceiling_in_none", "", true), room_id, 1, 0, 2);
-
-  auto status = load_and_take_status();
-
-  ASSERT_TRUE(status.has_value());
-  EXPECT_EQ(status->num_lights(), 3);
-  EXPECT_EQ(status->num_group_a_lights(), 1);
-  EXPECT_EQ(status->num_group_b_lights(), 1);
-}
-
 TEST_F(RoomStatusGroupsTest, lights_not_controlled_from_the_main_page_are_not_counted_in_any_group) {
-  auto hidden_data = light_data("light.hidden", "a", true);
+  auto hidden_data = light_data("light.hidden", "a");
   hidden_data["controlled_by_nspanel_main_page"] = false;
-  ScopedEntity hidden("light", "Hidden", hidden_data, room_id, 1, 0, 0);
-  ScopedEntity shown("light", "Shown", light_data("light.shown", "a", true), room_id, 1, 0, 1);
+  ScopedEntity hidden("light", "Hidden", hidden_data, room_id, 0);
+  ScopedEntity shown("light", "Shown", light_data("light.shown", "a"), room_id, 1);
 
   auto status = load_and_take_status();
 
@@ -510,9 +469,8 @@ TEST_F(RoomStatusGroupsTest, lights_not_controlled_from_the_main_page_are_not_co
   EXPECT_EQ(status->num_group_a_lights(), 1);
 }
 
-// A light that is on no entities page used to be left out of the status, and changing it did not send one.
-TEST_F(RoomStatusGroupsTest, a_change_to_a_light_that_is_on_no_page_sends_the_status) {
-  ScopedEntity lamp("light", "Lamp", light_data("light.lamp", "b", false), room_id, 1, 0, 0);
+TEST_F(RoomStatusGroupsTest, a_change_to_a_light_sends_the_status) {
+  ScopedEntity lamp("light", "Lamp", light_data("light.lamp", "b"), room_id, 0);
   auto status = load_and_take_status();
   ASSERT_TRUE(status.has_value());
   ASSERT_EQ(status->num_lights_on(), 0);
@@ -530,9 +488,9 @@ TEST_F(RoomStatusGroupsTest, a_change_to_a_light_that_is_on_no_page_sends_the_st
 // First media player
 
 TEST_F(RoomLayoutTest, first_media_player_is_the_first_in_room_order) {
-  ScopedEntity second_row("media_player", "Second", django_media_player_data("media_player.second"), room_id, 1, 0, 1);
-  ScopedEntity first_row("media_player", "First", django_media_player_data("media_player.first"), room_id, 1, 0, 0); // A later row, placed first.
-  ScopedEntity elsewhere("media_player", "Elsewhere", django_media_player_data("media_player.elsewhere"), other_room_id, 1, 0, 0);
+  ScopedEntity second_row("media_player", "Second", django_media_player_data("media_player.second"), room_id, 1);
+  ScopedEntity first_row("media_player", "First", django_media_player_data("media_player.first"), room_id, 0); // A later row, placed first.
+  ScopedEntity elsewhere("media_player", "Elsewhere", django_media_player_data("media_player.elsewhere"), other_room_id, 0);
   reload();
   auto room = EntityManager::get_room(room_id);
   ASSERT_TRUE(room.has_value());
@@ -551,12 +509,12 @@ TEST_F(RoomLayoutTest, first_media_player_is_the_first_in_room_order) {
   EXPECT_EQ(player->get_id(), second_row.id);
 }
 
-TEST_F(RoomLayoutTest, first_media_player_does_not_need_an_entities_page_and_is_none_for_a_room_without) {
+TEST_F(RoomLayoutTest, first_media_player_is_none_for_a_room_without) {
   auto room = EntityManager::get_room(room_id);
   ASSERT_TRUE(room.has_value());
   EXPECT_FALSE((*room)->first_media_player());
 
-  ScopedEntity player_row("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 987654, 0, 0); // No such page.
+  ScopedEntity player_row("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 0);
   reload();
 
   auto player = (*room)->first_media_player();
@@ -645,31 +603,6 @@ TEST_F(SwitchStateTest, optimistic_mode_publishes_the_new_state_when_turned_on) 
   EXPECT_TRUE(states[0].switch_().state());
 }
 
-// A slot with a state topic opens an entity detail page on firmware from before the room layouts, which can't show a switch.
-TEST_F(RoomLayoutTest, the_old_entities_page_keeps_an_empty_topic_for_a_switch) {
-  database_manager::RoomEntitiesPage page;
-  page.room_id = room_id;
-  page.page_type = 4;
-  page.is_scenes_page = false;
-  int page_id = database_manager::database.insert(page);
-  page_ids.push_back(page_id);
-  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, page_id, 0, 0);
-  ScopedEntity lamp("light", "Lamp", light_data("light.lamp", "b", false), room_id, page_id, 1, 1);
-  EntityManager::load_switches();
-  EntityManager::load_lights();
-  MQTT_Manager::test_take_published_messages();
-
-  EntityManager::load_rooms();
-
-  auto pages = parse_messages<NSPanelRoomEntitiesPage>(MQTT_Manager::test_take_published_messages(), fmt::format("nspanel/mqttmanager_{}/entity_pages/{}/state", manager_address(), page_id));
-  ASSERT_FALSE(pages.empty());
-  ASSERT_EQ(pages.back().entities_size(), 2);
-  EXPECT_EQ(pages.back().entities(0).type(), NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_SWITCH);
-  EXPECT_EQ(pages.back().entities(0).mqtt_state_topic(), "");
-  EXPECT_EQ(pages.back().entities(1).type(), NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_LIGHT);
-  EXPECT_EQ(pages.back().entities(1).mqtt_state_topic(), entity_topic("lights", lamp.id)); // Other kinds are as before.
-}
-
 // Tapping a tile
 
 class TileTapTest : public RoomLayoutTest {
@@ -697,7 +630,7 @@ protected:
 };
 
 TEST_F(TileTapTest, a_light_that_is_off_is_turned_on) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "b", false), room_id, 1, 0, 0);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "b"), room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_LIGHT, light.id);
@@ -709,7 +642,7 @@ TEST_F(TileTapTest, a_light_that_is_off_is_turned_on) {
 }
 
 TEST_F(TileTapTest, a_light_that_is_on_is_turned_off) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "b", false), room_id, 1, 0, 0);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "b"), room_id, 0);
   load();
   receive_light_on("light.lamp", 255, 3000);
 
@@ -720,10 +653,10 @@ TEST_F(TileTapTest, a_light_that_is_on_is_turned_off) {
   EXPECT_EQ(call["target"]["entity_id"], "light.lamp");
 }
 
-// Turned on to the level the room's lights are at, whether or not they are on an entities page.
+// Turned on to the level the room's lights are at.
 TEST_F(TileTapTest, a_light_is_turned_on_to_the_average_brightness_of_the_rooms_lights_that_are_on) {
-  ScopedEntity off("light", "Off", light_data("light.off", "b", false), room_id, 1, 0, 0);
-  ScopedEntity on("light", "On", light_data("light.on", "a", true), room_id, 1, 0, 1);
+  ScopedEntity off("light", "Off", light_data("light.off", "b"), room_id, 0);
+  ScopedEntity on("light", "On", light_data("light.on", "a"), room_id, 1);
   load();
   receive_light_on("light.on", 255, 3000);
 
@@ -735,7 +668,7 @@ TEST_F(TileTapTest, a_light_is_turned_on_to_the_average_brightness_of_the_rooms_
 }
 
 TEST_F(TileTapTest, a_switch_is_toggled) {
-  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 1, 0, 0);
+  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_SWITCH, fan.id);
@@ -751,7 +684,7 @@ TEST_F(TileTapTest, a_switch_is_toggled) {
 }
 
 TEST_F(TileTapTest, a_button_is_pressed) {
-  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 1, 0, 0);
+  ScopedEntity button("button", "Doorbell", django_button_data("home_assistant", "button.doorbell"), room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_BUTTON, button.id);
@@ -763,7 +696,7 @@ TEST_F(TileTapTest, a_button_is_pressed) {
 }
 
 TEST_F(TileTapTest, a_scene_is_activated) {
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 0, 0);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_SCENE, scene.id);
@@ -775,7 +708,7 @@ TEST_F(TileTapTest, a_scene_is_activated) {
 }
 
 TEST_F(TileTapTest, a_media_player_that_is_playing_is_paused) {
-  ScopedEntity player("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 1, 0, 0);
+  ScopedEntity player("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 0);
   load();
   receive_state("media_player.kitchen", "playing", {{"volume_level", 0.5}});
   home_assistant_service_calls();
@@ -788,7 +721,7 @@ TEST_F(TileTapTest, a_media_player_that_is_playing_is_paused) {
 }
 
 TEST_F(TileTapTest, a_media_player_that_is_not_playing_is_played) {
-  ScopedEntity player("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 1, 0, 0);
+  ScopedEntity player("media_player", "Kitchen", django_media_player_data("media_player.kitchen"), room_id, 0);
   load();
 
   for (const std::string state : {"paused", "idle", "off"}) {
@@ -803,7 +736,7 @@ TEST_F(TileTapTest, a_media_player_that_is_not_playing_is_played) {
 }
 
 TEST_F(TileTapTest, a_cover_that_is_moving_is_stopped_whichever_way) {
-  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  ScopedEntity cover("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
   load();
 
   for (const std::string state : {"opening", "closing"}) {
@@ -820,8 +753,8 @@ TEST_F(TileTapTest, a_cover_that_is_moving_is_stopped_whichever_way) {
 
 // One cover reports a position, the other only its state.
 TEST_F(TileTapTest, an_open_cover_is_closed) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
-  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1, 0, 1);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
+  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1);
   load();
   receive_state("cover.blind", "open", {{"current_position", 100}, {"supported_features", 1 | 2 | 4 | 8}, {"device_class", "blind"}});
   receive_state("cover.shade", "open", {{"supported_features", 1 | 2 | 8}, {"device_class", "shade"}});
@@ -839,8 +772,8 @@ TEST_F(TileTapTest, an_open_cover_is_closed) {
 }
 
 TEST_F(TileTapTest, a_closed_cover_is_opened) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
-  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1, 0, 1);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
+  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1);
   load();
   receive_state("cover.blind", "closed", {{"current_position", 0}, {"supported_features", 1 | 2 | 4 | 8}, {"device_class", "blind"}});
   receive_state("cover.shade", "closed", {{"supported_features", 1 | 2 | 8}, {"device_class", "shade"}});
@@ -860,7 +793,7 @@ TEST_F(TileTapTest, a_closed_cover_is_opened) {
 // As a quick toggle always has: a cover that has not reported its state, or a garage door, gate or door, is left to the
 // panel's detail page.
 TEST_F(TileTapTest, a_cover_without_a_known_state_or_that_is_a_garage_door_is_left_alone) {
-  ScopedEntity cover("cover", "Garage", django_cover_data("home_assistant", "cover.garage"), room_id, 1, 0, 0);
+  ScopedEntity cover("cover", "Garage", django_cover_data("home_assistant", "cover.garage"), room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_COVER, cover.id);
@@ -873,7 +806,7 @@ TEST_F(TileTapTest, a_cover_without_a_known_state_or_that_is_a_garage_door_is_le
 }
 
 TEST_F(TileTapTest, a_thermostat_tap_does_nothing) {
-  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 1, 0, 0);
+  ScopedEntity thermostat("thermostat", "Heat pump", django_thermostat_data("climate.hall"), room_id, 0);
   load();
 
   tap(NSPanelRoomLayout_Tile_Kind_THERMOSTAT, thermostat.id);
@@ -925,9 +858,9 @@ protected:
 };
 
 TEST_F(RoomCoversCommandTest, open_close_and_stop_reach_every_cover_of_the_room_and_no_other) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
-  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1, 0, 1);
-  ScopedEntity other("cover", "Other", django_cover_data("home_assistant", "cover.other"), other_room_id, 1, 0, 0);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
+  ScopedEntity shade("cover", "Shade", django_cover_data("home_assistant", "cover.shade"), room_id, 1);
+  ScopedEntity other("cover", "Other", django_cover_data("home_assistant", "cover.other"), other_room_id, 0);
   load();
   for (const std::string name : {"cover.blind", "cover.shade", "cover.other"}) {
     report(name, "open");
@@ -944,8 +877,8 @@ TEST_F(RoomCoversCommandTest, open_close_and_stop_reach_every_cover_of_the_room_
 }
 
 TEST_F(RoomCoversCommandTest, a_cover_that_cannot_do_the_action_is_skipped) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
-  ScopedEntity gate("cover", "Gate", django_cover_data("home_assistant", "cover.gate"), room_id, 1, 0, 1);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
+  ScopedEntity gate("cover", "Gate", django_cover_data("home_assistant", "cover.gate"), room_id, 1);
   load();
   report("cover.blind", "open");
   receive_state("cover.gate", "open", {{"supported_features", 1 | 2}, {"device_class", "gate"}}); // No stop.
@@ -957,7 +890,7 @@ TEST_F(RoomCoversCommandTest, a_cover_that_cannot_do_the_action_is_skipped) {
 }
 
 TEST_F(RoomCoversCommandTest, an_unknown_room_is_ignored_with_a_warning) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
   load();
   report("cover.blind", "open");
   home_assistant_service_calls();
@@ -971,7 +904,7 @@ TEST_F(RoomCoversCommandTest, an_unknown_room_is_ignored_with_a_warning) {
 }
 
 TEST_F(RoomCoversCommandTest, a_tilt_action_is_ignored_with_a_warning) {
-  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 1, 0, 0);
+  ScopedEntity blind("cover", "Blind", django_cover_data("home_assistant", "cover.blind"), room_id, 0);
   load();
   report("cover.blind", "open");
   home_assistant_service_calls();
@@ -996,9 +929,9 @@ TEST_F(RoomCoversCommandTest, a_room_without_covers_is_fine) {
 // Saving a scene from its tile
 
 TEST_F(RoomLayoutTest, only_nspm_scene_tiles_can_be_saved) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
-  ScopedScene nspm_scene("nspm_scene", "Supper", "", room_id, 1, 1, 1);
-  ScopedScene ha_scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 2, 2);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a"), room_id, 0);
+  ScopedScene nspm_scene("nspm_scene", "Supper", "", room_id, 1);
+  ScopedScene ha_scene("home_assistant", "Dinner", "scene.dinner", room_id, 2);
 
   auto layout = reload_and_take_layout();
 
@@ -1012,9 +945,6 @@ TEST_F(RoomLayoutTest, only_nspm_scene_tiles_can_be_saved) {
 
 class SaveSceneTest : public RoomLayoutTest {
 protected:
-  static constexpr int scene_page_id = 7171;
-  static constexpr int scene_slot = 2;
-
   void TearDown() override {
     database_manager::database.remove_all<database_manager::SceneLightState>();
     RoomLayoutTest::TearDown();
@@ -1027,23 +957,14 @@ protected:
     EntityManager::test_process_command(command);
   }
 
-  // The command older firmware sends, through the CommandManager like an MQTT message.
-  static void save_from_page_slot(int page_id, int slot) {
-    NSPanelMQTTManagerCommand command;
-    command.set_nspanel_id(0);
-    command.mutable_save_scene_command()->set_entity_page_id(page_id);
-    command.mutable_save_scene_command()->set_entity_slot(slot);
-    CommandManager::process_command("", command.SerializeAsString());
-  }
-
   static std::vector<database_manager::SceneLightState> saved_states(int scene_id) {
     return database_manager::database.get_all<database_manager::SceneLightState>(sqlite_orm::where(sqlite_orm::c(&database_manager::SceneLightState::scene_id) == scene_id));
   }
 };
 
 TEST_F(SaveSceneTest, saves_the_rooms_light_states_into_an_nspm_scene) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
-  ScopedScene scene("nspm_scene", "Supper", "", room_id, scene_page_id, scene_slot, 1);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a"), room_id, 0);
+  ScopedScene scene("nspm_scene", "Supper", "", room_id, 1);
   reload();
   receive_light_on("light.lamp", 128, 3000);
 
@@ -1056,41 +977,8 @@ TEST_F(SaveSceneTest, saves_the_rooms_light_states_into_an_nspm_scene) {
   EXPECT_EQ(states[0].color_mode, "dimmer");
 }
 
-TEST_F(SaveSceneTest, saves_the_same_as_the_older_command) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
-  ScopedScene by_tile("nspm_scene", "By tile", "", room_id, scene_page_id, scene_slot, 1);
-  ScopedScene by_slot("nspm_scene", "By slot", "", room_id, scene_page_id + 1, scene_slot, 2);
-  reload();
-  receive_light_on("light.lamp", 128, 3000);
-
-  save_from_tile(by_tile.id);
-  save_from_page_slot(scene_page_id + 1, scene_slot);
-
-  auto from_tile = saved_states(by_tile.id);
-  auto from_slot = saved_states(by_slot.id);
-  ASSERT_EQ(from_tile.size(), 1);
-  ASSERT_EQ(from_slot.size(), 1);
-  EXPECT_EQ(from_tile[0].light_id, from_slot[0].light_id);
-  EXPECT_EQ(from_tile[0].light_level, from_slot[0].light_level);
-  EXPECT_EQ(from_tile[0].color_mode, from_slot[0].color_mode);
-  EXPECT_EQ(from_tile[0].color_temperature, from_slot[0].color_temperature);
-  EXPECT_EQ(from_tile[0].hue, from_slot[0].hue);
-  EXPECT_EQ(from_tile[0].saturation, from_slot[0].saturation);
-}
-
-TEST_F(SaveSceneTest, the_older_command_still_saves) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
-  ScopedScene scene("nspm_scene", "Supper", "", room_id, scene_page_id, scene_slot, 1);
-  reload();
-  receive_light_on("light.lamp", 128, 3000);
-
-  save_from_page_slot(scene_page_id, scene_slot);
-
-  EXPECT_EQ(saved_states(scene.id).size(), 1);
-}
-
 TEST_F(SaveSceneTest, an_unknown_scene_id_is_ignored) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a"), room_id, 0);
   reload();
   receive_light_on("light.lamp", 128, 3000);
 
@@ -1100,8 +988,8 @@ TEST_F(SaveSceneTest, an_unknown_scene_id_is_ignored) {
 }
 
 TEST_F(SaveSceneTest, a_home_assistant_scene_is_ignored) {
-  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a", false), room_id, 1, 0, 0);
-  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1, 1, 1);
+  ScopedEntity light("light", "Lamp", light_data("light.lamp", "a"), room_id, 0);
+  ScopedScene scene("home_assistant", "Dinner", "scene.dinner", room_id, 1);
   reload();
   receive_light_on("light.lamp", 128, 3000);
 

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useStompStore } from "../../stores/StompStore";
 import { useEntityStatesStore } from "../../stores/EntityStore";
-import EntitiesPagesView from "../EntitiesPage/EntitiesPagesView";
 import { Icon } from "@mdi/react";
 import { mdiTextShort } from "@mdi/js";
 import Select, { type OptionProps } from "react-select";
@@ -169,7 +168,7 @@ export default function RoomPage({ room_id }: { room_id: number }) {
         <div className="modal-box">
           <h3 className="text-lg font-bold">Delete room</h3>
           <p className="py-4">
-            Are you sure you want to delete room '{room.friendly_name}'? Its entities, scenes and pages will be deleted. Any panels in it will be moved to another room.
+            Are you sure you want to delete room '{room.friendly_name}'? Its entities and scenes will be deleted. Any panels in it will be moved to another room.
           </p>
           <div className="flex justify-end join">
             <button onClick={() => delete_confirm_dialog_ref.current?.close()} className="btn btn-neutral join-item">
@@ -279,16 +278,6 @@ export default function RoomPage({ room_id }: { room_id: number }) {
           <RoomLayoutCard roomId={room.id} />
         </div>
       </div>
-
-      <details className="mt-2 mb-4 p-4 bg-base-100 rounded-md shadow-lg">
-        <summary className="cursor-pointer text-xl">Page layout for older panel firmware</summary>
-        <div className="mt-4 flow-root">
-          <EntitiesPagesView room_id={room.id} type="scene" />
-        </div>
-        <div className="mt-4 flow-root">
-          <EntitiesPagesView room_id={room.id} type="entity" />
-        </div>
-      </details>
     </>
   );
 }

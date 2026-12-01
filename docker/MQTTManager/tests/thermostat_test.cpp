@@ -11,7 +11,7 @@ class HomeAssistantThermostatTest : public nspm_test::SendCaptureTest {
 protected:
   void SetUp() override {
     nspm_test::SendCaptureTest::SetUp();
-    row = std::make_unique<ScopedEntity>("thermostat", "Hallway heat pump", django_thermostat_data("climate.hallway"), 2, 8, 1);
+    row = std::make_unique<ScopedEntity>("thermostat", "Hallway heat pump", django_thermostat_data("climate.hallway"), 2);
     thermostat = std::make_unique<HomeAssistantThermostat>(row->id);
     home_assistant_service_calls(); // Drop anything sent while loading.
   }
@@ -41,8 +41,6 @@ static std::vector<std::string> values(const std::vector<ThermostatOptionHolder>
 TEST_F(HomeAssistantThermostatTest, loads_config_from_database) {
   EXPECT_EQ(thermostat->get_name(), "Hallway heat pump");
   EXPECT_EQ(thermostat->get_room_id(), 2);
-  EXPECT_EQ(thermostat->get_entity_page_id(), 8);
-  EXPECT_EQ(thermostat->get_entity_page_slot(), 1);
   EXPECT_EQ(thermostat->get_type(), MQTT_MANAGER_ENTITY_TYPE::THERMOSTAT);
   EXPECT_EQ(values(thermostat->get_supported_modes()), std::vector<std::string>({"off", "heat", "cool"}));
   EXPECT_EQ(values(thermostat->get_supported_fan_modes()), std::vector<std::string>({"auto", "high"}));

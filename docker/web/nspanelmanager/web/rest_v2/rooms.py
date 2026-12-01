@@ -122,30 +122,6 @@ def _build_errors_serializer():
 RoomErrorsSerializer = _build_errors_serializer()
 
 
-def create_entity_pages_for_room(room):
-    from web.models import RoomEntitiesPage
-
-    # Check if an existing scenes page exists, if it does not, create one
-    existing_pages = RoomEntitiesPage.objects.filter(room=room, is_scenes_page=True)
-    if not existing_pages.exists():
-        page = RoomEntitiesPage()
-        page.room = room
-        page.display_order = 0
-        page.page_type = 4
-        page.is_scenes_page = True
-        page.save()
-
-    # Check if an existing entities page exists, if it doesn not, create one.
-    existing_pages = RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False)
-    if not existing_pages.exists():
-        page = RoomEntitiesPage()
-        page.room = room
-        page.display_order = 0
-        page.page_type = 4
-        page.is_scenes_page = False
-        page.save()
-
-
 class RoomDetailSerializer(serializers.Serializer):
     """DRF's error body for a request it rejects before validation, e.g. invalid JSON or a failed CSRF check."""
 
@@ -220,9 +196,6 @@ class RoomListView(JsonErrorAPIView):
 
         room = serializer.save()
         logger.info("Room created: %s", room)
-
-        with transaction.atomic():
-            create_entity_pages_for_room(room)
 
         send_mqttmanager_reload_command()
         return Response(RoomSerializer(room).data, status=status.HTTP_201_CREATED)
@@ -382,11 +355,11 @@ class RoomLayoutErrorsSerializer(serializers.Serializer):
 
 
 def _light_groups(room):
-    """{entity id: "a" | "b" | ""} for the room's lights. A light saved before groups existed follows is_ceiling_light."""
+    """{entity id: "a" | "b" | ""} for the room's lights. A light with no valid group is in group "b", as in MQTTManager."""
     groups = {}
     for entity_id, entity_data in Entity.objects.filter(room=room, entity_type=Entity.EntityType.LIGHT).values_list("id", "entity_data"):
         group = entity_data.get("light_group")
-        groups[entity_id] = group if group in ("a", "b", "") else ("a" if entity_data.get("is_ceiling_light") else "b")
+        groups[entity_id] = group if group in ("a", "b", "") else "b"
     return groups
 
 

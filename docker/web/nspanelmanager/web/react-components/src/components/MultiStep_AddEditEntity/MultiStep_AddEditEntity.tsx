@@ -9,7 +9,7 @@ import MultiStep_AddEditEntity_Step3_Scene from "./entity_types/step3_edit_scene
 import MultiStep_AddEditEntity_Step3_MediaPlayer from "./entity_types/step3_edit_media_player";
 import MultiStep_AddEditEntity_Step3_Cover from "./entity_types/step3_edit_cover";
 import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore } from "../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../stores/RoomEntitiesStore";
 import { useSettingsStore } from "../../stores/SettingsStore";
 import { AnimatePresence } from "framer-motion";
 import { motion } from "framer-motion";
@@ -39,10 +39,7 @@ export interface formDataType {
 
 const MultiStep_AddOrEditEntity = ({
   room_id,
-  entities_page_id,
-  room_view_position,
   kind,
-  type,
   id,
   onComplete,
   onClose,
@@ -50,12 +47,8 @@ const MultiStep_AddOrEditEntity = ({
   setOpened,
 }: {
   room_id: number;
-  /** The old entities page and slot. Leave both out to add or edit a row without a page, as the Room layout card does. */
-  entities_page_id?: number;
-  room_view_position?: number;
-  /** Without an entities page: whether this adds or edits an entity or a scene. */
+  /** Whether this adds or edits an entity or a scene. */
   kind?: "entity" | "scene";
-  type: string;
   id?: number;
   onComplete?: () => void;
   onClose?: () => void;
@@ -65,17 +58,14 @@ const MultiStep_AddOrEditEntity = ({
   const [step, setStep] = useState(1);
   const defaultFormData = {
     room_id: room_id,
-    entities_page_id: entities_page_id,
-    room_view_position: room_view_position,
     controller: "",
-    type: type,
+    type: kind ?? "entity",
     entity_type: "",
     friendly_name: "",
     id: null,
   };
   const [formData, setFormData] = useState<formDataType>(defaultFormData);
-  const pageless = entities_page_id == null;
-  const [entitiesPageType, setEntitiesPageType] = useState<string>(pageless ? (kind ?? "entity") : "");
+  const kindOfRow = kind ?? "entity";
   // D13: a new entity in a custom-ordered room asks where it goes. The room's layout is only fetched while adding.
   const [placementChoice, setPlacementChoice] = useState<Placement>("group");
   const { layout } = useRoomLayout(id == null && opened ? room_id : null);
@@ -101,13 +91,11 @@ const MultiStep_AddOrEditEntity = ({
 
   useEffect(() => {
     if (id != null) {
-      const entityData = useEntitiesPagesStore.getState().entities.find((entity) => entity.id == id);
+      const entityData = useRoomEntitiesStore.getState().entities.find((entity) => entity.id == id);
       setFormData({ ...formData, ...entityData });
       setStep(3); // Entity already has all configuration. Simply show the final step.
     }
-    const entityPage = useEntitiesPagesStore.getState().entities_pages.find((page) => page.id == entities_page_id);
-    setEntitiesPageType(entityPage?.type ?? (pageless ? (kind ?? "entity") : ""));
-  }, [id, useEntitiesPagesStore.getState().entities, useEntitiesPagesStore.getState().entities_pages]);
+  }, [id, useRoomEntitiesStore.getState().entities]);
 
   // if (id != null && formData.id == null) {
   //   // Fetch existing entity type and populate base data.
@@ -126,7 +114,7 @@ const MultiStep_AddOrEditEntity = ({
       setOpened(false);
       if (onClose) onClose();
       if (id != null) {
-        const entityData = useEntitiesPagesStore.getState().entities.find((entity) => entity.id == id);
+        const entityData = useRoomEntitiesStore.getState().entities.find((entity) => entity.id == id);
         setFormData({ ...formData, ...entityData });
       }
       setStep(1);
@@ -160,17 +148,17 @@ const MultiStep_AddOrEditEntity = ({
   }, [contentRef]);
 
   useEffect(() => {
-    if (id == null && step == 1 && entitiesPageType == "scene") {
+    if (id == null && step == 1 && kindOfRow == "scene") {
       setFormData({ ...formData, entity_type: "scene" });
       setStep(2);
-    } else if (id != null && entitiesPageType == "scene") {
-      // A scene without a page isn't in the entities store's pages: take its controller from the scene itself.
-      const scene = pageless ? useEntitiesPagesStore.getState().scenes.find((candidate) => candidate.id == id) : undefined;
+    } else if (id != null && kindOfRow == "scene") {
+      // Take the controller from the scene itself.
+      const scene = useRoomEntitiesStore.getState().scenes.find((candidate) => candidate.id == id);
       const controller = scene ? (scene.controller == "nspm_scene" ? "nspm" : scene.controller) : undefined;
       setFormData({ ...formData, entity_type: "scene", ...(controller ? { controller } : {}) });
       setStep(3);
     }
-  }, [id, step, entitiesPageType]);
+  }, [id, step, kindOfRow]);
 
   return (
     <dialog ref={dialogRef} open={opened ?? false} onClose={onDialogClose} className="modal duration-200">
@@ -240,7 +228,7 @@ const MultiStep_AddOrEditEntity = ({
               <PlacementChoice value={placement} onChange={setPlacementChoice} typeLabel={TYPE_PLURALS[String(formData.entity_type)]} />
             )}
             {(() => {
-              if (id == null && step == 1 && entitiesPageType == "entity") {
+              if (id == null && step == 1 && kindOfRow == "entity") {
                 return <MultiStep_AddEditEntity_Step1 handleButtonSelectEvent={handleButtonSelectEvent} next_step={nextStep} />;
               }
 
@@ -259,8 +247,6 @@ const MultiStep_AddOrEditEntity = ({
                       <MultiStep_AddEditEntity_Step3_Light
                         controller={String(formData.controller)}
                         room_id={room_id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         id={id}
                         onComplete={onComplete}
                         placement={placement}
@@ -272,8 +258,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
@@ -284,8 +268,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
@@ -296,8 +278,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
@@ -308,8 +288,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
@@ -320,8 +298,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
@@ -332,8 +308,6 @@ const MultiStep_AddOrEditEntity = ({
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
-                        entities_page_id={entities_page_id}
-                        room_view_position={room_view_position}
                         onComplete={onComplete}
                         placement={placement}
                       />
