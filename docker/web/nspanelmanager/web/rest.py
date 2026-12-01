@@ -27,8 +27,8 @@ from .entity_data import (
     build_thermostat_entity_data,
 )
 from . import room_layout
-from .apps import create_entity_pages_for_room, send_mqttmanager_reload_command
-from .models import Entity, LightState, NSPanel, RelayGroup, Room, RoomEntitiesPage, Scene, Settings
+from .apps import send_mqttmanager_reload_command
+from .models import Entity, LightState, NSPanel, RelayGroup, Room, Scene, Settings
 
 ########################
 # Get entities section #
@@ -243,165 +243,6 @@ def rooms_get(request):
         return JsonResponse({"status": "error"}, status=500)
 
 
-# The entities page layouts the panel GUI has.
-from .entity_placement import PAGE_SIZES  # noqa: E402
-
-
-def get_page_size_error(page_type):
-    if page_type not in PAGE_SIZES:
-        return f"Unsupported page size {page_type!r}. Expected one of: {', '.join(map(str, PAGE_SIZES))}."
-    return None
-
-
-def put_room_entities_order(request, room_id):
-    if request.method == "PUT":
-        try:
-            data = json.loads(request.body)
-            for item in data["entities"] + data["scenes"]:
-                page = RoomEntitiesPage.objects.get(id=item["entities_page_id"])
-                if not 0 <= item["room_view_position"] < page.page_type:
-                    return JsonResponse({"status": "error", "message": f"room_view_position must be between 0 and {page.page_type - 1} on page {page.id}."}, status=400)
-            # All or nothing: a bad entry must not leave the entries before it already moved.
-            with transaction.atomic():
-                for entity in data["entities"]:
-                    db_entity = Entity.objects.get(id=entity["id"])
-                    db_entity.room_view_position = entity["room_view_position"]
-                    db_entity.entities_page_id = entity["entities_page_id"]
-                    db_entity.save()
-                for scene in data["scenes"]:
-                    db_scene = Scene.objects.get(id=scene["id"])
-                    db_scene.room_view_position = scene["room_view_position"]
-                    db_scene.entities_page_id = scene["entities_page_id"]
-                    db_scene.save()
-            send_mqttmanager_reload_command()
-            return JsonResponse({"status": "ok"}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    else:
-        return JsonResponse({"status": "error"}, status=405)
-
-
-def room_entities_pages(request, room_id):
-    if request.method == "GET":
-        try:
-            room = Room.objects.get(id=room_id)
-            pages = RoomEntitiesPage.objects.filter(room=room).order_by("display_order")
-            response = []
-            for page in pages:
-                response.append(
-                    {
-                        "id": page.id,
-                        "display_order": page.display_order,
-                        "number_of_entities": page.page_type,
-                        "type": "scene" if page.is_scenes_page else "entity",
-                        "room_id": room_id,
-                        "entities": [get_rest_entitiy_representation(entity.id) for entity in page.entity_set.all().order_by("room_view_position")],
-                        "scenes": [get_rest_scene_representation(entity.id) for entity in page.scene_set.all().order_by("room_view_position")],
-                    }
-                )
-            return JsonResponse({"status": "ok", "entities_pages": response}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    elif request.method == "PUT":
-        required_fields = ["is_scenes_page", "type"]
-        data = json.loads(request.body)
-
-        for field in required_fields:
-            if field not in data:
-                return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
-        page_size_error = get_page_size_error(data["type"])
-        if page_size_error:
-            return JsonResponse({"status": "error", "message": page_size_error}, status=400)
-
-        room = Room.objects.get(id=room_id)
-        pages = RoomEntitiesPage.objects.filter(room=room).order_by("display_order")
-        new_display_order = 0  # Default to zero of no pages exists
-        if len(pages) > 0:
-            new_display_order = pages[len(pages) - 1].display_order + 1
-
-        new_page = RoomEntitiesPage()
-        new_page.page_type = data["type"]
-        new_page.display_order = new_display_order
-        new_page.is_scenes_page = data["is_scenes_page"]
-        new_page.room = room
-        new_page.save()
-        send_mqttmanager_reload_command()
-        return JsonResponse({"status": "ok"}, status=200)
-    else:
-        return JsonResponse({"status": "error"}, status=405)
-
-
-def room_entities_page(request, page_id):
-    if request.method == "GET":
-        try:
-            page = RoomEntitiesPage.objects.get(id=page_id)
-            response = {
-                "status": "ok",
-                "entities": [],
-                "scenes": [],
-            }
-            for entity in page.entity_set.all().order_by("room_view_position"):
-                response["entities"].append(get_rest_entitiy_representation(entity.id))
-            for entity in page.scene_set.all().order_by("room_view_position"):
-                response["scenes"].append(get_rest_scene_representation(entity.id))
-            return JsonResponse(response, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    elif request.method == "PUT":
-        try:
-            data = json.loads(request.body)
-            db_page = RoomEntitiesPage.objects.get(id=page_id)
-            new_page_type = data.get("number_of_entities", db_page.page_type)
-            if new_page_type != db_page.page_type:
-                page_size_error = get_page_size_error(new_page_type)
-                if page_size_error:
-                    return JsonResponse({"status": "error", "message": page_size_error}, status=400)
-                # Shrinking must not leave entities in slots the panel no longer shows.
-                if db_page.entity_set.filter(room_view_position__gte=new_page_type).exists() or db_page.scene_set.filter(room_view_position__gte=new_page_type).exists():
-                    return JsonResponse({"status": "error", "message": f"Move or remove the entities in slots {new_page_type + 1} and above before shrinking this page."}, status=400)
-            db_page.page_type = new_page_type
-            db_page.display_order = data.get("display_order", db_page.display_order)
-            db_page.save()
-            send_mqttmanager_reload_command()
-            return JsonResponse({"status": "ok"}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    elif request.method == "DELETE":
-        try:
-            db_page = RoomEntitiesPage.objects.get(id=page_id)
-            db_page.delete()
-            send_mqttmanager_reload_command()
-            return JsonResponse({"status": "ok"}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    else:
-        return JsonResponse({"status": "error"}, status=405)
-
-
-def room_entities_pages_order(request):
-    if request.method == "PUT":
-        try:
-            json_data = json.loads(request.body)
-            if "order" not in json_data:
-                return JsonResponse({"status": "error", "message": "order field is required"}, status=400)
-            for page_id, display_order in json_data["order"]:
-                db_page = RoomEntitiesPage.objects.get(id=page_id)
-                db_page.display_order = display_order
-                db_page.save()
-            send_mqttmanager_reload_command()
-            return JsonResponse({"status": "ok"}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    else:
-        return JsonResponse({"status": "error"}, status=405)
-
-
 ####################
 # NSPanel REST API #
 ####################
@@ -458,60 +299,6 @@ def nspanel_deny(request, nspanel_id):
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
-
-
-########################
-### Global functions ###
-########################
-
-
-def global_entities_pages(request):
-    if request.method == "GET":
-        try:
-            pages = RoomEntitiesPage.objects.filter(room=None).order_by("display_order")
-            response = []
-            for page in pages:
-                response.append(
-                    {
-                        "id": page.id,
-                        "display_order": page.display_order,
-                        "number_of_entities": page.page_type,
-                        "type": "scene" if page.is_scenes_page else "entity",
-                        "room_id": None,
-                        "entities": [get_rest_entitiy_representation(entity.id) for entity in page.entity_set.all().order_by("room_view_position")],
-                        "scenes": [get_rest_scene_representation(entity.id) for entity in page.scene_set.all().order_by("room_view_position")],
-                    }
-                )
-            return JsonResponse({"status": "ok", "entities_pages": response}, status=200)
-        except Exception as ex:
-            logging.exception(ex)
-            return JsonResponse({"status": "error"}, status=500)
-    elif request.method == "PUT":
-        required_fields = ["is_scenes_page", "type"]
-        data = json.loads(request.body)
-
-        for field in required_fields:
-            if field not in data:
-                return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
-        page_size_error = get_page_size_error(data["type"])
-        if page_size_error:
-            return JsonResponse({"status": "error", "message": page_size_error}, status=400)
-
-        pages = RoomEntitiesPage.objects.filter(room=None).order_by("display_order")
-        new_display_order = 0  # Default to zero of no pages exists
-        if len(pages) > 0:
-            new_display_order = pages[len(pages) - 1].display_order + 1
-
-        new_page = RoomEntitiesPage()
-        new_page.page_type = data["type"]
-        new_page.display_order = new_display_order
-        new_page.is_scenes_page = data["is_scenes_page"]
-        new_page.room = None
-        new_page.save()
-        send_mqttmanager_reload_command()
-        return JsonResponse({"status": "ok"}, status=200)
-    else:
-        return JsonResponse({"status": "error"}, status=405)
 
 
 ######################
@@ -590,7 +377,6 @@ def room_create(request):
                 new_room = Room()
                 new_room.friendly_name = data["name"]
                 new_room.save()
-                create_entity_pages_for_room(new_room)
             send_mqttmanager_reload_command()
             return JsonResponse({"status": "ok", "room_id": new_room.id}, status=200)
         except Exception as ex:
@@ -610,8 +396,6 @@ def get_rest_scene_representation(scene_id):
         "friendly_name": scene.friendly_name,
         "type": "scene",
         "room_id": scene.room.id if scene.room != None else None,
-        "entities_page_id": scene.entities_page.id if scene.entities_page != None else None,
-        "room_view_position": scene.room_view_position,
         "controller": scene.scene_type,
         "scene_type": scene.scene_type,
         "backend_name": scene.backend_name,  # Name for OpenHAB or Home Assistant entity to activate
@@ -741,7 +525,7 @@ def get_scene(request, scene_id):
             return JsonResponse(
                 {
                     "status": "success",
-                    "result": {"id": scene.id, "room_id": scene.room_id, "friendly_name": scene.friendly_name, "type": "scene", "controller": scene.scene_type, "backend_name": scene.backend_name, "entities_page_id": scene.entities_page_id, "room_view_position": scene.room_view_position},
+                    "result": {"id": scene.id, "room_id": scene.room_id, "friendly_name": scene.friendly_name, "type": "scene", "controller": scene.scene_type, "backend_name": scene.backend_name},
                 }
             )
         elif request.method == "DELETE":
@@ -790,49 +574,6 @@ def place_new_row(row, room, data):
         row.room_order = room_layout.next_end_order(room)
 
 
-def get_placement_error(obj, room, entities_page, room_view_position):
-    """Return why obj (an Entity or Scene) cannot go in that slot, or None if it can.
-
-    Only a new or changed placement is checked, so entities saved before these checks
-    existed can still be edited without being moved.
-    """
-    room_id = room.id if room else None
-    if obj.pk is not None and (obj.room_id, obj.entities_page_id, obj.room_view_position) == (room_id, entities_page.id, room_view_position):
-        return None
-    if entities_page.room_id != room_id:
-        return "The entities page belongs to a different room."
-    if not 0 <= room_view_position < entities_page.page_type:
-        return f"room_view_position must be between 0 and {entities_page.page_type - 1} on this page."
-    if type(obj).objects.filter(entities_page=entities_page, room_view_position=room_view_position).exclude(pk=obj.pk).exists():
-        return "That position on the page is already taken."
-    return None
-
-
-def apply_page_slot(obj, room, data):
-    """Set obj's old entities page and slot from the request, or return why it can't. Both are optional.
-
-    Without them a new row gets no page and slot 0, and an existing row keeps its page and slot (it only
-    loses them when it moves to another room). They are the old placement, which the room layout replaces.
-    """
-    page_id = data.get("entities_page_id")
-    room_view_position = data.get("room_view_position")
-    if page_id is None and room_view_position is None:
-        if obj.pk is None or obj.room_id != (room.id if room else None):
-            obj.entities_page = None
-            obj.room_view_position = 0
-        return None
-    if page_id is None or room_view_position is None:
-        return "entities_page_id and room_view_position must be given together."
-    entities_page = RoomEntitiesPage.objects.get(id=int(page_id))
-    room_view_position = int(room_view_position)
-    placement_error = get_placement_error(obj, room, entities_page, room_view_position)
-    if placement_error:
-        return placement_error
-    obj.entities_page = entities_page
-    obj.room_view_position = room_view_position
-    return None
-
-
 def get_rest_entitiy_representation(entity_id):
     entity = Entity.objects.get(id=entity_id)
     return {
@@ -841,8 +582,6 @@ def get_rest_entitiy_representation(entity_id):
         "type": "entity",
         "entity_type": entity.entity_type,
         "room_id": entity.room_id,
-        "entities_page_id": entity.entities_page_id,
-        "room_view_position": entity.room_view_position,
         "controller": entity.entity_data["controller"],
         **entity.entity_data,
     }
@@ -895,7 +634,6 @@ def put_light_entity(request):
             "can_rgb",
             "controlled_by_nspanel_main_page",
             "home_assistant_name",
-            "is_ceiling_light",
             "openhab_item_color_temp",
             "openhab_item_dimmer",
             "openhab_item_switch",
@@ -908,9 +646,12 @@ def put_light_entity(request):
         for field in required_light_fields:
             if field not in data:
                 return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
-        # Optional: older clients send only is_ceiling_light, and the group follows it.
+        # Optional: left out, an existing light keeps its group and a new one is in group B.
         light_group = data.get("light_group")
-        if light_group is not None and light_group not in LIGHT_GROUPS:
+        if light_group is None:
+            existing = Entity.objects.filter(id=int(data["id"])).first() if data.get("id") else None
+            light_group = existing.entity_data.get("light_group", "b") if existing is not None else "b"
+        if light_group not in LIGHT_GROUPS:
             return JsonResponse({"status": "error", "message": 'light_group must be "a", "b" or "".'}, status=400)
 
         controller_error = get_controller_error(Entity.EntityType.LIGHT, data["controller"])
@@ -929,7 +670,6 @@ def put_light_entity(request):
             can_dim=str(data["can_dim"]).lower() == "true",
             can_color_temperature=str(data["can_color_temperature"]).lower() == "true",
             can_rgb=str(data["can_rgb"]).lower() == "true",
-            is_ceiling_light=str(data["is_ceiling_light"]).lower() == "true",
             light_group=light_group,
             controlled_by_nspanel_main_page=str(data["controlled_by_nspanel_main_page"]).lower() == "true",
         )
@@ -940,9 +680,6 @@ def put_light_entity(request):
             new_light.entity_type = Entity.EntityType.LIGHT
 
         room = Room.objects.get(id=int(data["room_id"]))
-        slot_error = apply_page_slot(new_light, room, data)
-        if slot_error:
-            return JsonResponse({"status": "error", "message": slot_error}, status=400)
 
         new_light.friendly_name = data["friendly_name"]
         new_light.room = room
@@ -1007,9 +744,6 @@ def put_switch_entity(request):
             new_switch.entity_type = Entity.EntityType.SWITCH
 
         room = Room.objects.get(id=int(data["room_id"]))
-        slot_error = apply_page_slot(new_switch, room, data)
-        if slot_error:
-            return JsonResponse({"status": "error", "message": slot_error}, status=400)
 
         new_switch.friendly_name = data["friendly_name"]
         new_switch.room = room
@@ -1076,9 +810,6 @@ def put_button_entity(request):
             new_button.entity_type = Entity.EntityType.BUTTON
 
         room = Room.objects.get(id=int(data["room_id"]))
-        slot_error = apply_page_slot(new_button, room, data)
-        if slot_error:
-            return JsonResponse({"status": "error", "message": slot_error}, status=400)
 
         new_button.friendly_name = data["friendly_name"]
         new_button.room = room
@@ -1177,9 +908,6 @@ def put_thermostat_entity(request):
             new_thermostat.entity_type = Entity.EntityType.THERMOSTAT
 
         room = Room.objects.get(id=int(data["room_id"]))
-        slot_error = apply_page_slot(new_thermostat, room, data)
-        if slot_error:
-            return JsonResponse({"status": "error", "message": slot_error}, status=400)
 
         new_thermostat.friendly_name = data["friendly_name"]
         new_thermostat.room = room
@@ -1260,11 +988,9 @@ def put_media_player_entity(request):
 
         try:
             room_id = int(data["room_id"])
-            entities_page_id = int(data["entities_page_id"]) if data.get("entities_page_id") is not None else None
-            room_view_position = int(data["room_view_position"]) if data.get("room_view_position") is not None else None
             media_player_id = int(data["id"]) if data.get("id") else None
         except (TypeError, ValueError):
-            return JsonResponse({"status": "error", "message": "room_id, entities_page_id, room_view_position and id must be integers."}, status=400)
+            return JsonResponse({"status": "error", "message": "room_id and id must be integers."}, status=400)
 
         if media_player_id is not None:
             # Only update existing media players, never another type of entity that happens to have this ID.
@@ -1281,24 +1007,6 @@ def put_media_player_entity(request):
         if room is None:
             return JsonResponse({"status": "error", "message": f"No room with id {room_id}."}, status=404)
 
-        # The old entities page and slot are optional, see apply_page_slot. When given, the slot must be valid and free.
-        if (entities_page_id is None) != (room_view_position is None):
-            return JsonResponse({"status": "error", "message": "entities_page_id and room_view_position must be given together."}, status=400)
-        entities_page = None
-        if entities_page_id is not None:
-            entities_page = RoomEntitiesPage.objects.filter(id=entities_page_id).first()
-            if entities_page is None:
-                return JsonResponse({"status": "error", "message": f"No entities page with id {entities_page_id}."}, status=404)
-            if entities_page.room_id != room.id or entities_page.is_scenes_page:
-                return JsonResponse({"status": "error", "message": f"Entities page {entities_page_id} is not an entities page in room {room_id}."}, status=400)
-            if room_view_position < 0 or room_view_position >= entities_page.page_type:
-                return JsonResponse({"status": "error", "message": f"room_view_position must be between 0 and {entities_page.page_type - 1} for entities page {entities_page_id}."}, status=400)
-
-            # The slot must be free. Updating a media player in place keeps its own slot.
-            slot_taken = Entity.objects.filter(entities_page=entities_page, room_view_position=room_view_position).exclude(id=new_media_player.id).exists() or Scene.objects.filter(entities_page=entities_page, room_view_position=room_view_position).exists()
-            if slot_taken:
-                return JsonResponse({"status": "error", "message": f"Slot {room_view_position} on entities page {entities_page_id} is already in use."}, status=409)
-
         # Without a volume step in the request, an existing media player keeps its step and a new one gets 5%.
         if volume_step is None:
             volume_step = new_media_player.entity_data.get("volume_step", MEDIA_PLAYER_DEFAULT_VOLUME_STEP)
@@ -1313,11 +1021,6 @@ def put_media_player_entity(request):
         )
         new_media_player.friendly_name = data["friendly_name"]
         new_media_player.room = room
-        if entities_page is not None:
-            new_media_player.entities_page = entities_page
-            new_media_player.room_view_position = room_view_position
-        else:
-            apply_page_slot(new_media_player, room, data)
         new_media_player.entity_data = entity_data
         place_new_row(new_media_player, room, data)
         new_media_player.save()
@@ -1393,11 +1096,9 @@ def put_cover_entity(request):
 
         try:
             room_id = int(data["room_id"])
-            entities_page_id = int(data["entities_page_id"]) if data.get("entities_page_id") is not None else None
-            room_view_position = int(data["room_view_position"]) if data.get("room_view_position") is not None else None
             cover_id = int(data["id"]) if data.get("id") else None
         except (TypeError, ValueError):
-            return JsonResponse({"status": "error", "message": "room_id, entities_page_id, room_view_position and id must be integers."}, status=400)
+            return JsonResponse({"status": "error", "message": "room_id and id must be integers."}, status=400)
 
         if cover_id is not None:
             new_cover = Entity.objects.filter(id=cover_id).first()
@@ -1412,23 +1113,6 @@ def put_cover_entity(request):
         room = Room.objects.filter(id=room_id).first()
         if room is None:
             return JsonResponse({"status": "error", "message": f"No room with id {room_id}."}, status=404)
-
-        # The old entities page and slot are optional, see apply_page_slot.
-        if (entities_page_id is None) != (room_view_position is None):
-            return JsonResponse({"status": "error", "message": "entities_page_id and room_view_position must be given together."}, status=400)
-        entities_page = None
-        if entities_page_id is not None:
-            entities_page = RoomEntitiesPage.objects.filter(id=entities_page_id).first()
-            if entities_page is None:
-                return JsonResponse({"status": "error", "message": f"No entities page with id {entities_page_id}."}, status=404)
-            if entities_page.room_id != room.id:
-                return JsonResponse({"status": "error", "message": f"Entities page {entities_page_id} belongs to another room."}, status=400)
-            if entities_page.is_scenes_page:
-                return JsonResponse({"status": "error", "message": "Covers cannot be placed on a scenes page."}, status=400)
-
-            placement_error = get_placement_error(new_cover, room, entities_page, room_view_position)
-            if placement_error:
-                return JsonResponse({"status": "error", "message": placement_error}, status=400)
 
         entity_data = build_cover_entity_data(
             controller=data["controller"],
@@ -1447,11 +1131,6 @@ def put_cover_entity(request):
         if not new_cover.friendly_name:
             return JsonResponse({"status": "error", "message": "friendly_name must not be empty."}, status=400)
         new_cover.room = room
-        if entities_page is not None:
-            new_cover.entities_page = entities_page
-            new_cover.room_view_position = room_view_position
-        else:
-            apply_page_slot(new_cover, room, data)
         new_cover.entity_data = entity_data
         place_new_row(new_cover, room, data)
         new_cover.save()
@@ -1508,9 +1187,6 @@ def put_scene_entity(request):
             new_scene = Scene()
 
         room = Room.objects.get(id=int(data["room_id"])) if data["room_id"] else None
-        slot_error = apply_page_slot(new_scene, room, data)
-        if slot_error:
-            return JsonResponse({"status": "error", "message": slot_error}, status=400)
 
         new_scene.friendly_name = data["friendly_name"]
         new_scene.room = room

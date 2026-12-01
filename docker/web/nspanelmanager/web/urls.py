@@ -37,7 +37,6 @@ urlpatterns = [
     path("entities/relay_groups/add_relay", views.add_nspanel_relay_to_group, name="add_nspanel_relay_to_group"),
     path("entities/relay_groups/delete_relay/<int:relay_binding_id>", views.delete_relay_group_binding, name="delete_relay_group_binding"),
     path("entities/relay_groups/delete/<int:relay_group_id>", views.delete_relay_group, name="delete_relay_group"),
-    path("entities/global_scenes", views.global_scenes, name="global_scenes"),
     path("entities/weather_and_time", views.weather_and_time, name="weather_and_time"),
     path("denied_nspanels", views.denied_nspanels, name="denied_nspanels"),
     path("unblock_nspanel/<int:nspanel_id>", views.unblock_nspanel, name="unblock_nspanel"),
@@ -69,15 +68,9 @@ urlpatterns = [
     path("rest/nspanel/<int:nspanel_id>", rest.nspanel_delete, name="delete_nspanel"),
     path("rest/nspanel/<int:nspanel_id>/accept", rest.nspanel_accept, name="nspanel_accept"),
     path("rest/nspanel/<int:nspanel_id>/deny", rest.nspanel_deny, name="nspanel_deny"),
-    # Global URLs
-    path("rest/global/entities_pages", rest.global_entities_pages, name="rest_global_entities_pages"),
-    path("rest/entities_pages/order", rest.room_entities_pages_order, name="rest_room_entities_pages_order"),
     # Room URLs
     path("rest/rooms/<int:room_id>", rest.room_delete, name="rest_room_delete"),
     path("rest/rooms/<int:room_id>/entities", rest.room_entities, name="rest_room_entities"),
-    path("rest/rooms/<int:room_id>/entities/order", rest.put_room_entities_order, name="rest_put_room_entities_order"),
-    path("rest/rooms/<int:room_id>/entities_pages", rest.room_entities_pages, name="rest_room_entities_pages"),
-    path("rest/entities_pages/<int:page_id>", rest.room_entities_page, name="rest_room_entities_page"),
     path("rest/rooms", rest.rooms, name="rest_rooms_create"),
     # Settings URLs
     path("rest/settings", rest.settings, name="rest_settings"),
@@ -122,15 +115,9 @@ urlpatterns = [
     ### HTMX "API" URLs ###
     #######################
     path("htmx/unblock_nspanel/<int:nspanel_id>", htmx.unblock_nspanel, name="htmx_unblock_nspanel"),
-    path("htmx/partial/select_new_entity_type_react/<int:entities_page_id>/<int:room_view_position>", htmx.partial_add_entity_to_entities_page_select_entity_type_react, name="htmx_partial_select_new_entity_type_react"),
-    path("htmx/partial/select_new_entity_type/<str:action>/<str:action_args>", htmx.partial_add_entity_to_entities_page_select_entity_type, name="htmx_partial_select_new_entity_type"),
-    path("htmx/partial/select_new_entity_source/<str:action>/<str:action_args>", htmx.partial_add_entity_to_entities_page_select_entity_source, name="htmx_partial_select_new_entity_source"),
-    path("htmx/partial/select_new_entity_config_modal/<str:entity_source>", htmx.partial_add_entity_to_entities_page_config_modal, name="htmx_partial_select_new_entity_config"),
     path("htmx/partial/select_new_entity_item_list/<str:action>/<str:action_args>", htmx.partial_select_new_entity_item_list, name="htmx_partial_select_new_entity_item_list"),
     path("htmx/partial/select_new_outside_temperature_sensor", htmx.partial_select_new_outside_temperature_sensor, name="htmx_partial_select_new_outside_temperature_sensor"),
     path("htmx/partial/add_light_entity_to_room/<int:room_id>", htmx.partial_entity_add_light_entity, name="htmx_partial_add_light_entity"),
-    path("htmx/partial/edit_light_entity_in_room/<int:light_id>", htmx.partial_entity_edit_light_entity, name="htmx_partial_edit_light_entity"),
-    path("htmx/partial/edit_scene_entity/<int:scene_id>", htmx.partial_entity_edit_scene_entity, name="htmx_partial_edit_scene_entity"),
     path("htmx/partial/reorder_rooms", htmx.partial_reorder_rooms, name="htmx_partial_reorder_rooms"),
     path("htmx/partial/select_room_temperature_sensor_from_list/<str:entity_source>/<int:room_id>", htmx.select_room_temperature_sensor_from_list, name="htmx_partial_select_room_temperature_sensor_from_list"),
     path("htmx/partial/select_room_temperature_sensor_provider/<int:room_id>", htmx.select_room_temperature_sensor_provider, name="htmx_partial_select_room_temperature_sensor_provider"),

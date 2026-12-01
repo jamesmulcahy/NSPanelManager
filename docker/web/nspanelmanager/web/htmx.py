@@ -32,14 +32,11 @@ from web.views import get_base_data, get_file_md5sum, relay_groups
 from .api import get_all_available_entities
 from .apps import send_mqttmanager_reload_command, start_mqtt_manager
 from .models import (
-    Entity,
     Message,
     NSPanel,
     RelayGroup,
     RelayGroupBinding,
     Room,
-    RoomEntitiesPage,
-    Scene,
     Settings,
 )
 
@@ -319,92 +316,6 @@ def partial_entity_add_light_entity(request):
     return render(request, "partial/select_entity/entity_add_or_edit_light_to_room.html", data)
 
 
-def partial_entity_edit_light_entity(request, light_id):
-    light = Entity.objects.get(id=light_id)
-
-    request.session["action"] = "ADD_LIGHT_TO_ROOM"
-    request.session["action_args"] = json.dumps(
-        {
-            "entity_id": light_id,
-            "room_id": light.room.id,
-            "page_id": light.entities_page.id,
-            "page_slot": light.room_view_position,
-        }
-    )
-
-    entity_data = light.entity_data
-    data = {
-        "light": light,
-        "entity_name": light.friendly_name,
-        "entity_source": entity_data["controller"],
-        "controlled_by_nspanel_main_page": entity_data.get("controlled_by_nspanel_main_page", True),
-        "can_color_temperature": entity_data.get("can_color_temperature", False),
-        "can_rgb": entity_data.get("can_rgb", False),
-        "home_assistant_item": entity_data.get("home_assistant_name", ""),
-        "openhab_brightness_item": "",  # Set below
-        "openhab_color_temperature_item": entity_data.get("openhab_item_color_temp", ""),
-        "openhab_rgb_item": entity_data.get("openhab_item_rgb", ""),
-        "openhab_items": [],
-        "home_assistant_items": [],
-    }
-
-    if entity_data.get("can_dim", False):
-        data["control_mode"] = "dimmable"
-        data["openhab_brightness_item"] = entity_data.get("openhab_item_dimmer", "")
-    else:
-        data["control_mode"] = "switch"
-        data["openhab_brightness_item"] = entity_data.get("openhab_item_switch", "")
-
-    if data["entity_source"] == "home_assistant":
-        ha_items = web.home_assistant_api.get_all_home_assistant_items({"type": ["light", "switch"]})
-        if len(ha_items["errors"]) == 0:
-            data["home_assistant_items"] = ha_items["items"]
-        else:
-            return JsonResponse(
-                {"status": "error", "text": "Failed to get items from Home Assistant!"},
-                status=500,
-            )
-    elif data["entity_source"] == "openhab":
-        openhab_items = web.openhab_api.get_all_openhab_items()
-        if len(openhab_items["errors"]) > 0:
-            return JsonResponse(
-                {
-                    "status": "error",
-                    "text": "Failed to fetch OpenHAB items. Check logs for more information.",
-                },
-                status=500,
-            )
-        else:
-            data["openhab_items"] = openhab_items["items"]
-
-    return render(request, "partial/select_entity/entity_add_or_edit_light_to_room.html", data)
-
-
-def partial_entity_edit_scene_entity(request, scene_id):
-    scene = Scene.objects.get(id=scene_id)
-
-    action_args = {
-        "entity_id": scene.id,
-        "page_id": scene.entities_page.id,
-        "page_slot": scene.room_view_position,
-    }
-    # If scene is not a global scene (ie. room is set) then also add room_id
-    if scene.room:
-        action_args["room_id"] = scene.room.id
-
-    request.session["action"] = "ADD_SCENE_TO_NSPANEL_ENTITY_PAGE"
-    request.session["action_args"] = json.dumps(action_args)
-
-    data = {
-        "scene": scene,
-        "edit_scene_id": scene.id,
-        "entity": {
-            "name": scene.friendly_name,
-        },
-    }
-    return render(request, "partial/select_entity/entity_add_or_edit_scene.html", data)
-
-
 def partial_entity_add_scene_entity(request):
     # TODO: Move "get_all_available_entities" from api.py to seperate files
     data = {
@@ -437,83 +348,6 @@ def partial_entity_add_scene_entity(request):
         logging.error("Unknown entity source! Source: " + data["entity_source"])
 
     return render(request, "partial/select_entity/entity_add_or_edit_scene.html", data)
-
-
-def get_entity_in_page_slot(page_id, slot_id):
-    page = RoomEntitiesPage.objects.get(id=page_id)
-    entities = Entity.objects.filter(entities_page=page, room_view_position=slot_id)
-    if entities.count() > 0:
-        return entities[0]
-
-    entities = Scene.objects.filter(entities_page=page, room_view_position=slot_id)
-    if entities.count() > 0:
-        return entities[0]
-
-    return None
-
-
-@csrf_exempt
-def partial_add_entity_to_entities_page_select_entity_type_react(request, entities_page_id, room_view_position):
-    entities_page = RoomEntitiesPage.objects.get(id=entities_page_id)
-    return render(
-        request,
-        "partial/react_add_edit_entity.html",
-        {
-            "room_id": entities_page.room.id,
-            "entities_page_id": entities_page_id,
-            "room_view_position": room_view_position,
-        },
-    )
-
-
-@csrf_exempt
-def partial_add_entity_to_entities_page_select_entity_type(request, action, action_args):
-    data = {"action": action, "action_args": action_args}
-    return render(request, "partial/add_entity_to_entities_page_select_entity_type.html", data)
-
-
-@csrf_exempt
-def partial_add_entity_to_entities_page_select_entity_source(request, action, action_args):
-    request.session["action"] = action
-    request.session["action_args"] = action_args
-
-    is_home_assistant_configured = False
-    is_openhab_configured = False
-    if get_setting_with_default("home_assistant_address") != "" and get_setting_with_default("home_assistant_token") != "":
-        is_home_assistant_configured = True
-    if get_setting_with_default("openhab_address") != "" and get_setting_with_default("openhab_token") != "":
-        is_openhab_configured = True
-
-    data = {
-        "action": action,
-        "action_args": action_args,
-        "is_home_assistant_configured": is_home_assistant_configured,
-        "is_openhab_configured": is_openhab_configured,
-        "home_assistant_supported_entity_types": [
-            "ADD_SCENE_TO_NSPANEL_ENTITY_PAGE",
-        ],
-        "openhab_supported_entity_types": [
-            "ADD_SCENE_TO_NSPANEL_ENTITY_PAGE",
-        ],
-        "manual_supported_entity_types": ["ADD_BUTTON_TO_ROOM"],
-    }
-
-    return render(request, "partial/add_entity_to_entities_page_select_entity_source.html", data)
-
-
-@csrf_exempt
-def partial_add_entity_to_entities_page_config_modal(request, entity_source):
-    request.session["entity_source"] = entity_source
-    if request.session["action"] == "ADD_SCENE_TO_NSPANEL_ENTITY_PAGE":
-        return partial_entity_add_scene_entity(request)
-    else:
-        return JsonResponse(
-            {
-                "status": "error",
-                "text": "Unknown action! Action: " + request.session["action"],
-            },
-            status=500,
-        )
 
 
 @csrf_exempt

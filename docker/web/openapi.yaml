@@ -1196,12 +1196,8 @@ components:
             $ref: '#/components/schemas/SkippedEntity'
           description: Entities imported by someone else since the candidates were
             listed.
-        pages_added:
-          type: integer
-          description: Entity pages created because the rooms had too few free slots.
       required:
       - created
-      - pages_added
       - skipped
     ImportedEntity:
       type: object
@@ -1212,15 +1208,9 @@ components:
           type: integer
         room_id:
           type: integer
-        page_id:
-          type: integer
-        position:
-          type: integer
       required:
       - entity_id
       - entity_pk
-      - page_id
-      - position
       - room_id
     KindEnum:
       enum:
