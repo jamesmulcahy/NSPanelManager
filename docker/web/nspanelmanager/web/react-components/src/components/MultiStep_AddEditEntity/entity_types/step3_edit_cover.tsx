@@ -5,7 +5,7 @@ import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-import { useEntitiesPagesStore } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect } from "react";
 import { Notify } from "../../NSPanelToastContainer";
 
@@ -15,8 +15,6 @@ const schema = z
     type: z.string(),
     entity_type: z.string(),
     room_id: z.number(),
-    entities_page_id: z.number().nullable().optional(),
-    room_view_position: z.number().nullable().optional(),
     friendly_name: z.string().min(1),
     controller: z.string(),
     home_assistant_name: z.string(),
@@ -82,8 +80,6 @@ const selectStyles = {
 const MultiStep_AddEditEntity_Step3_Cover = ({
   controller,
   room_id,
-  entities_page_id,
-  room_view_position,
   id,
   onComplete,
   placement,
@@ -92,8 +88,6 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
   controller: string;
   room_id: number;
   /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
-  entities_page_id?: number;
-  room_view_position?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
   placement?: "group" | "end";
@@ -105,8 +99,6 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
     entity_type: "cover",
     friendly_name: "",
     room_id: room_id,
-    entities_page_id: entities_page_id,
-    room_view_position: room_view_position,
     home_assistant_name: "",
     openhab_item: "",
     openhab_tilt_item: "",
@@ -157,7 +149,7 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
     return cookieValue;
   }
 
-  const entity = useEntitiesPagesStore((s) => s.entities.find((e) => e.id == id));
+  const entity = useRoomEntitiesStore((s) => s.entities.find((e) => e.id == id));
   useEffect(() => {
     if (!entity) return;
     reset({ ...defaultValues, ...entity });

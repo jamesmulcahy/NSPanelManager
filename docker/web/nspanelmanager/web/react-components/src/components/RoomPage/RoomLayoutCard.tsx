@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { api, getCookie, type RoomLayout, type RoomLayoutItem, type RoomLayoutUpdateRequest } from "../../api/client";
-import { useEntitiesPagesStore, type IEntityOrSceneData } from "../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore, type IEntityOrSceneData } from "../../stores/RoomEntitiesStore";
 import MultiStep_AddOrEditEntity from "../MultiStep_AddEditEntity/MultiStep_AddEditEntity";
 import { ErrorBanner, Loading } from "../HomeAssistantSyncPage/common";
 import { errorMessage } from "../HomeAssistantSyncPage/sync";
@@ -35,14 +35,6 @@ export function moveItem<T>(order: T[], from: number, to: number): T[] {
 
 /** What the add/edit dialog is open for. Without an id it adds. */
 type Editor = { kind: "entity" | "scene"; id?: number };
-
-/** An edit form must not send an entities page or slot, so the row keeps its own: leave them out of what the form starts from. */
-function withoutPlacement<T extends object>(row: T): T {
-  const rest: Record<string, unknown> = { ...(row as Record<string, unknown>) };
-  delete rest.entities_page_id;
-  delete rest.room_view_position;
-  return rest as T;
-}
 
 function Row({ item, index, pageNumber, firstOfPage, disabled, last, groupName, onMove, onEdit, onDelete }: {
   item: RoomLayoutItem;
@@ -154,7 +146,7 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
     if (!ok) setLayout(before);
   }
 
-  /** Opens the edit form for a row. The form reads the row from the entities store, which only has rows on a page, so load it from the server first. */
+  /** Opens the edit form for a row. The form reads the row from the entities store, so load it from the server first. */
   async function edit(item: RoomLayoutItem) {
     setErrors([]);
     try {
@@ -163,9 +155,9 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
       if (!response.ok) throw new Error(body?.message ?? body?.error ?? `HTTP ${response.status}`);
       if (item.kind === "scene") {
         const scene = body.result;
-        useEntitiesPagesStore.getState().upsertScene(withoutPlacement({ ...scene, scene_type: scene.controller }) as IEntityOrSceneData);
+        useRoomEntitiesStore.getState().upsertScene({ ...scene, scene_type: scene.controller } as IEntityOrSceneData);
       } else {
-        useEntitiesPagesStore.getState().upsertEntity(withoutPlacement(body) as IEntityOrSceneData);
+        useRoomEntitiesStore.getState().upsertEntity(body as IEntityOrSceneData);
       }
       setEditor({ kind: item.kind, id: item.id });
     } catch (caught) {
@@ -332,7 +324,6 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
           key={`${editor.kind}-${editor.id ?? "new"}`}
           room_id={roomId}
           kind={editor.kind}
-          type={editor.kind}
           id={editor.id}
           opened={true}
           setOpened={(opened) => !opened && setEditor(null)}

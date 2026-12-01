@@ -6,7 +6,7 @@ import { fakeServer, ok, type Handler } from "../HomeAssistantSyncPage/fakeServe
 import RoomLayoutCard, { moveItem } from "./RoomLayoutCard";
 import { layoutErrorMessages } from "./roomLayout";
 import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore } from "../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore } from "../../stores/RoomEntitiesStore";
 import { useSettingsStore } from "../../stores/SettingsStore";
 
 vi.mock("../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
@@ -65,7 +65,7 @@ beforeEach(() => {
   overrides = {};
   useSettingsStore.setState({ status: "loaded", settings: { home_assistant_token_set: true, openhab_token_set: true } as Settings });
   useAvailableEntitiesStore.setState({ status: "loaded", home_assistant_entities: [], home_assistant_options: [], openhab_items: [], openhab_options: [] });
-  useEntitiesPagesStore.setState({ entities: [], scenes: [], entities_pages: [] });
+  useRoomEntitiesStore.setState({ entities: [], scenes: [] });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -272,15 +272,12 @@ describe("managing entities and scenes", { timeout: 20000 }, () => {
     type: "entity",
     entity_type: "light",
     room_id: 7,
-    entities_page_id: 3,
-    room_view_position: 2,
     controller: "home_assistant",
     home_assistant_name: "light.island",
     can_dim: true,
     can_color_temperature: false,
     can_rgb: false,
     controlled_by_nspanel_main_page: true,
-    is_ceiling_light: false,
     light_group: "b",
     ...overrides,
   });
@@ -317,8 +314,6 @@ describe("managing entities and scenes", { timeout: 20000 }, () => {
     await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
     const { values } = server.calls("PUT", "/rest/entities/lights")[0].body as { values: Record<string, unknown> };
     expect(values).toMatchObject({ room_id: 7, friendly_name: "Reading lamp", entity_type: "light" });
-    expect(values).not.toHaveProperty("entities_page_id");
-    expect(values).not.toHaveProperty("room_view_position");
     expect(values).not.toHaveProperty("placement"); // automatic room
     await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
   });
@@ -356,7 +351,6 @@ describe("managing entities and scenes", { timeout: 20000 }, () => {
     await waitFor(() => expect(server.calls("PUT", "/rest/entities/scenes")).toHaveLength(1));
     const body = server.calls("PUT", "/rest/entities/scenes")[0].body as Record<string, unknown>;
     expect(body).toMatchObject({ room_id: 7, friendly_name: "Calm", scene_type: "home_assistant" });
-    expect(body).not.toHaveProperty("entities_page_id");
     await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
   });
 
@@ -375,14 +369,12 @@ describe("managing entities and scenes", { timeout: 20000 }, () => {
 
     await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
     const { values } = server.calls("PUT", "/rest/entities/lights")[0].body as { values: Record<string, unknown> };
-    expect(values).toMatchObject({ id: 1, light_group: "a", is_ceiling_light: true });
-    expect(values).not.toHaveProperty("entities_page_id");
-    expect(values).not.toHaveProperty("room_view_position");
+    expect(values).toMatchObject({ id: 1, light_group: "a" });
     await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
   });
 
   it("opens a scene's edit form", async () => {
-    overrides["GET /rest/scenes/2"] = () => ok({ status: "success", result: { id: 2, room_id: 7, friendly_name: "Dinner", type: "scene", controller: "home_assistant", backend_name: "scene.dinner", entities_page_id: 4, room_view_position: 1 } });
+    overrides["GET /rest/scenes/2"] = () => ok({ status: "success", result: { id: 2, room_id: 7, friendly_name: "Dinner", type: "scene", controller: "home_assistant", backend_name: "scene.dinner" } });
     overrides["PUT /rest/entities/scenes"] = () => ok({ status: "ok" });
     const user = await renderCard();
 
@@ -393,7 +385,6 @@ describe("managing entities and scenes", { timeout: 20000 }, () => {
     await waitFor(() => expect(server.calls("PUT", "/rest/entities/scenes")).toHaveLength(1));
     const body = server.calls("PUT", "/rest/entities/scenes")[0].body as Record<string, unknown>;
     expect(body).toMatchObject({ id: 2, backend_name: "scene.dinner", scene_type: "home_assistant" });
-    expect(body).not.toHaveProperty("entities_page_id");
   });
 
   it("says why a row couldn't be opened", async () => {

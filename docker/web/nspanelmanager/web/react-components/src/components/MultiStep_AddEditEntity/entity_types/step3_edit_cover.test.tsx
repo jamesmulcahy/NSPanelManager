@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MultiStep_AddEditEntity_Step3_Cover from "./step3_edit_cover";
 import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore, type IEntityOrSceneData } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore, type IEntityOrSceneData } from "../../../stores/RoomEntitiesStore";
 import { Notify } from "../../NSPanelToastContainer";
 
 vi.mock("../../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
@@ -61,8 +61,6 @@ function renderForm(props: { controller?: string; id?: number; onComplete?: () =
     <MultiStep_AddEditEntity_Step3_Cover
       controller={props.controller ?? "home_assistant"}
       room_id={1}
-      entities_page_id={2}
-      room_view_position={3}
       id={props.id}
       onComplete={props.onComplete}
     />,
@@ -94,7 +92,7 @@ beforeEach(() => {
     openhab_items: openhab_items,
     openhab_options: openhab_items.map((item) => ({ value: item.item_id, label: item.label, icon: "mdi-window-shutter", type: item.type })),
   });
-  useEntitiesPagesStore.setState({ entities: [], entities_pages: [], scenes: [] });
+  useRoomEntitiesStore.setState({ entities: [], scenes: [] });
 });
 
 afterEach(() => {
@@ -154,8 +152,6 @@ describe("cover form", () => {
       entity_type: "cover",
       controller: "home_assistant",
       room_id: 1,
-      entities_page_id: 2,
-      room_view_position: 3,
       friendly_name: "Living room blind",
       home_assistant_name: "cover.living_room_blind",
       invert_positions: false,
@@ -195,8 +191,6 @@ describe("cover form", () => {
       entity_type: "cover",
       controller: "openhab",
       room_id: 1,
-      entities_page_id: 2,
-      room_view_position: 3,
       friendly_name: "Living room shutter",
       home_assistant_name: "",
       invert_positions: false,
@@ -212,7 +206,7 @@ describe("cover form", () => {
   });
 
   it("opens an existing cover on its form", async () => {
-    useEntitiesPagesStore.setState({
+    useRoomEntitiesStore.setState({
       entities: [
         {
           id: 7,
@@ -220,8 +214,6 @@ describe("cover form", () => {
           type: "entity",
           entity_type: "cover",
           room_id: 1,
-          entities_page_id: 2,
-          room_view_position: 3,
           controller: "home_assistant",
           home_assistant_name: "cover.living_room_blind",
           openhab_item: "",

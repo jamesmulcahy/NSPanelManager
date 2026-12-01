@@ -1,7 +1,5 @@
 import { lazy } from "react";
 
-const MultiStep_AddEditEntity = lazy(() => import("./components/MultiStep_AddEditEntity/MultiStep_AddEditEntity"));
-const EntitiesPagesView = lazy(() => import("./components/EntitiesPage/EntitiesPagesView"));
 const NSPanelsIndexView = lazy(() => import("./components/IndexPage/NSPanelsView"));
 const NSPanelToastContainer = lazy(() => import("./components/NSPanelToastContainer"));
 const InitialSetup = lazy(() => import("./components/InitialSetup/InitialSetup"));
@@ -14,8 +12,6 @@ const HomeAssistantSyncPage = lazy(() => import("./components/HomeAssistantSyncP
 const RoomsView = lazy(() => import("./components/RoomsPage/RoomsView"));
 
 const componentMap = {
-  MultiStep_AddEditEntity,
-  EntitiesPagesView,
   NSPanelsIndexView,
   NSPanelToastContainer,
   InitialSetup,

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MultiStep_AddEditEntity_Step3_MediaPlayer from "./step3_edit_media_player";
 import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStore";
-import { useEntitiesPagesStore, type IEntityOrSceneData } from "../../../stores/EntitiesPagesStore";
+import { useRoomEntitiesStore, type IEntityOrSceneData } from "../../../stores/RoomEntitiesStore";
 import { Notify } from "../../NSPanelToastContainer";
 
 vi.mock("../../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
@@ -35,7 +35,7 @@ function respondWith(status: number, body: object) {
 
 function renderForm(props: { id?: number; onComplete?: () => void } = {}) {
   return render(
-    <MultiStep_AddEditEntity_Step3_MediaPlayer controller="home_assistant" room_id={1} entities_page_id={2} room_view_position={3} id={props.id} onComplete={props.onComplete} />,
+    <MultiStep_AddEditEntity_Step3_MediaPlayer controller="home_assistant" room_id={1} id={props.id} onComplete={props.onComplete} />,
   );
 }
 
@@ -65,7 +65,7 @@ beforeEach(() => {
     openhab_items: [],
     openhab_options: [],
   });
-  useEntitiesPagesStore.setState({ entities: [], entities_pages: [], scenes: [] });
+  useRoomEntitiesStore.setState({ entities: [], scenes: [] });
 });
 
 afterEach(() => {
@@ -115,8 +115,6 @@ describe("media player form", () => {
       entity_type: "media_player",
       controller: "home_assistant",
       room_id: 1,
-      entities_page_id: 2,
-      room_view_position: 3,
       friendly_name: "Kitchen speakers",
       home_assistant_name: "media_player.kitchen_zone",
       volume_step: 5,
@@ -245,7 +243,7 @@ describe("media player form", () => {
   it("loads an existing multi-room media player for editing", async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
-    useEntitiesPagesStore.setState({
+    useRoomEntitiesStore.setState({
       entities: [
         {
           id: 7,
@@ -253,8 +251,6 @@ describe("media player form", () => {
           type: "entity",
           entity_type: "media_player",
           room_id: 1,
-          entities_page_id: 2,
-          room_view_position: 3,
           controller: "home_assistant",
           controlled_by_nspanel_main_page: false,
           home_assistant_name: "media_player.kitchen_zone",
@@ -282,7 +278,7 @@ describe("media player form", () => {
   });
 
   it("uses defaults when editing a media player saved before the source settings existed", async () => {
-    useEntitiesPagesStore.setState({
+    useRoomEntitiesStore.setState({
       entities: [
         {
           id: 7,
@@ -290,8 +286,6 @@ describe("media player form", () => {
           type: "entity",
           entity_type: "media_player",
           room_id: 1,
-          entities_page_id: 2,
-          room_view_position: 3,
           controller: "home_assistant",
           controlled_by_nspanel_main_page: false,
           home_assistant_name: "media_player.kitchen_zone",

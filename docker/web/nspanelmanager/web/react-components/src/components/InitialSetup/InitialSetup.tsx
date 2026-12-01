@@ -24,8 +24,6 @@ const InitialSetup = ({
   isHomeAssistantAddon,
 }: {
   room_id: number;
-  entities_page_id: number;
-  room_view_position: number;
   type: string;
   id?: number;
   onComplete?: () => void;
