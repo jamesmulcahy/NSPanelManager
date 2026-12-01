@@ -1,4 +1,5 @@
 import importlib
+import types
 
 from django.db import connection
 from django.db.migrations import RunPython
@@ -6,8 +7,8 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import SimpleTestCase
 
 from web import room_layout
-from web.entity_data import build_light_entity_data, sync_light_group
-from web.models import Entity, Room, RoomEntitiesPage, Scene
+from web.entity_data import build_light_entity_data
+from web.models import Entity, NSPanelSettings, Room, Scene, Settings
 from web.room_layout import DOMAIN_ORDER, OVERVIEW_MAX_SCENE_CHIPS, Item, automatic_order, group_insert_index, overview_chips, pages
 
 from . import room_fixtures
@@ -347,75 +348,32 @@ class SetCustomOrderTests(RoomLayoutCase):
         self.assertEqual(Room.objects.get(id=self.room.id).custom_order, False)
 
 
-class LightGroupSyncTests(NSPMTestCase):
+class LightGroupTests(NSPMTestCase):
     def setUp(self):
         super().setUp()
         self.room = self.make_room("Kitchen")
 
-    def make(self, **data):
-        return self.make_light(self.room, "Lamp", **data)
-
-    def stored(self, light):
-        light.refresh_from_db()
-        return light.entity_data["light_group"], light.entity_data["is_ceiling_light"]
-
-    def test_group_writes_the_flag(self):
-        self.assertEqual(self.stored(self.make(light_group="a")), ("a", True))
-        self.assertEqual(self.stored(self.make(light_group="b")), ("b", False))
-        self.assertEqual(self.stored(self.make(light_group="")), ("", False))
-
-    def test_flag_writes_the_group(self):
-        self.assertEqual(self.stored(self.make(is_ceiling_light=True)), ("a", True))
-        self.assertEqual(self.stored(self.make(is_ceiling_light=False)), ("b", False))
-        self.assertEqual(self.stored(self.make()), ("b", False))
-
-    def test_an_old_writer_changing_the_flag_wins_over_the_stored_group(self):
-        light = self.make(light_group="a")
-        light.entity_data["is_ceiling_light"] = False
-        light.save()
-        self.assertEqual(self.stored(light), ("b", False))
-        light.entity_data["is_ceiling_light"] = True
-        light.save()
-        self.assertEqual(self.stored(light), ("a", True))
-
-    def test_a_new_writer_changing_the_group_wins(self):
-        light = self.make(light_group="a")
-        light.entity_data["light_group"] = ""
-        light.save()
-        self.assertEqual(self.stored(light), ("", False))
-
-    def test_an_old_writer_that_drops_the_group_keeps_it(self):
-        light = self.make(light_group="")
-        data = dict(light.entity_data)
-        del data["light_group"]
-        light.entity_data = data
-        light.save()
-        self.assertEqual(self.stored(light), ("", False))
-
-    def test_the_group_and_flag_changing_to_the_same_thing(self):
-        light = self.make(light_group="b")
-        light.entity_data["light_group"] = "a"
-        light.entity_data["is_ceiling_light"] = True
-        light.save()
-        self.assertEqual(self.stored(light), ("a", True))
+    def test_group_is_stored_as_given(self):
+        for group in ("a", "b", ""):
+            light = self.make_light(self.room, "Lamp", light_group=group)
+            light.refresh_from_db()
+            self.assertEqual(light.entity_data["light_group"], group)
 
     def test_other_types_are_untouched(self):
         cover = self.make_entity(self.room, Entity.EntityType.COVER, "Blind")
         cover.refresh_from_db()
         self.assertNotIn("light_group", cover.entity_data)
-        self.assertNotIn("is_ceiling_light", cover.entity_data)
-
-    def test_bad_group(self):
-        with self.assertRaises(ValueError):
-            sync_light_group({"light_group": "c"})
 
     def test_builder(self):
         kwargs = dict(controller="home_assistant", home_assistant_name="light.x", can_dim=True, can_color_temperature=False, can_rgb=False, controlled_by_nspanel_main_page=True)
-        self.assertEqual(build_light_entity_data(is_ceiling_light=True, **kwargs)["light_group"], "a")
-        data = build_light_entity_data(is_ceiling_light=True, light_group="b", **kwargs)
-        self.assertEqual((data["light_group"], data["is_ceiling_light"]), ("b", False))
-        data = build_light_entity_data(is_ceiling_light=False, light_group="a", **kwargs)
-        self.assertEqual((data["light_group"], data["is_ceiling_light"]), ("a", True))
+        self.assertEqual(build_light_entity_data(**kwargs)["light_group"], "b")
+        self.assertEqual(build_light_entity_data(light_group="a", **kwargs)["light_group"], "a")
+        self.assertNotIn("is_ceiling_light", build_light_entity_data(**kwargs))
+
+    def test_builder_rejects_an_unknown_group(self):
+        kwargs = dict(controller="home_assistant", home_assistant_name="light.x", can_dim=True, can_color_temperature=False, can_rgb=False, controlled_by_nspanel_main_page=True)
+        with self.assertRaises(ValueError):
+            build_light_entity_data(light_group="c", **kwargs)
 
 
 class FixtureRoomTests(RoomLayoutCase):
@@ -447,94 +405,49 @@ class FixtureRoomTests(RoomLayoutCase):
         self.assertEqual(len(pages(order, 4)), 1)
 
 
-class MigrationDataStepTests(NSPMTestCase):
-    """The data step of 0080, run on the historical models (so none of the live signals) over rows made the old way."""
+class MigrationTests(NSPMTestCase):
+    """The data step of 0081 on the historical models, and 0080's reversal and column defaults."""
 
     def migrate(self):
-        migration = importlib.import_module("web.migrations.0080_room_layout")
-        apps = MigrationExecutor(connection).loader.project_state([("web", "0080_room_layout")]).apps
-        migration.fill_room_layout(apps, None)
+        migration = importlib.import_module("web.migrations.0081_remove_entities_pages")
+        apps = MigrationExecutor(connection).loader.project_state([("web", "0081_remove_entities_pages")]).apps
+        migration.drop_old_page_data(apps, None)
 
-    def page(self, room, size, scenes=False):
-        return RoomEntitiesPage.objects.create(room=room, page_type=size, display_order=0, is_scenes_page=scenes)
+    def test_the_ids_of_the_removed_pages_are_left_for_mqttmanager(self):
+        # The test database has no such table any more, so the model is a stand-in that lists two pages.
+        pages = types.SimpleNamespace(objects=types.SimpleNamespace(values_list=lambda *args, **kwargs: [4, 9]))
+        real = MigrationExecutor(connection).loader.project_state([("web", "0081_remove_entities_pages")]).apps
+        apps = types.SimpleNamespace(get_model=lambda app, name: pages if name == "RoomEntitiesPage" else real.get_model(app, name))
+        migration = importlib.import_module("web.migrations.0081_remove_entities_pages")
+        Settings.objects.filter(name__startswith="removed_entity_page_").delete()  # What migrating the test database itself left
 
-    def old_light(self, room, name, ceiling):
-        light = self.make_light(room, name, is_ceiling_light=ceiling)
-        data = {key: value for key, value in light.entity_data.items() if key != "light_group"}
-        Entity.objects.filter(id=light.id).update(entity_data=data, room_order=None)
-        return light
+        migration.leave_page_ids_for_mqttmanager(apps, None)
+        migration.leave_page_ids_for_mqttmanager(apps, None)  # Once only
 
-    def test_density_follows_the_biggest_page(self):
-        four = Room.objects.create(friendly_name="Four")
-        eight = Room.objects.create(friendly_name="Eight")
-        twelve = Room.objects.create(friendly_name="Twelve")
-        mixed = Room.objects.create(friendly_name="Mixed")
-        Room.objects.create(friendly_name="Bare")
-        self.page(four, 4)
-        self.page(eight, 8)
-        self.page(twelve, 12)
-        self.page(mixed, 4)
-        self.page(mixed, 12, scenes=True)
-        Room.objects.update(tile_density=4, custom_order=True)
+        self.assertEqual(sorted(Settings.objects.filter(name__startswith="removed_entity_page_").values_list("name", flat=True)), ["removed_entity_page_4", "removed_entity_page_9"])
+
+    def test_default_page_rows_are_deleted_and_other_settings_kept(self):
+        panel = self.make_panel(self.make_room("Kitchen"))
+        NSPanelSettings.objects.create(nspanel=panel, name="default_page", value="2")
+        NSPanelSettings.objects.create(nspanel=panel, name="reverse_relays", value="True")
+
         self.migrate()
-        self.assertEqual({room.friendly_name: room.tile_density for room in Room.objects.all()}, {"Four": 6, "Eight": 6, "Twelve": 8, "Mixed": 8, "Bare": 6})
-        self.assertFalse(Room.objects.filter(custom_order=True).exists())
 
-    def test_lights_get_a_group_and_keep_the_flag(self):
+        self.assertEqual(list(NSPanelSettings.objects.values_list("name", flat=True)), ["reverse_relays"])
+
+    def test_is_ceiling_light_is_dropped_from_lights_only(self):
         room = self.make_room("Kitchen")
-        ceiling = self.old_light(room, "Ceiling", True)
-        table = self.old_light(room, "Table", False)
-        Entity.objects.filter(id=ceiling.id).update(entity_data={"is_ceiling_light": True, "controller": "home_assistant"})
+        light = self.make_light(room, "Lamp", light_group="a", is_ceiling_light=True)
+        switch = self.make_entity(room, Entity.EntityType.SWITCH, "Fan", is_ceiling_light=True)
+
         self.migrate()
-        ceiling.refresh_from_db()
-        table.refresh_from_db()
-        self.assertEqual((ceiling.entity_data["light_group"], ceiling.entity_data["is_ceiling_light"]), ("a", True))
-        self.assertEqual((table.entity_data["light_group"], table.entity_data["is_ceiling_light"]), ("b", False))
-        self.assertEqual(ceiling.entity_data["controller"], "home_assistant")
 
-    def test_non_lights_are_left_alone(self):
-        room = self.make_room("Kitchen")
-        cover = self.make_entity(room, Entity.EntityType.COVER, "Blind")
-        before = Entity.objects.get(id=cover.id).entity_data
-        self.migrate()
-        self.assertEqual(Entity.objects.get(id=cover.id).entity_data, before)
+        light.refresh_from_db()
+        switch.refresh_from_db()
+        self.assertEqual(light.entity_data, {"controller": "home_assistant", "light_group": "a"})
+        self.assertIn("is_ceiling_light", switch.entity_data)
 
-    def test_room_order_for_every_room(self):
-        kitchen = self.make_room("Kitchen")
-        lounge = self.make_room("Lounge")
-        self.make_scene(kitchen, "Dinner")
-        self.make_entity(kitchen, Entity.EntityType.COVER, "Blind")
-        self.make_light(kitchen, "zed")
-        self.make_light(kitchen, "Alpha")
-        self.make_scene(lounge, "Movie")
-        self.make_scene(None, "Global")
-        Entity.objects.update(room_order=None)
-        Scene.objects.update(room_order=None)
-        self.migrate()
-        self.assertEqual(self.stored_names(kitchen), ["Alpha", "zed", "Blind", "Dinner"])
-        self.assertEqual(self.stored_names(lounge), ["Movie"])
-        self.assertIsNone(Scene.objects.get(friendly_name="Global").room_order)
-
-    def stored_names(self, room):
-        rows = [(e.room_order, e.friendly_name) for e in Entity.objects.filter(room=room)] + [(s.room_order, s.friendly_name) for s in Scene.objects.filter(room=room)]
-        return [name for _, name in sorted(rows)]
-
-    def test_full_scenario_with_pages_and_lights(self):
-        room = self.make_room("Kitchen")
-        self.page(room, 4)
-        self.page(room, 8)
-        self.page(room, 12)
-        self.old_light(room, "Ceiling", True)
-        self.old_light(room, "Lamp", False)
-        self.make_scene(room, "Dinner")
-        Scene.objects.update(room_order=None)
-        self.migrate()
-        room.refresh_from_db()
-        self.assertEqual(room.tile_density, 8)
-        self.assertEqual(self.stored_names(room), ["Ceiling", "Lamp", "Dinner"])
-        self.assertEqual(sorted(Entity.objects.filter(entity_type="light").values_list("entity_data__light_group", flat=True)), ["a", "b"])
-
-    def test_reverses_to_a_no_op(self):
+    def test_0080_reverses_to_a_no_op(self):
         migration = importlib.import_module("web.migrations.0080_room_layout")
         self.assertIs(migration.Migration.operations[-1].reverse_code, RunPython.noop)
 

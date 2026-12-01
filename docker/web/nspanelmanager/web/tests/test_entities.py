@@ -10,22 +10,18 @@ from web.models import Entity, Scene
 from .harness import NSPMTestCase
 
 
-def placement(page, slot):
-    return {"room_id": page.room_id, "entities_page_id": page.id, "room_view_position": slot}
-
-
 class EntityRESTTestCase(NSPMTestCase):
     """Base for the per-type entity endpoints. Subclasses define url and payload()."""
 
     url = None
     model = Entity
+    optional_fields = ()  # Sent by payload() but not required
 
     def setUp(self):
         super().setUp()
         self.room = self.make_room("Kitchen")
-        self.page = self.entities_page(self.room)
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         raise NotImplementedError
 
     def fields(self, payload):
@@ -46,8 +42,8 @@ class EntityRESTCommonTests:
 
     def test_every_required_field_is_enforced(self):
         for field in list(self.fields(self.payload())):
-            if field in ("entities_page_id", "room_view_position"):
-                continue  # Optional, see test_add_without_page_and_slot
+            if field in self.optional_fields:
+                continue
             with self.subTest(missing=field):
                 payload = self.payload()
                 del self.fields(payload)[field]
@@ -57,10 +53,8 @@ class EntityRESTCommonTests:
         self.assertFalse(self.model.objects.exists())
         self.assertManagerNotReloaded()
 
-    def test_unknown_room_or_page_is_rejected(self):
-        for field in ("room_id", "entities_page_id"):
-            with self.subTest(field=field):
-                self.assertRejected(self.save(self.payload(**{field: 999})))
+    def test_unknown_room_is_rejected(self):
+        self.assertRejected(self.save(self.payload(room_id=999)))
         self.assertFalse(self.model.objects.exists())
         self.assertManagerNotReloaded()
 
@@ -68,12 +62,12 @@ class EntityRESTCommonTests:
         self.assertCreatesNothing(self.put_json(reverse(self.url), "not json"))
 
     def test_edit_updates_in_place(self):
-        self.save(self.payload(slot=1))
+        self.save(self.payload())
         obj = self.model.objects.get()
         before = self.snapshot(obj)
         self.mqttmanager.reset()
 
-        response = self.save(self.payload(slot=1, id=obj.id, friendly_name="Renamed"))
+        response = self.save(self.payload(id=obj.id, friendly_name="Renamed"))
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.model.objects.count(), 1)
@@ -81,41 +75,15 @@ class EntityRESTCommonTests:
         self.assertLoadableByManager(obj)
         self.assertManagerReloaded(times=1)
 
-    def pageless(self, **overrides):
-        payload = self.payload(**overrides)
-        for field in ("entities_page_id", "room_view_position"):
-            del self.fields(payload)[field]
-        return payload
-
-    def test_add_without_page_and_slot(self):
-        response = self.save(self.pageless())
+    def test_add_places_the_entity_in_the_room_order(self):
+        response = self.save(self.payload())
 
         self.assertEqual(response.status_code, 200, response.content)
         obj = self.model.objects.get()
-        self.assertEqual((obj.room, obj.entities_page, obj.room_view_position), (self.room, None, 0))
+        self.assertEqual(obj.room, self.room)
         self.assertIsNotNone(obj.room_order)
         self.assertLoadableByManager(obj)
         self.assertManagerReloaded(times=1)
-
-    def test_edit_without_page_and_slot_keeps_them(self):
-        self.save(self.payload(slot=1))
-        obj = self.model.objects.get()
-        before = self.snapshot(obj)
-        self.mqttmanager.reset()
-
-        response = self.save(self.pageless(id=obj.id, friendly_name="Renamed"))
-
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertOnlyChanged(obj, before, {"friendly_name": "Renamed"})
-        obj.refresh_from_db()
-        self.assertEqual((obj.entities_page, obj.room_view_position), (self.page, 1))
-
-    def test_only_one_of_page_and_slot_is_rejected(self):
-        for field in ("entities_page_id", "room_view_position"):
-            with self.subTest(given=field):
-                payload = self.pageless()
-                self.fields(payload)[field] = self.fields(self.payload())[field]
-                self.assertCreatesNothing(self.save(payload))
 
     def test_edit_unknown_id_is_rejected(self):
         self.assertCreatesNothing(self.save(self.payload(id=999)))
@@ -125,22 +93,14 @@ class EntityRESTCommonTests:
         self.assertEqual(self.client.get(reverse(self.url)).status_code, 405)
         self.assertCreatesNothing(self.post_json(reverse(self.url), self.payload()))
 
-    def test_add_to_occupied_slot_is_rejected(self):
-        self.save(self.payload(slot=0))
-
-        self.assertRejected(self.save(self.payload(slot=0)))
-        self.assertEqual(self.model.objects.count(), 1)
-
-    def test_add_to_slot_outside_page_is_rejected(self):
-        self.assertCreatesNothing(self.save(self.payload(slot=7)))
-
 
 class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_lights"
+    optional_fields = ("light_group",)
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         values = {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "type": "light",
             "friendly_name": "Ceiling",
@@ -149,7 +109,7 @@ class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
             "can_rgb": False,
             "controlled_by_nspanel_main_page": True,
             "home_assistant_name": "light.kitchen_ceiling",
-            "is_ceiling_light": True,
+            "light_group": "a",
             "openhab_item_color_temp": "",
             "openhab_item_dimmer": "",
             "openhab_item_switch": "",
@@ -161,18 +121,19 @@ class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
         return payload["values"]
 
     def test_add_home_assistant_light(self):
-        response = self.save(self.payload(slot=2))
+        response = self.save(self.payload())
 
         self.assertEqual(response.status_code, 200)
         light = Entity.objects.get()
         self.assertEqual(light.entity_type, Entity.EntityType.LIGHT)
         self.assertEqual(light.friendly_name, "Ceiling")
-        self.assertEqual((light.room, light.entities_page, light.room_view_position), (self.room, self.page, 2))
+        self.assertEqual(light.room, self.room)
         self.assertEqual(light.entity_data["home_assistant_name"], "light.kitchen_ceiling")
         self.assertTrue(light.entity_data["can_dim"])
         self.assertTrue(light.entity_data["can_color_temperature"])
         self.assertFalse(light.entity_data["can_rgb"])
-        self.assertTrue(light.entity_data["is_ceiling_light"])
+        self.assertEqual(light.entity_data["light_group"], "a")
+        self.assertNotIn("is_ceiling_light", light.entity_data)
         self.assertLoadableByManager(light)
         self.assertManagerReloaded(times=1)
 
@@ -187,23 +148,35 @@ class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertLoadableByManager(light)
 
     def test_boolean_flags_accept_strings(self):
-        self.save(self.payload(can_dim="false", can_rgb="true", is_ceiling_light="False"))
+        self.save(self.payload(can_dim="false", can_rgb="true"))
 
         data = Entity.objects.get().entity_data
-        self.assertEqual((data["can_dim"], data["can_rgb"], data["is_ceiling_light"]), (False, True, False))
+        self.assertEqual((data["can_dim"], data["can_rgb"]), (False, True))
 
-    def test_light_group_is_stored_with_is_ceiling_light_in_step(self):
-        for slot, (group, ceiling) in enumerate((("a", True), ("b", False), ("", False))):
+    def test_light_group_is_stored(self):
+        for group in ("a", "b", ""):
             with self.subTest(group=group):
-                self.assertEqual(self.save(self.payload(slot=slot, friendly_name=group or "none", light_group=group, is_ceiling_light=ceiling)).status_code, 200)
-                data = Entity.objects.get(friendly_name=group or "none").entity_data
-                self.assertEqual((data["light_group"], data["is_ceiling_light"]), (group, ceiling))
+                self.assertEqual(self.save(self.payload(friendly_name=group or "none", light_group=group)).status_code, 200)
+                self.assertEqual(Entity.objects.get(friendly_name=group or "none").entity_data["light_group"], group)
 
-    def test_light_group_wins_when_the_flag_disagrees(self):
-        self.save(self.payload(light_group="a", is_ceiling_light=False))
+    def test_new_light_without_a_group_is_in_group_b(self):
+        payload = self.payload()
+        del payload["values"]["light_group"]
 
-        data = Entity.objects.get().entity_data
-        self.assertEqual((data["light_group"], data["is_ceiling_light"]), ("a", True))
+        self.assertEqual(self.save(payload).status_code, 200)
+
+        self.assertEqual(Entity.objects.get().entity_data["light_group"], "b")
+
+    def test_editing_a_light_without_a_group_keeps_its_group(self):
+        self.save(self.payload(light_group="a"))
+        light = Entity.objects.get()
+        payload = self.payload(id=light.id, friendly_name="Renamed")
+        del payload["values"]["light_group"]
+
+        self.assertEqual(self.save(payload).status_code, 200)
+
+        light.refresh_from_db()
+        self.assertEqual((light.friendly_name, light.entity_data["light_group"]), ("Renamed", "a"))
 
     def test_invalid_light_group_is_rejected(self):
         self.assertCreatesNothing(self.save(self.payload(light_group="c")))
@@ -211,29 +184,13 @@ class LightTests(EntityRESTCommonTests, EntityRESTTestCase):
     def test_unknown_controller_is_rejected(self):
         self.assertCreatesNothing(self.save(self.payload(controller="zigbee")))
 
-    def test_page_from_another_room_is_rejected(self):
-        other_page = self.entities_page(self.make_room("Lounge"))
-
-        self.assertCreatesNothing(self.save(self.payload(entities_page_id=other_page.id)))
-
-    def test_entity_saved_before_placement_checks_can_still_be_edited(self):
-        # Only a changed placement is validated, so rows already in a bad slot stay editable.
-        light = self.make_light(self.room, slot=7)
-        self.save(self.payload(slot=7, id=light.id))
-        before = self.snapshot(light)
-
-        response = self.save(self.payload(slot=7, id=light.id, friendly_name="Renamed"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertOnlyChanged(light, before, {"friendly_name": "Renamed"})
-
 
 class SwitchTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_switches"
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "type": "switch",
             "friendly_name": "Fan",
@@ -261,9 +218,9 @@ class SwitchTests(EntityRESTCommonTests, EntityRESTTestCase):
 class ButtonTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_buttons"
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "nspm",
             "type": "button",
             "friendly_name": "Gate",
@@ -296,9 +253,9 @@ class ButtonTests(EntityRESTCommonTests, EntityRESTTestCase):
 class ThermostatTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_thermostats"
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "type": "thermostat",
             "friendly_name": "Heat pump",
@@ -345,10 +302,10 @@ class ThermostatTests(EntityRESTCommonTests, EntityRESTTestCase):
 class MediaPlayerTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_media_players"
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         # Only the required fields, so test_every_required_field_is_enforced covers exactly those.
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "friendly_name": "Kitchen speakers",
             "home_assistant_name": "media_player.kitchen_zone",
@@ -456,9 +413,9 @@ class MediaPlayerTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertFalse(Entity.objects.exists())
 
     def test_volume_step_limits_are_accepted(self):
-        for slot, volume_step in enumerate((1, 100)):
+        for volume_step in (1, 100):
             with self.subTest(volume_step=volume_step):
-                self.assertEqual(self.save(self.form_payload(volume_step=volume_step) | placement(self.page, slot)).status_code, 200)
+                self.assertEqual(self.save(self.form_payload(volume_step=volume_step)).status_code, 200)
         self.assertEqual(sorted(e.entity_data["volume_step"] for e in Entity.objects.all()), [1, 100])
 
     def test_edit_without_volume_step_keeps_it(self):
@@ -489,29 +446,22 @@ class MediaPlayerTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertFalse(Entity.objects.exists())
 
     def test_editing_another_entity_type_is_rejected(self):
-        switch = Entity.objects.create(entity_type=Entity.EntityType.SWITCH, friendly_name="Fan", room=self.room, entities_page=self.page, room_view_position=1, entity_data={"controller": "home_assistant", "home_assistant_name": "switch.fan"})
+        switch = Entity.objects.create(entity_type=Entity.EntityType.SWITCH, friendly_name="Fan", room=self.room, entity_data={"controller": "home_assistant", "home_assistant_name": "switch.fan"})
 
-        response = self.save(self.payload(id=switch.id, slot=1))
+        response = self.save(self.payload(id=switch.id))
 
         self.assertEqual(response.status_code, 409)
         switch.refresh_from_db()
         self.assertEqual(switch.entity_type, Entity.EntityType.SWITCH)
         self.assertManagerNotReloaded()
 
-    def test_page_that_is_not_an_entities_page_of_the_room_is_rejected(self):
-        other_room = self.make_room("Lounge")
-        for page in (self.scenes_page(self.room), self.entities_page(other_room)):
-            with self.subTest(page=page.id):
-                self.assertEqual(self.save(self.payload() | {"entities_page_id": page.id}).status_code, 400)
-        self.assertFalse(Entity.objects.exists())
-
 
 class CoverTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_covers"
 
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "friendly_name": "Living room blind",
             "home_assistant_name": "cover.living_room_blind",
@@ -530,13 +480,13 @@ class CoverTests(EntityRESTCommonTests, EntityRESTTestCase):
         return self.payload() | {"id": None, "type": "entity", "entity_type": "cover"} | overrides
 
     def test_add_home_assistant_cover(self):
-        response = self.save(self.payload(slot=2))
+        response = self.save(self.payload())
 
         self.assertEqual(response.status_code, 200)
         cover = Entity.objects.get()
         self.assertEqual(cover.entity_type, Entity.EntityType.COVER)
         self.assertEqual(cover.friendly_name, "Living room blind")
-        self.assertEqual((cover.room, cover.entities_page, cover.room_view_position), (self.room, self.page, 2))
+        self.assertEqual(cover.room, self.room)
         self.assertEqual(
             cover.entity_data,
             {
@@ -631,24 +581,15 @@ class CoverTests(EntityRESTCommonTests, EntityRESTTestCase):
             entity_type=Entity.EntityType.SWITCH,
             friendly_name="Fan",
             room=self.room,
-            entities_page=self.page,
-            room_view_position=1,
             entity_data={"controller": "home_assistant", "home_assistant_name": "switch.fan"},
         )
 
-        response = self.save(self.payload(id=switch.id, slot=1))
+        response = self.save(self.payload(id=switch.id))
 
         self.assertEqual(response.status_code, 409)
         switch.refresh_from_db()
         self.assertEqual(switch.entity_type, Entity.EntityType.SWITCH)
         self.assertManagerNotReloaded()
-
-    def test_page_that_is_not_an_entities_page_of_the_room_is_rejected(self):
-        other_room = self.make_room("Lounge")
-        for page in (self.scenes_page(self.room), self.entities_page(other_room)):
-            with self.subTest(page=page.id):
-                self.assertEqual(self.save(self.payload() | {"entities_page_id": page.id}).status_code, 400)
-        self.assertFalse(Entity.objects.exists())
 
     def test_switching_controller_drops_the_other_controller_name(self):
         self.save(self.payload())
@@ -666,13 +607,9 @@ class SceneTests(EntityRESTCommonTests, EntityRESTTestCase):
     url = "rest_entities_scenes"
     model = Scene
 
-    def setUp(self):
-        super().setUp()
-        self.page = self.scenes_page(self.room)
-
-    def payload(self, slot=0, **overrides):
+    def payload(self, **overrides):
         return {
-            **placement(self.page, slot),
+            "room_id": self.room.id,
             "controller": "home_assistant",
             "type": "scene",
             "friendly_name": "Movie",
@@ -681,18 +618,16 @@ class SceneTests(EntityRESTCommonTests, EntityRESTTestCase):
         } | overrides
 
     def test_add_room_scene(self):
-        self.assertEqual(self.save(self.payload(slot=1)).status_code, 200)
+        self.assertEqual(self.save(self.payload()).status_code, 200)
 
         scene = Scene.objects.get()
-        self.assertEqual((scene.room, scene.entities_page, scene.room_view_position), (self.room, self.page, 1))
+        self.assertEqual(scene.room, self.room)
         self.assertEqual(scene.backend_name, "scene.movie_time")
         self.assertLoadableByManager(scene)
         self.assertManagerReloaded(times=1)
 
     def test_add_global_nspm_scene(self):
-        page = self.global_scenes_page()
-
-        response = self.save(self.payload(room_id=None, entities_page_id=page.id, controller="nspm", scene_type="nspm_scene", backend_name=""))
+        response = self.save(self.payload(room_id=None, controller="nspm", scene_type="nspm_scene", backend_name=""))
 
         self.assertEqual(response.status_code, 200)
         scene = Scene.objects.get()
@@ -709,9 +644,7 @@ class SceneTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertManagerReloaded(times=1)
 
     def test_add_home_assistant_script_as_a_global_scene(self):
-        page = self.global_scenes_page()
-
-        response = self.save(self.payload(room_id=None, entities_page_id=page.id, friendly_name="All off", backend_name="script.all_off"))
+        response = self.save(self.payload(room_id=None, friendly_name="All off", backend_name="script.all_off"))
 
         self.assertEqual(response.status_code, 200)
         scene = Scene.objects.get()

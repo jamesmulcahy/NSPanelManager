@@ -12,7 +12,7 @@ from django.test import TransactionTestCase
 
 from web.ha_area_matching import normalise_name, suggest_area
 from web.home_assistant_api import HomeAssistantError, fetch_home_assistant_registry
-from web.models import IgnoredHomeAssistantArea, Room, RoomEntitiesPage
+from web.models import IgnoredHomeAssistantArea, Room
 
 from .harness import NSPMTestCase
 
@@ -409,9 +409,6 @@ class RoomsFromAreasTests(HASyncTestCase):
         self.assertEqual(response.json(), [{"room_id": patio.id, "area_id": "patio"}, {"room_id": lounge.id, "area_id": "living_room"}])
         self.assertEqual((patio.home_assistant_link, patio.home_assistant_area_id), ("linked", "patio"))
         self.assertEqual((patio.displayOrder, lounge.displayOrder), (8, 9))
-        for room in (patio, lounge):
-            self.assertEqual(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=True).count(), 1)
-            self.assertEqual(RoomEntitiesPage.objects.filter(room=room, is_scenes_page=False).count(), 1)
         self.assertFalse(IgnoredHomeAssistantArea.objects.filter(area_id="patio").exists())
         self.assertManagerReloaded(times=1)
 
@@ -433,7 +430,6 @@ class RoomsFromAreasTests(HASyncTestCase):
             with self.subTest(body=body):
                 self.assertEqual(self.post_json(self.url, body).status_code, 400)
         self.assertFalse(Room.objects.exists())
-        self.assertFalse(RoomEntitiesPage.objects.exists())
         self.assertManagerNotReloaded()
 
     def test_already_linked_area_names_the_room(self):
@@ -444,7 +440,9 @@ class RoomsFromAreasTests(HASyncTestCase):
         self.assertEqual(Room.objects.count(), 1)
 
     def test_failure_midway_rolls_back(self):
-        with mock.patch("web.rest_v2.home_assistant_sync.create_entity_pages_for_room", side_effect=[None, RuntimeError("db")]):
+        # Fails after both rooms were created, so they must be rolled back.
+        with mock.patch("web.rest_v2.home_assistant_sync.IgnoredHomeAssistantArea.objects") as ignored:
+            ignored.filter.return_value.delete.side_effect = RuntimeError("db")
             response = self.post_json(self.url, [{"area_id": "patio", "friendly_name": "Patio"}, {"area_id": "kitchen", "friendly_name": "Kitchen"}])
         self.assertEqual(response.status_code, 500)
         self.assertFalse(Room.objects.exists())

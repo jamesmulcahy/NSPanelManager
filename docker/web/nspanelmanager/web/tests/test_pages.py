@@ -38,7 +38,6 @@ class PageRenderTests(NSPMTestCase):
             reverse("settings"),
             reverse("home_assistant_sync"),
             reverse("relay_groups"),
-            reverse("global_scenes"),
             reverse("weather_and_time"),
             reverse("denied_nspanels"),
         ]
@@ -49,7 +48,7 @@ class PageRenderTests(NSPMTestCase):
     def test_pages_render_with_no_configuration(self):
         # A fresh install: no settings, no rooms, no panels.
         self.room.delete()
-        for url in (reverse("index"), reverse("rooms"), reverse("settings"), reverse("weather_and_time"), reverse("global_scenes"), reverse("relay_groups")):
+        for url in (reverse("index"), reverse("rooms"), reverse("settings"), reverse("weather_and_time"), reverse("relay_groups")):
             with self.subTest(url=url):
                 self.assertRenders(url)
 
@@ -62,7 +61,6 @@ class PageRenderTests(NSPMTestCase):
 
     def test_htmx_partials(self):
         partials = [
-            reverse("htmx_partial_select_new_entity_type_react", kwargs={"entities_page_id": self.entities_page(self.room).id, "room_view_position": 1}),
             reverse("htmx_partial_select_weather_location"),
             reverse("htmx_partial_select_weather_outside_temperature_sensor"),
             reverse("htmx_show_messages"),
