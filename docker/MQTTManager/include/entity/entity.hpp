@@ -40,16 +40,6 @@ public:
    */
   virtual MQTT_MANAGER_ENTITY_CONTROLLER get_controller() = 0;
 
-  /**
-   * Get the ID of the entity page this entity is located on.
-   */
-  virtual uint32_t get_entity_page_id() = 0;
-
-  /**
-   * Get the viewed slot (room view position) of this entity as to where on the page it should be shown.
-   */
-  virtual uint8_t get_entity_page_slot() = 0;
-
   /*
    * Can this entity be toggled?
    */

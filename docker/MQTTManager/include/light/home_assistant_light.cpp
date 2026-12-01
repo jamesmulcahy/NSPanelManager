@@ -273,14 +273,13 @@ protected:
     light_entity.entity_type = "light";
     light_entity.friendly_name = "Unit test HA light (light)";
     light_entity.room_id = 1;
-    light_entity.room_view_position = 2;
     light_entity.set_entity_data_json({{"can_color_temperature", true},
                                        {"can_dim", true},
                                        {"can_rgb", true},
                                        {"controlled_by_nspanel_main_page", true},
                                        {"controller", "home_assistant"},
                                        {"home_assistant_name", "light.office_ceiling_light"},
-                                       {"is_ceiling_light", true},
+                                       {"light_group", "a"},
                                        {"openhab_control_mode", "dimmer"},
                                        {"openhab_item_color_temp", ""},
                                        {"openhab_item_dimmer", ""},

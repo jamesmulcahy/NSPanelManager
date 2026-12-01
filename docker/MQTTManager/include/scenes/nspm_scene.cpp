@@ -21,20 +21,15 @@
 NSPMScene::NSPMScene(uint32_t id) {
   this->_id = id;
   this->reload_config();
-
-  CommandManager::attach_callback(boost::bind(&NSPMScene::command_callback, this, _1));
 }
 
 NSPMScene::~NSPMScene() {
-  CommandManager::detach_callback(boost::bind(&NSPMScene::command_callback, this, _1));
 }
 
 void NSPMScene::reload_config() {
   try {
     auto scene_config = database_manager::database.get<database_manager::Scene>(this->_id);
     this->_name = scene_config.friendly_name;
-    this->_page_id = scene_config.entities_page_id;
-    this->_page_slot = scene_config.room_view_position;
     if (scene_config.room_id == nullptr) {
       this->_is_global = true;
     } else {
@@ -194,14 +189,4 @@ uint16_t NSPMScene::get_icon_color() {
 
 uint16_t NSPMScene::get_icon_active_color() {
   return GUI_Colors::icon_color_on;
-}
-
-void NSPMScene::command_callback(NSPanelMQTTManagerCommand &command) {
-  if (command.has_save_scene_command()) {
-    auto save_scene_command = command.save_scene_command();
-    if (save_scene_command.entity_page_id() == this->_page_id && save_scene_command.entity_slot() == this->_page_slot) {
-      this->save();
-      SPDLOG_INFO("Scene {}::{} saved successfully.", this->_id, this->_name);
-    }
-  }
 }

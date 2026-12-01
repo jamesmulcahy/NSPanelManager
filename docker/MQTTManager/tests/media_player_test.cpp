@@ -17,7 +17,7 @@ class HomeAssistantMediaPlayerTest : public nspm_test::SendCaptureTest {
 protected:
   void SetUp() override {
     nspm_test::SendCaptureTest::SetUp();
-    row = std::make_unique<ScopedEntity>("media_player", "Lounge speaker", django_media_player_data("media_player.lounge", 10), 5, 11, 4);
+    row = std::make_unique<ScopedEntity>("media_player", "Lounge speaker", django_media_player_data("media_player.lounge", 10), 5);
     player = std::make_unique<HomeAssistantMediaPlayer>(row->id);
   }
 
@@ -58,8 +58,6 @@ protected:
 TEST_F(HomeAssistantMediaPlayerTest, loads_config_and_publishes_an_initial_state) {
   EXPECT_EQ(player->get_name(), "Lounge speaker");
   EXPECT_EQ(player->get_room_id(), 5);
-  EXPECT_EQ(player->get_entity_page_id(), 11);
-  EXPECT_EQ(player->get_entity_page_slot(), 4);
   EXPECT_EQ(player->get_type(), MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER);
   EXPECT_FALSE(player->can_toggle());
 

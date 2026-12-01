@@ -48,8 +48,6 @@ void ThermostatEntity::reload_config() {
   SPDLOG_DEBUG("Loading thermostat {}::{}.", this->_id, this->_name);
 
   this->_room_id = thermostat_entity.room_id;
-  this->_entity_page_id = thermostat_entity.entities_page_id;
-  this->_entity_page_slot = thermostat_entity.room_view_position;
 
   nlohmann::json entity_data = thermostat_entity.get_entity_data_json();
   if (entity_data.contains("controller")) {
@@ -463,14 +461,6 @@ uint16_t ThermostatEntity::get_id() {
 
 std::string ThermostatEntity::get_name() {
   return this->_name;
-}
-
-uint32_t ThermostatEntity::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t ThermostatEntity::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 void ThermostatEntity::attach_delete_callback(void (*callback)(ThermostatEntity *)) {

@@ -410,9 +410,6 @@ private:
   // Topic where to send the NSPanelHomePageStatus protobuf state updates for "All rooms" mode
   std::string _mqtt_topic_home_page_all_rooms_status;
 
-  // Topic where to send the NSPanelRoomEntitiesPage protobuf state updates
-  std::string _mqtt_topic_room_entities_page_status;
-
   // JSON representation of log messages backlog. Used to buffer historical log messages before sending them to web interface
   nlohmann::json _log_messages_backlog;
 

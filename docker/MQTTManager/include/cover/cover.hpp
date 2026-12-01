@@ -66,8 +66,6 @@ public:
   uint16_t get_id();
   MQTT_MANAGER_ENTITY_TYPE get_type();
   MQTT_MANAGER_ENTITY_CONTROLLER get_controller();
-  uint32_t get_entity_page_id();
-  uint8_t get_entity_page_slot();
   bool can_toggle();
   void toggle();
   std::string_view get_icon();
@@ -99,8 +97,6 @@ protected:
   std::string _name;
   uint16_t _room_id;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller;
-  uint32_t _entity_page_id;
-  uint8_t _entity_page_slot;
 
   NSPanelEntityState_Cover_CoverState _state = NSPanelEntityState_Cover_CoverState_UNKNOWN;
   NSPanelEntityState_Cover_CoverState _tilt_state = NSPanelEntityState_Cover_CoverState_UNKNOWN;

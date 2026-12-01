@@ -3,7 +3,6 @@
 
 #include "entity/entity.hpp"
 #include "protobuf_nspanel.pb.h"
-#include "room/room_entities_page.hpp"
 #include <atomic>
 #include <boost/signals2.hpp>
 #include <chrono>
@@ -57,7 +56,7 @@ public:
    * Get all entities in the room: every light, switch, button, media player, cover, thermostat and
    * scene whose database row belongs to the room, in the room's tile order (Entity.room_order and
    * Scene.room_order, rows not placed yet last, then by id). That is the set the room layout
-   * publishes, whether or not the entity is on a RoomEntitiesPage.
+   * publishes.
    * Return a std::vector of std::shared_ptr to all entities in room.
    */
   std::vector<std::shared_ptr<MqttManagerEntity>> get_all_entities();
@@ -83,26 +82,6 @@ public:
    */
   std::shared_ptr<MediaPlayerEntity> first_media_player();
 
-  /**
-   * Get the total number of entity pages in this room.
-   */
-  uint16_t get_number_of_entity_pages();
-
-  /**
-   * Get the total number of entity pages used for scenes in this room.
-   */
-  uint16_t get_number_of_scene_pages();
-
-  /*
-   * Get all RoomEntitiesPages attached to this room.
-   */
-  std::vector<std::shared_ptr<RoomEntitiesPage>> get_all_entities_pages();
-
-  /*
-   * Get all RoomEntitiesPages attached to this room for presenting scenes.
-   */
-  std::vector<std::shared_ptr<RoomEntitiesPage>> get_all_scenes_pages();
-
   /*
    * Check if this room has a temperature sensor configured and loaded properly, if so, returns true, otherwise false.
    */
@@ -119,12 +98,7 @@ public:
   std::expected<float, std::string> get_temperature();
 
   /**
-   * Callback when that gets run when an entitiy has changed state
-   */
-  void page_changed_callback(RoomEntitiesPage *page);
-
-  /**
-   * Callback for when one of the room's entities, on a page or not, has changed state.
+   * Callback for when one of the room's entities has changed state.
    */
   void entity_changed_callback(MqttManagerEntity *entity);
 
@@ -204,8 +178,7 @@ private:
     int id;
   };
   std::vector<TileRef> _tiles;
-  // The room's connections to the entities of _tiles, so that a change to any of them (not just the
-  // ones on a page) updates the room status. Guarded by _tiles_mutex.
+  // The room's connections to the entities of _tiles, so that a change to any of them updates the room status. Guarded by _tiles_mutex.
   std::vector<boost::signals2::connection> _entity_connections;
   std::mutex _tiles_mutex;
 
@@ -215,18 +188,6 @@ private:
   NSPanelRoomLayout _layout;
   NSPanelRoomLayout _last_published_layout;
   std::string _mqtt_layout_topic;
-
-  // All pages with entities for this room
-  std::vector<std::shared_ptr<RoomEntitiesPage>> _entity_pages;
-
-  // Mutex to only allow one task at the time to access the entity_pages
-  std::mutex _entities_pages_mutex;
-
-  // All scene pages
-  std::vector<std::shared_ptr<RoomEntitiesPage>> _scene_pages;
-
-  // Mutex to only allow one task at the time to access the entity_pages
-  std::mutex _scene_entities_pages_mutex;
 
   // Mutex to only allow one task at the time to send updates to the panel regarding room status
   std::mutex _send_room_status_update_mutex;

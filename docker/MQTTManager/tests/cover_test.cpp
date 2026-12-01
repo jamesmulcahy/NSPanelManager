@@ -6,7 +6,6 @@
 #include <gtest/gtest.h>
 #include <protobuf_nspanel.pb.h>
 #include <protobuf_nspanel_entity.pb.h>
-#include <room/room_entities_page.hpp>
 #include <string>
 
 using nspm_test::django_cover_data;
@@ -18,7 +17,7 @@ class HomeAssistantCoverTest : public nspm_test::SendCaptureTest {
 protected:
   void SetUp() override {
     nspm_test::SendCaptureTest::SetUp();
-    row = std::make_unique<ScopedEntity>("cover", "Living room blind", django_cover_data("home_assistant", "cover.living_room_blind"), 5, 11, 4);
+    row = std::make_unique<ScopedEntity>("cover", "Living room blind", django_cover_data("home_assistant", "cover.living_room_blind"), 5);
     cover = std::make_unique<HomeAssistantCover>(row->id);
   }
 
@@ -58,8 +57,6 @@ protected:
 TEST_F(HomeAssistantCoverTest, loads_config_and_publishes_an_initial_state) {
   EXPECT_EQ(cover->get_name(), "Living room blind");
   EXPECT_EQ(cover->get_room_id(), 5);
-  EXPECT_EQ(cover->get_entity_page_id(), 11);
-  EXPECT_EQ(cover->get_entity_page_slot(), 4);
   EXPECT_EQ(cover->get_type(), MQTT_MANAGER_ENTITY_TYPE::COVER);
   EXPECT_EQ(cover->get_controller(), MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT);
   EXPECT_FALSE(cover->can_toggle());
@@ -287,38 +284,4 @@ TEST_F(HomeAssistantCoverTest, commands_for_other_covers_are_ignored) {
   cover->command_callback(command);
 
   EXPECT_TRUE(home_assistant_service_calls().empty());
-}
-
-TEST(CoverEntityPage, publishes_a_cover_slot_to_the_panel) {
-  database_manager::RoomEntitiesPage page_row;
-  page_row.display_order = 0;
-  page_row.page_type = 4;
-  page_row.is_scenes_page = false;
-  page_row.room_id = std::nullopt;
-  int page_id = database_manager::database.insert(page_row);
-
-  {
-    ScopedEntity row("cover", "Living room blind", django_cover_data("home_assistant", "cover.living_room_blind"), 1, page_id, 2);
-    EntityManager::load_covers();
-
-    {
-      RoomEntitiesPage page(page_id, nullptr);
-      auto topic = fmt::format("nspanel/mqttmanager_{}/entity_pages/{}/state", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS), page_id);
-      auto messages = nspm_test::mqtt_published_to(topic);
-      ASSERT_FALSE(messages.empty());
-
-      NSPanelRoomEntitiesPage state;
-      ASSERT_TRUE(state.ParseFromString(messages.back().payload));
-      ASSERT_EQ(state.entities_size(), 1);
-      EXPECT_EQ(state.entities(0).room_view_position(), 2);
-      EXPECT_EQ(state.entities(0).name(), "Living room blind");
-      EXPECT_EQ(state.entities(0).type(), NSPanelRoomEntitiesPage_EntitySlot_EntityType_ENTITY_TYPE_COVER);
-      EXPECT_EQ(state.entities(0).id(), row.id);
-      EXPECT_FALSE(state.entities(0).mqtt_state_topic().empty());
-      EXPECT_FALSE(state.entities(0).can_save_scene());
-    }
-  }
-
-  EntityManager::load_covers();
-  database_manager::database.remove<database_manager::RoomEntitiesPage>(page_id);
 }

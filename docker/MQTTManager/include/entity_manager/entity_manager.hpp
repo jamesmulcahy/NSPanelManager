@@ -2,7 +2,6 @@
 #define MQTT_MANAGER_ENTITY_MANAGER
 
 #include "protobuf_nspanel.pb.h"
-#include "room/room_entities_page.hpp"
 #include "websocket_server/websocket_server.hpp"
 #include <boost/signals2.hpp>
 #include <condition_variable>
@@ -102,12 +101,6 @@ public:
    */
   static void load_scenes();
 
-  /*
-   * Load global RoomEntitiesPages from the DB and remove any existing page that no longer exist.
-   * This is primarily used for global scenes pages. Any page associated with a room is ignored and is instead handled within each room itself.
-   */
-  static void load_global_room_entities_pages();
-
   /**
    * Get a room with the given ID if it existing.
    */
@@ -117,16 +110,6 @@ public:
    * Get all currently registered rooms
    */
   static std::expected<std::vector<std::shared_ptr<Room>>, EntityError> get_all_rooms();
-
-  /*
-   * Get all currently registered room entities pages.
-   */
-  static std::expected<std::vector<std::shared_ptr<RoomEntitiesPage>>, EntityError> get_all_global_room_entities_pages();
-
-  /*
-   * Get number of register entities pages.
-   */
-  static std::expected<int32_t, EntityError> get_number_of_global_room_entities_pages();
 
   /*
    * When a room is updated, update the "All rooms" status for when the panel is in the "All rooms" mode.
@@ -156,23 +139,6 @@ public:
         }
       }
       ++rit;
-    }
-    return std::unexpected(EntityError::NOT_FOUND);
-  }
-
-  /**
-   * Get an MqttManagerEntity that is placed in the given slot on the given page.
-   * Returns shared_ptr to MqttManagerEntity object if found, otherwise nullptr.
-   */
-  static std::expected<std::shared_ptr<MqttManagerEntity>, EntityError> get_entity_by_page_id_and_slot(uint32_t page_id, uint8_t page_slot) {
-    std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
-    auto rit = EntityManager::_entities.cbegin();
-    while (rit != EntityManager::_entities.cend()) {
-      if ((*rit)->get_entity_page_id() == page_id && (*rit)->get_entity_page_slot() == page_slot) {
-        return (*rit);
-      } else {
-        ++rit;
-      }
     }
     return std::unexpected(EntityError::NOT_FOUND);
   }
@@ -242,12 +208,15 @@ private:
   static inline std::mutex _nspanels_mutex;
 
   /**
+   * Clears the retained state topics of the entities pages that the web interface removed, once.
+   * The web interface's migration leaves a "removed_entity_page_<id>" setting for each of them.
+   */
+  static void _clear_removed_entity_page_topics();
+
+  /**
    * Send a state update over STOMP regarding relevant entities.
    */
   static void _send_websocket_state_update();
-
-  static inline std::vector<std::shared_ptr<RoomEntitiesPage>> _global_room_entities_pages;
-  static inline std::mutex _global_room_entities_pages_mutex;
 
   static inline std::atomic<bool> _all_rooms_status_updated;
   static inline void _room_updated_callback(Room *room);

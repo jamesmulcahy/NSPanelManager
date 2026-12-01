@@ -39,8 +39,6 @@ void MediaPlayerEntity::reload_config() {
   SPDLOG_DEBUG("Loading media player {}::{}.", this->_id, this->_name);
 
   this->_room_id = media_player_entity.room_id;
-  this->_entity_page_id = media_player_entity.entities_page_id;
-  this->_entity_page_slot = media_player_entity.room_view_position;
 
   nlohmann::json entity_data = media_player_entity.get_entity_data_json();
   if (entity_data.contains("controller")) {
@@ -328,14 +326,6 @@ MQTT_MANAGER_ENTITY_TYPE MediaPlayerEntity::get_type() {
 
 MQTT_MANAGER_ENTITY_CONTROLLER MediaPlayerEntity::get_controller() {
   return this->_controller;
-}
-
-uint32_t MediaPlayerEntity::get_entity_page_id() {
-  return this->_entity_page_id;
-}
-
-uint8_t MediaPlayerEntity::get_entity_page_slot() {
-  return this->_entity_page_slot;
 }
 
 bool MediaPlayerEntity::can_toggle() {

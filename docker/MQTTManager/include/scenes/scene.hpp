@@ -11,9 +11,6 @@ public:
   virtual void remove() = 0;
   virtual void reload_config() = 0;
 
-  uint32_t get_entity_page_id();
-  uint8_t get_entity_page_slot();
-
   bool can_toggle();
 
   bool is_global();
@@ -27,8 +24,6 @@ public:
   std::string get_mqtt_state_topic();
 
 protected:
-  uint32_t _page_id;
-  uint8_t _page_slot;
   bool _is_global;
 
 private:

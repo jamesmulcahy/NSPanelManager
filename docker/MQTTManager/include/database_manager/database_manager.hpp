@@ -80,8 +80,6 @@ struct Scene {
   std::string friendly_name;
   std::string scene_type;
   std::string backend_name;
-  int room_view_position;
-  int entities_page_id;
   // Place in the room's tile order. Null until the web interface has placed the row.
   std::optional<int> room_order;
 };
@@ -97,23 +95,10 @@ struct SceneLightState {
   int scene_id;
 };
 
-// A Room Entities Page as presented in the database
-struct RoomEntitiesPage {
-  int id = 0;
-  int display_order = 0;
-  int page_type = 0;
-  bool is_scenes_page = false;
-
-  // Reference to parent room that this page is attached to. Not set in case of global page.
-  std::optional<int> room_id = 0;
-};
-
 struct Entity {
   int id = 0;
   std::string entity_type;
   std::string friendly_name;
-  int entities_page_id;
-  int room_view_position;
   int room_id;
   std::string entity_data;
   // Place in the room's tile order. Null until the web interface has placed the row.
@@ -136,12 +121,6 @@ static inline auto make_database() {
 #else
   auto storage = sqlite_orm::make_storage("/data/nspanelmanager_db.sqlite3",
 #endif
-                                                       sqlite_orm::make_table("web_roomentitiespage",
-                                                                              sqlite_orm::make_column("id", &RoomEntitiesPage::id, sqlite_orm::primary_key().autoincrement()),
-                                                                              sqlite_orm::make_column("display_order", &RoomEntitiesPage::display_order),
-                                                                              sqlite_orm::make_column("page_type", &RoomEntitiesPage::page_type),
-                                                                              sqlite_orm::make_column("is_scenes_page", &RoomEntitiesPage::is_scenes_page),
-                                                                              sqlite_orm::make_column("room_id", &RoomEntitiesPage::room_id)),
                                                        sqlite_orm::make_table("web_settings",
                                                                               sqlite_orm::make_column("id", &SettingHolder::id, sqlite_orm::primary_key().autoincrement()),
                                                                               sqlite_orm::make_column("name", &SettingHolder::name),
@@ -195,8 +174,6 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("friendly_name", &Scene::friendly_name),
                                                                               sqlite_orm::make_column("scene_type", &Scene::scene_type),
                                                                               sqlite_orm::make_column("backend_name", &Scene::backend_name),
-                                                                              sqlite_orm::make_column("entities_page_id", &Scene::entities_page_id),
-                                                                              sqlite_orm::make_column("room_view_position", &Scene::room_view_position),
                                                                               sqlite_orm::make_column("room_order", &Scene::room_order)),
                                                        sqlite_orm::make_table("web_lightstate",
                                                                               sqlite_orm::make_column("id", &SceneLightState::id, sqlite_orm::primary_key().autoincrement()),
@@ -209,10 +186,8 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("saturation", &SceneLightState::saturation)),
                                                        sqlite_orm::make_table("web_entity",
                                                                               sqlite_orm::make_column("id", &Entity::id, sqlite_orm::primary_key().autoincrement()),
-                                                                              sqlite_orm::make_column("room_view_position", &Entity::room_view_position),
                                                                               sqlite_orm::make_column("friendly_name", &Entity::friendly_name),
                                                                               sqlite_orm::make_column("entity_type", &Entity::entity_type),
-                                                                              sqlite_orm::make_column("entities_page_id", &Entity::entities_page_id),
                                                                               sqlite_orm::make_column("entity_data", &Entity::entity_data),
                                                                               sqlite_orm::make_column("room_id", &Entity::room_id),
                                                                               sqlite_orm::make_column("room_order", &Entity::room_order)));

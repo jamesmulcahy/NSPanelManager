@@ -52,16 +52,6 @@ public:
   std::string get_name();
 
   /**
-   * Get the ID of the entity page this entity is placed on.
-   */
-  uint32_t get_entity_page_id();
-
-  /**
-   * Get the slot in which this entity is placed on the given entity page.
-   */
-  uint8_t get_entity_page_slot();
-
-  /**
    * Publish the switch's state to its MQTT state topic (retained), unless it is what was published last.
    */
   void send_state_update_to_nspanel();
@@ -108,8 +98,6 @@ protected:
   std::string _name;
   uint16_t _room_id;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller;
-  uint32_t _entity_page_id;
-  uint8_t _entity_page_slot;
 
   bool _current_state;
   bool _requested_state;

@@ -56,14 +56,13 @@ TEST_F(EntityManagerTest, loads_new_switches_from_the_database) {
 }
 
 TEST_F(EntityManagerTest, reload_updates_existing_entities_in_place) {
-  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 1, 1, 0);
+  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 1);
   EntityManager::load_switches();
   auto before = EntityManager::get_entity_by_id<SwitchEntity>(MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY, fan.id);
   ASSERT_TRUE(before.has_value());
 
   auto row = database_manager::database.get<database_manager::Entity>(fan.id);
   row.friendly_name = "Ceiling fan";
-  row.room_view_position = 3;
   database_manager::database.update(row);
   EntityManager::load_switches();
 
@@ -71,7 +70,6 @@ TEST_F(EntityManagerTest, reload_updates_existing_entities_in_place) {
   ASSERT_TRUE(after.has_value());
   EXPECT_EQ(before->get(), after->get()); // Same object, so observers stay attached.
   EXPECT_EQ((*after)->get_name(), "Ceiling fan");
-  EXPECT_EQ((*after)->get_entity_page_slot(), 3);
   EXPECT_EQ(count<SwitchEntity>(MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY), 1);
 }
 
@@ -172,22 +170,6 @@ TEST_F(EntityManagerTest, scenes_are_created_for_their_type) {
   EXPECT_FALSE(EntityManager::get_entity_by_id<Scene>(MQTT_MANAGER_ENTITY_TYPE::SCENE, unknown.id).has_value());
 }
 
-TEST_F(EntityManagerTest, finds_the_entity_in_a_page_slot) {
-  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 1, 4242, 2);
-  ScopedScene scene("home_assistant", "Movie time", "scene.movie_time", std::nullopt, 4242, 5);
-  EntityManager::load_switches();
-  EntityManager::load_scenes();
-
-  auto in_slot_2 = EntityManager::get_entity_by_page_id_and_slot(4242, 2);
-  auto in_slot_5 = EntityManager::get_entity_by_page_id_and_slot(4242, 5);
-  ASSERT_TRUE(in_slot_2.has_value());
-  ASSERT_TRUE(in_slot_5.has_value());
-  EXPECT_EQ((*in_slot_2)->get_id(), fan.id);
-  EXPECT_EQ((*in_slot_2)->get_type(), MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY);
-  EXPECT_EQ((*in_slot_5)->get_id(), scene.id);
-  EXPECT_FALSE(EntityManager::get_entity_by_page_id_and_slot(4242, 3).has_value());
-}
-
 TEST_F(EntityManagerTest, get_all_entities_by_type_reports_none_loaded) {
   auto switches = EntityManager::get_all_entities_by_type<SwitchEntity>(MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY);
 
@@ -196,10 +178,10 @@ TEST_F(EntityManagerTest, get_all_entities_by_type_reports_none_loaded) {
 }
 
 TEST_F(EntityManagerTest, loaded_switch_is_controlled_through_the_manager) {
-  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 1, 4343, 0);
+  ScopedEntity fan("switch", "Fan", django_switch_data("home_assistant", "switch.fan"), 1);
   EntityManager::load_switches();
 
-  (*EntityManager::get_entity_by_page_id_and_slot(4343, 0))->toggle();
+  (*EntityManager::get_entity_by_id<SwitchEntity>(MQTT_MANAGER_ENTITY_TYPE::SWITCH_ENTITY, fan.id))->toggle();
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -313,8 +295,7 @@ TEST_F(EntityManagerNSPanelTest, script_activated_from_a_panel_gets_the_panels_r
   EXPECT_EQ(calls[0]["service_data"]["variables"]["nspanelmanager"]["triggering_room_id"], study_id);
 }
 
-// A scene or script tapped on a panel's scenes or entities page arrives as a
-// ToggleEntityFromEntitiesPage command carrying the panel's id.
+// A scene or script tapped on a panel arrives as a TileTap command carrying the panel's id.
 class EntityManagerSceneCommandTest : public EntityManagerNSPanelTest {
 protected:
   static void SetUpTestSuite() {
@@ -322,11 +303,11 @@ protected:
     kitchen_id = nspm_test::create_room("Scene command kitchen");
   }
 
-  static void tap(int nspanel_id, int entity_page_id, int entity_slot) {
+  static void tap(int nspanel_id, int scene_id) {
     NSPanelMQTTManagerCommand command;
     command.set_nspanel_id(nspanel_id);
-    command.mutable_toggle_entity_from_entities_page()->set_entity_page_id(entity_page_id);
-    command.mutable_toggle_entity_from_entities_page()->set_entity_slot(entity_slot);
+    command.mutable_tile_tap()->set_kind(NSPanelRoomLayout_Tile_Kind_SCENE);
+    command.mutable_tile_tap()->set_id(scene_id);
     EntityManager::test_process_command(command);
   }
 
@@ -358,10 +339,10 @@ protected:
 };
 
 TEST_F(EntityManagerSceneCommandTest, tapping_a_script_sends_the_panels_room_and_the_scripts_room) {
-  ScopedScene script("home_assistant", "Lights out", "script.lights_out", kitchen_id, 5151, 3);
+  ScopedScene script("home_assistant", "Lights out", "script.lights_out", kitchen_id);
   EntityManager::load_scenes();
 
-  tap(panel->id, 5151, 3);
+  tap(panel->id, script.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -379,10 +360,10 @@ TEST_F(EntityManagerSceneCommandTest, tapping_a_script_sends_the_panels_room_and
 }
 
 TEST_F(EntityManagerSceneCommandTest, tapping_a_global_script_sends_the_panels_room) {
-  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt, 5151, 4);
+  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt);
   EntityManager::load_scenes();
 
-  tap(panel->id, 5151, 4);
+  tap(panel->id, script.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -395,10 +376,10 @@ TEST_F(EntityManagerSceneCommandTest, tapping_a_global_script_sends_the_panels_r
 }
 
 TEST_F(EntityManagerSceneCommandTest, tapping_a_scene_turns_it_on) {
-  ScopedScene scene("home_assistant", "Movie time", "scene.movie_time", kitchen_id, 5151, 5);
+  ScopedScene scene("home_assistant", "Movie time", "scene.movie_time", kitchen_id);
   EntityManager::load_scenes();
 
-  tap(panel->id, 5151, 5);
+  tap(panel->id, scene.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -407,10 +388,10 @@ TEST_F(EntityManagerSceneCommandTest, tapping_a_scene_turns_it_on) {
 
 // The script still runs, it just can't be told which room it was started from.
 TEST_F(EntityManagerSceneCommandTest, script_tapped_on_an_unknown_panel_runs_without_a_triggering_room) {
-  ScopedScene script("home_assistant", "Lights out", "script.lights_out", kitchen_id, 5151, 6);
+  ScopedScene script("home_assistant", "Lights out", "script.lights_out", kitchen_id);
   EntityManager::load_scenes();
 
-  tap(999999, 5151, 6);
+  tap(999999, script.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -421,14 +402,14 @@ TEST_F(EntityManagerSceneCommandTest, script_tapped_on_an_unknown_panel_runs_wit
 }
 
 TEST_F(EntityManagerSceneCommandTest, script_follows_the_panel_when_it_moves_room) {
-  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt, 5151, 7);
+  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt);
   EntityManager::load_scenes();
   auto row = database_manager::database.get<database_manager::NSPanel>(panel->id);
   row.room_id = kitchen_id;
   database_manager::database.update(row);
   EntityManager::load_nspanels();
 
-  tap(panel->id, 5151, 7);
+  tap(panel->id, script.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
@@ -437,11 +418,11 @@ TEST_F(EntityManagerSceneCommandTest, script_follows_the_panel_when_it_moves_roo
 }
 
 TEST_F(EntityManagerSceneCommandTest, script_follows_a_renamed_room) {
-  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt, 5151, 8);
+  ScopedScene script("home_assistant", "All off", "script.all_off", std::nullopt);
   EntityManager::load_scenes();
   ScopedRoomName renamed(study_id, "Renamed study");
 
-  tap(panel->id, 5151, 8);
+  tap(panel->id, script.id);
 
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);

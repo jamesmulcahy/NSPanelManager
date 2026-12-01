@@ -122,8 +122,6 @@ public:
   uint16_t get_id();
   MQTT_MANAGER_ENTITY_TYPE get_type();
   MQTT_MANAGER_ENTITY_CONTROLLER get_controller();
-  uint32_t get_entity_page_id();
-  uint8_t get_entity_page_slot();
   bool can_toggle();
   void toggle();
   std::string_view get_icon();
@@ -163,8 +161,6 @@ protected:
   std::string _name;
   uint16_t _room_id;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller;
-  uint32_t _entity_page_id;
-  uint8_t _entity_page_slot;
   uint8_t _volume_step; // Volume in 1-100% that one volume up/down press on the NSPanel changes
 
   NSPanelEntityState_MediaPlayer_PlaybackState _state = NSPanelEntityState_MediaPlayer_PlaybackState_UNKNOWN;
