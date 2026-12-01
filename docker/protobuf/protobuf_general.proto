@@ -19,7 +19,8 @@ message LightSettings {
   int32 room_id = 2;
   string name = 3;
   string type = 4;
-  bool is_ceiling_light = 5;
+  reserved 5;
+  reserved "is_ceiling_light";
   bool can_dim = 6;
   bool can_color_temperature = 7;
   bool can_rgb = 8;

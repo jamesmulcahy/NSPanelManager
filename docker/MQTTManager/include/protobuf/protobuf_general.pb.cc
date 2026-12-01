@@ -87,7 +87,6 @@ inline constexpr LightSettings::Impl_::Impl_(
             ::_pbi::ConstantInitialized()),
         id_{0},
         room_id_{0},
-        is_ceiling_light_{false},
         can_dim_{false},
         can_color_temperature_{false},
         can_rgb_{false},
@@ -201,7 +200,6 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.room_id_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.name_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.type_),
-        PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.is_ceiling_light_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.can_dim_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.can_color_temperature_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.can_rgb_),
@@ -213,7 +211,6 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.openhab_item_color_temp_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.openhab_item_rgb_),
         PROTOBUF_FIELD_OFFSET(::LightSettings, _impl_.controlled_from_main_page_),
-        ~0u,
         ~0u,
         ~0u,
         ~0u,
@@ -244,8 +241,8 @@ static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, -1, -1, sizeof(::RoomSettings)},
         {11, -1, -1, sizeof(::MultipleRoomsSettings)},
-        {20, 44, -1, sizeof(::LightSettings)},
-        {60, -1, -1, sizeof(::MultipleLightsSettings)},
+        {20, 43, -1, sizeof(::LightSettings)},
+        {58, -1, -1, sizeof(::MultipleLightsSettings)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::_RoomSettings_default_instance_._instance,
@@ -259,31 +256,31 @@ const char descriptor_table_protodef_protobuf_5fgeneral_2eproto[] ABSL_ATTRIBUTE
     "\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\021\n\tlight_ids\030"
     "\003 \003(\005J\004\010\004\020\005J\004\010\005\020\006R\tscene_idsR\017entity_pag"
     "e_ids\"5\n\025MultipleRoomsSettings\022\034\n\005rooms\030"
-    "\001 \003(\0132\r.RoomSettings\"\222\005\n\rLightSettings\022\n"
+    "\001 \003(\0132\r.RoomSettings\"\220\005\n\rLightSettings\022\n"
     "\n\002id\030\001 \001(\005\022\017\n\007room_id\030\002 \001(\005\022\014\n\004name\030\003 \001("
-    "\t\022\014\n\004type\030\004 \001(\t\022\030\n\020is_ceiling_light\030\005 \001("
-    "\010\022\017\n\007can_dim\030\006 \001(\010\022\035\n\025can_color_temperat"
-    "ure\030\007 \001(\010\022\017\n\007can_rgb\030\010 \001(\010\022 \n\023home_assis"
-    "tant_name\030\t \001(\tH\000\210\001\001\022\031\n\014openhab_name\030\n \001"
-    "(\tH\001\210\001\001\022!\n\024openhab_control_mode\030\013 \001(\tH\002\210"
-    "\001\001\022 \n\023openhab_item_switch\030\014 \001(\tH\003\210\001\001\022 \n\023"
-    "openhab_item_dimmer\030\r \001(\tH\004\210\001\001\022$\n\027openha"
-    "b_item_color_temp\030\016 \001(\tH\005\210\001\001\022\035\n\020openhab_"
-    "item_rgb\030\017 \001(\tH\006\210\001\001\022!\n\031controlled_from_m"
-    "ain_page\030\022 \001(\010B\026\n\024_home_assistant_nameB\017"
-    "\n\r_openhab_nameB\027\n\025_openhab_control_mode"
-    "B\026\n\024_openhab_item_switchB\026\n\024_openhab_ite"
-    "m_dimmerB\032\n\030_openhab_item_color_tempB\023\n\021"
-    "_openhab_item_rgbJ\004\010\020\020\021J\004\010\021\020\022R\020entities_"
-    "page_idR entities_page_room_view_positio"
-    "n\"8\n\026MultipleLightsSettings\022\036\n\006lights\030\001 "
-    "\003(\0132\016.LightSettingsb\006proto3"
+    "\t\022\014\n\004type\030\004 \001(\t\022\017\n\007can_dim\030\006 \001(\010\022\035\n\025can_"
+    "color_temperature\030\007 \001(\010\022\017\n\007can_rgb\030\010 \001(\010"
+    "\022 \n\023home_assistant_name\030\t \001(\tH\000\210\001\001\022\031\n\014op"
+    "enhab_name\030\n \001(\tH\001\210\001\001\022!\n\024openhab_control"
+    "_mode\030\013 \001(\tH\002\210\001\001\022 \n\023openhab_item_switch\030"
+    "\014 \001(\tH\003\210\001\001\022 \n\023openhab_item_dimmer\030\r \001(\tH"
+    "\004\210\001\001\022$\n\027openhab_item_color_temp\030\016 \001(\tH\005\210"
+    "\001\001\022\035\n\020openhab_item_rgb\030\017 \001(\tH\006\210\001\001\022!\n\031con"
+    "trolled_from_main_page\030\022 \001(\010B\026\n\024_home_as"
+    "sistant_nameB\017\n\r_openhab_nameB\027\n\025_openha"
+    "b_control_modeB\026\n\024_openhab_item_switchB\026"
+    "\n\024_openhab_item_dimmerB\032\n\030_openhab_item_"
+    "color_tempB\023\n\021_openhab_item_rgbJ\004\010\005\020\006J\004\010"
+    "\020\020\021J\004\010\021\020\022R\020is_ceiling_lightR\020entities_pa"
+    "ge_idR entities_page_room_view_position\""
+    "8\n\026MultipleLightsSettings\022\036\n\006lights\030\001 \003("
+    "\0132\016.LightSettingsb\006proto3"
 };
 static ::absl::once_flag descriptor_table_protobuf_5fgeneral_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_protobuf_5fgeneral_2eproto = {
     false,
     false,
-    907,
+    905,
     descriptor_table_protodef_protobuf_5fgeneral_2eproto,
     "protobuf_general.proto",
     &descriptor_table_protobuf_5fgeneral_2eproto_once,
@@ -975,15 +972,15 @@ const ::google::protobuf::internal::ClassData* LightSettings::GetClassData() con
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<5, 16, 0, 174, 2> LightSettings::_table_ = {
+const ::_pbi::TcParseTable<4, 15, 0, 166, 2> LightSettings::_table_ = {
   {
     PROTOBUF_FIELD_OFFSET(LightSettings, _impl_._has_bits_),
     0, // no _extensions_
-    18, 248,  // max_field_number, fast_idx_mask
+    18, 120,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294803456,  // skipmap
+    4294803472,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    16,  // num_field_entries
+    15,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     _class_data_.base(),
@@ -1006,9 +1003,7 @@ const ::_pbi::TcParseTable<5, 16, 0, 174, 2> LightSettings::_table_ = {
     // string type = 4;
     {::_pbi::TcParser::FastUS1,
      {34, 63, 0, PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.type_)}},
-    // bool is_ceiling_light = 5;
-    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(LightSettings, _impl_.is_ceiling_light_), 63>(),
-     {40, 63, 0, PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.is_ceiling_light_)}},
+    {::_pbi::TcParser::MiniParse, {}},
     // bool can_dim = 6;
     {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(LightSettings, _impl_.can_dim_), 63>(),
      {48, 63, 0, PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.can_dim_)}},
@@ -1039,24 +1034,6 @@ const ::_pbi::TcParseTable<5, 16, 0, 174, 2> LightSettings::_table_ = {
     // optional string openhab_item_rgb = 15;
     {::_pbi::TcParser::FastUS1,
      {122, 6, 0, PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.openhab_item_rgb_)}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    // bool controlled_from_main_page = 18;
-    {::_pbi::TcParser::FastV8S2,
-     {400, 63, 0, PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.controlled_from_main_page_)}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
   }}, {{
     65535, 65535
   }}, {{
@@ -1072,9 +1049,6 @@ const ::_pbi::TcParseTable<5, 16, 0, 174, 2> LightSettings::_table_ = {
     // string type = 4;
     {PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.type_), -1, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
-    // bool is_ceiling_light = 5;
-    {PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.is_ceiling_light_), -1, 0,
-    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
     // bool can_dim = 6;
     {PROTOBUF_FIELD_OFFSET(LightSettings, _impl_.can_dim_), -1, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kBool)},
@@ -1111,7 +1085,7 @@ const ::_pbi::TcParseTable<5, 16, 0, 174, 2> LightSettings::_table_ = {
   }},
   // no aux_entries
   {{
-    "\15\0\0\4\4\0\0\0\0\23\14\24\23\23\27\20\0\0\0\0\0\0\0\0"
+    "\15\0\0\4\4\0\0\0\23\14\24\23\23\27\20\0"
     "LightSettings"
     "name"
     "type"
@@ -1208,13 +1182,6 @@ PROTOBUF_NOINLINE void LightSettings::Clear() {
             ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
                 _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "LightSettings.type");
             target = stream->WriteStringMaybeAliased(4, _s, target);
-          }
-
-          // bool is_ceiling_light = 5;
-          if (this_._internal_is_ceiling_light() != 0) {
-            target = stream->EnsureSpace(target);
-            target = ::_pbi::WireFormatLite::WriteBoolToArray(
-                5, this_._internal_is_ceiling_light(), target);
           }
 
           // bool can_dim = 6;
@@ -1387,10 +1354,6 @@ PROTOBUF_NOINLINE void LightSettings::Clear() {
               total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
                   this_._internal_room_id());
             }
-            // bool is_ceiling_light = 5;
-            if (this_._internal_is_ceiling_light() != 0) {
-              total_size += 2;
-            }
             // bool can_dim = 6;
             if (this_._internal_can_dim() != 0) {
               total_size += 2;
@@ -1455,9 +1418,6 @@ void LightSettings::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::g
   }
   if (from._internal_room_id() != 0) {
     _this->_impl_.room_id_ = from._impl_.room_id_;
-  }
-  if (from._internal_is_ceiling_light() != 0) {
-    _this->_impl_.is_ceiling_light_ = from._impl_.is_ceiling_light_;
   }
   if (from._internal_can_dim() != 0) {
     _this->_impl_.can_dim_ = from._impl_.can_dim_;

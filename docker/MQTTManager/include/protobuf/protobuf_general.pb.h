@@ -460,7 +460,6 @@ class LightSettings final : public ::google::protobuf::Message
     kOpenhabItemRgbFieldNumber = 15,
     kIdFieldNumber = 1,
     kRoomIdFieldNumber = 2,
-    kIsCeilingLightFieldNumber = 5,
     kCanDimFieldNumber = 6,
     kCanColorTemperatureFieldNumber = 7,
     kCanRgbFieldNumber = 8,
@@ -637,16 +636,6 @@ class LightSettings final : public ::google::protobuf::Message
   void _internal_set_room_id(::int32_t value);
 
   public:
-  // bool is_ceiling_light = 5;
-  void clear_is_ceiling_light() ;
-  bool is_ceiling_light() const;
-  void set_is_ceiling_light(bool value);
-
-  private:
-  bool _internal_is_ceiling_light() const;
-  void _internal_set_is_ceiling_light(bool value);
-
-  public:
   // bool can_dim = 6;
   void clear_can_dim() ;
   bool can_dim() const;
@@ -692,8 +681,8 @@ class LightSettings final : public ::google::protobuf::Message
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 16, 0,
-      174, 2>
+      4, 15, 0,
+      166, 2>
       _table_;
 
   friend class ::google::protobuf::MessageLite;
@@ -723,7 +712,6 @@ class LightSettings final : public ::google::protobuf::Message
     ::google::protobuf::internal::ArenaStringPtr openhab_item_rgb_;
     ::int32_t id_;
     ::int32_t room_id_;
-    bool is_ceiling_light_;
     bool can_dim_;
     bool can_color_temperature_;
     bool can_rgb_;
@@ -1454,28 +1442,6 @@ inline void LightSettings::set_allocated_type(std::string* value) {
     _impl_.type_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:LightSettings.type)
-}
-
-// bool is_ceiling_light = 5;
-inline void LightSettings::clear_is_ceiling_light() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.is_ceiling_light_ = false;
-}
-inline bool LightSettings::is_ceiling_light() const {
-  // @@protoc_insertion_point(field_get:LightSettings.is_ceiling_light)
-  return _internal_is_ceiling_light();
-}
-inline void LightSettings::set_is_ceiling_light(bool value) {
-  _internal_set_is_ceiling_light(value);
-  // @@protoc_insertion_point(field_set:LightSettings.is_ceiling_light)
-}
-inline bool LightSettings::_internal_is_ceiling_light() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.is_ceiling_light_;
-}
-inline void LightSettings::_internal_set_is_ceiling_light(bool value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.is_ceiling_light_ = value;
 }
 
 // bool can_dim = 6;
