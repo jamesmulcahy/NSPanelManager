@@ -23,9 +23,9 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderForm(props: { id?: number; placement?: "group" | "end"; onComplete?: () => void } = {}) {
+function renderForm(props: { id?: number; placement?: "group" | "end"; onComplete?: () => void; pageless?: boolean } = {}) {
   return render(
-    <MultiStep_AddEditEntity_Step3_Light controller="openhab" room_id={1} entities_page_id={2} room_view_position={3} id={props.id} placement={props.placement} onComplete={props.onComplete} />,
+    <MultiStep_AddEditEntity_Step3_Light controller="openhab" room_id={1} entities_page_id={props.pageless ? undefined : 2} room_view_position={props.pageless ? undefined : 3} id={props.id} placement={props.placement} onComplete={props.onComplete} />,
   );
 }
 
@@ -77,6 +77,36 @@ describe("light group choice", () => {
     renderForm({ id: 9 });
 
     expect(await screen.findByRole("radio", { name: "Group A (Ceiling)" })).toBeChecked();
+  });
+
+  it("saves without an entities page or slot when it has none", async () => {
+    const user = userEvent.setup();
+    renderForm({ pageless: true });
+    await user.type(await screen.findByLabelText("Name"), "Lamp");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
+    expect(saved()).toMatchObject({ room_id: 1, friendly_name: "Lamp" });
+    expect(saved()).not.toHaveProperty("entities_page_id");
+    expect(saved()).not.toHaveProperty("room_view_position");
+  });
+
+  it("edits a light that is on no page", async () => {
+    useEntitiesPagesStore.setState({
+      entities: [{ id: 9, friendly_name: "Loose", type: "entity", entity_type: "light", controller: "openhab", controlled_by_nspanel_main_page: true, light_group: "a", is_ceiling_light: true, room_id: 1, can_dim: false, can_color_temperature: false, can_rgb: false } as unknown as IEntityOrSceneData],
+    });
+    const user = userEvent.setup();
+    renderForm({ id: 9, pageless: true });
+
+    expect(await screen.findByRole("radio", { name: "Group A (Ceiling)" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "None" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
+    expect(saved()).toMatchObject({ id: 9, light_group: "", is_ceiling_light: false });
+    expect(saved()).not.toHaveProperty("entities_page_id");
   });
 
   it("sends the placement it is given", async () => {

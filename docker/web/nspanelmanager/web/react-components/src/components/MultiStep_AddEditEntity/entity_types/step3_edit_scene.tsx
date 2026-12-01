@@ -15,8 +15,8 @@ const schema = z.object({
   controller: z.string(),
   scene_type: z.string(),
   room_id: z.number().nullable(), // Room ID is null in case the entity is not associated with a room (ie. global scene)
-  entities_page_id: z.number(),
-  room_view_position: z.number(),
+  entities_page_id: z.number().nullable().optional(),
+  room_view_position: z.number().nullable().optional(),
   friendly_name: z.string().min(1),
   backend_name: z.string().optional(),
 });
@@ -51,8 +51,9 @@ const MultiStep_AddEditEntity_Step3_Scene = ({
   id?: number;
   controller: string;
   room_id: number;
-  entities_page_id: number;
-  room_view_position: number;
+  /** The old entities page and slot. Left out by the Room layout card, which places a row by the room order alone. */
+  entities_page_id?: number;
+  room_view_position?: number;
   onComplete?: () => void;
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
   placement?: "group" | "end";
@@ -147,8 +148,6 @@ const MultiStep_AddEditEntity_Step3_Scene = ({
       <input type="hidden" {...register("type")} />
       <input type="hidden" {...register("scene_type")} />
       <input type="hidden" {...register("room_id")} />
-      <input type="hidden" {...register("entities_page_id")} />
-      <input type="hidden" {...register("room_view_position")} />
 
       <div className="w-full">
         <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">

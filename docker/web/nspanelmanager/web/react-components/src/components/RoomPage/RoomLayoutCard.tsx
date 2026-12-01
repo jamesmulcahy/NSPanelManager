@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { api, type RoomLayout, type RoomLayoutItem, type RoomLayoutUpdateRequest } from "../../api/client";
+import { api, getCookie, type RoomLayout, type RoomLayoutItem, type RoomLayoutUpdateRequest } from "../../api/client";
+import { useEntitiesPagesStore, type IEntityOrSceneData } from "../../stores/EntitiesPagesStore";
+import MultiStep_AddOrEditEntity from "../MultiStep_AddEditEntity/MultiStep_AddEditEntity";
 import { ErrorBanner, Loading } from "../HomeAssistantSyncPage/common";
 import { errorMessage } from "../HomeAssistantSyncPage/sync";
 import { layoutErrorMessages, pagesOf } from "./roomLayout";
@@ -31,14 +33,29 @@ export function moveItem<T>(order: T[], from: number, to: number): T[] {
   return next;
 }
 
-function Row({ item, index, pageNumber, firstOfPage, disabled, last, onMove }: {
+/** What the add/edit dialog is open for. Without an id it adds. */
+type Editor = { kind: "entity" | "scene"; id?: number };
+
+/** An edit form must not send an entities page or slot, so the row keeps its own: leave them out of what the form starts from. */
+function withoutPlacement<T extends object>(row: T): T {
+  const rest: Record<string, unknown> = { ...(row as Record<string, unknown>) };
+  delete rest.entities_page_id;
+  delete rest.room_view_position;
+  return rest as T;
+}
+
+function Row({ item, index, pageNumber, firstOfPage, disabled, last, groupName, onMove, onEdit, onDelete }: {
   item: RoomLayoutItem;
   index: number;
   pageNumber: number;
   firstOfPage: boolean;
   disabled: boolean;
   last: boolean;
+  /** The room's name for the light's group, empty for an ungrouped light or another type. */
+  groupName: string;
   onMove: (from: number, to: number) => void;
+  onEdit: (item: RoomLayoutItem) => void;
+  onDelete: (item: RoomLayoutItem) => void;
 }) {
   const [handle, setHandle] = useState<Element | null>(null);
   const { ref } = useSortable({ id: keyOf(item), index, data: { type: "layout_item" }, handle, disabled });
@@ -55,12 +72,18 @@ function Row({ item, index, pageNumber, firstOfPage, disabled, last, onMove }: {
         ></span>
         <span className={`mdi ${domain.icon} text-xl`} title={domain.label} aria-hidden="true"></span>
         <span className="text-xs text-base-content/60 w-24 shrink-0">{domain.label}</span>
-        <span className="flex-1 truncate">{item.name}</span>
+        <button type="button" className="flex-1 truncate text-left cursor-pointer hover:underline" aria-label={`Edit ${item.name}`} disabled={disabled} onClick={() => onEdit(item)}>
+          {item.name}
+        </button>
+        {groupName && <span className="badge badge-outline badge-sm">{groupName}</span>}
         <button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Move ${item.name} up`} disabled={disabled || index === 0} onClick={() => onMove(index, index - 1)}>
           <span className="mdi mdi-chevron-up"></span>
         </button>
         <button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Move ${item.name} down`} disabled={disabled || last} onClick={() => onMove(index, index + 1)}>
           <span className="mdi mdi-chevron-down"></span>
+        </button>
+        <button type="button" className="btn btn-ghost btn-xs btn-square text-error" aria-label={`Delete ${item.name}`} disabled={disabled} onClick={() => onDelete(item)}>
+          <span className="mdi mdi-delete"></span>
         </button>
       </div>
     </li>
@@ -77,6 +100,8 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [names, setNames] = useState({ a: "", b: "" });
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [deleting, setDeleting] = useState<RoomLayoutItem | null>(null);
 
   const adopt = useCallback((next: RoomLayout) => {
     setLayout(next);
@@ -129,6 +154,44 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
     if (!ok) setLayout(before);
   }
 
+  /** Opens the edit form for a row. The form reads the row from the entities store, which only has rows on a page, so load it from the server first. */
+  async function edit(item: RoomLayoutItem) {
+    setErrors([]);
+    try {
+      const response = await fetch(item.kind === "scene" ? `/rest/scenes/${item.id}` : `/rest/entities/${item.id}`, { credentials: "same-origin", headers: { "X-CSRFToken": getCookie("csrftoken") } });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.message ?? body?.error ?? `HTTP ${response.status}`);
+      if (item.kind === "scene") {
+        const scene = body.result;
+        useEntitiesPagesStore.getState().upsertScene(withoutPlacement({ ...scene, scene_type: scene.controller }) as IEntityOrSceneData);
+      } else {
+        useEntitiesPagesStore.getState().upsertEntity(withoutPlacement(body) as IEntityOrSceneData);
+      }
+      setEditor({ kind: item.kind, id: item.id });
+    } catch (caught) {
+      setErrors([`Couldn't load ${item.name}: ${errorMessage(caught)}`]);
+    }
+  }
+
+  async function confirmDelete(item: RoomLayoutItem) {
+    setDeleting(null);
+    setSaving(true);
+    setErrors([]);
+    try {
+      const response = await fetch(item.kind === "scene" ? `/rest/scenes/${item.id}` : `/rest/entities/${item.id}`, {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": getCookie("csrftoken") },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      load();
+    } catch (caught) {
+      setErrors([`Couldn't delete ${item.name}: ${errorMessage(caught)}`]);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loadError) return <ErrorBanner message={`Couldn't load the room layout: ${loadError}`} onRetry={load} />;
   if (!layout) return <Loading text="Loading room layout..." />;
 
@@ -143,6 +206,12 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
         <span className="text-xl">Room layout</span>
         <span className={`badge ${layout.custom ? "badge-info" : "badge-neutral"}`}>{layout.custom ? "Custom" : "Automatic"}</span>
         <div className="flex-1"></div>
+        <button type="button" className="btn btn-sm btn-info" disabled={saving} onClick={() => setEditor({ kind: "entity" })}>
+          <span className="mdi mdi-plus"></span>Add entity
+        </button>
+        <button type="button" className="btn btn-sm btn-info" disabled={saving} onClick={() => setEditor({ kind: "scene" })}>
+          <span className="mdi mdi-plus"></span>Add scene
+        </button>
         <button type="button" className="btn btn-sm btn-neutral" disabled={!layout.custom || saving} onClick={reset}>
           Reset to automatic
         </button>
@@ -246,13 +315,50 @@ export default function RoomLayoutCard({ roomId }: { roomId: number }) {
                     firstOfPage={i === 0}
                     disabled={saving}
                     last={index === layout.order.length - 1}
+                    groupName={item.light_group === "a" || item.light_group === "b" ? layout.group_names[item.light_group] : ""}
                     onMove={reorder}
+                    onEdit={edit}
+                    onDelete={setDeleting}
                   />
                 );
               }),
             )}
           </ul>
         </DragDropProvider>
+      )}
+
+      {editor && (
+        <MultiStep_AddOrEditEntity
+          key={`${editor.kind}-${editor.id ?? "new"}`}
+          room_id={roomId}
+          kind={editor.kind}
+          type={editor.kind}
+          id={editor.id}
+          opened={true}
+          setOpened={(opened) => !opened && setEditor(null)}
+          onComplete={() => {
+            setEditor(null);
+            load();
+          }}
+        />
+      )}
+
+      {deleting && (
+        <dialog open className="modal" aria-label={`Delete ${deleting.name}`}>
+          <div className="modal-box bg-base-100 text-base-content">
+            <p>
+              Delete <strong>{deleting.name}</strong>? It is removed from the room and its panels.
+            </p>
+            <div className="modal-action">
+              <button type="button" className="btn" onClick={() => setDeleting(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-error" onClick={() => confirmDelete(deleting)}>
+                Delete
+              </button>
+            </div>
+          </div>
+        </dialog>
       )}
     </section>
   );

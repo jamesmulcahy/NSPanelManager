@@ -485,6 +485,8 @@ export interface components {
             /** @description The entity type, or "scene". */
             domain: string;
             name: string;
+            /** @description Lights only: the light group, "a", "b" or "" for none. */
+            light_group?: string;
         };
         LayoutOrderKeyRequest: {
             kind: components["schemas"]["KindEnum"];

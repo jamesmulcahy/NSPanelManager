@@ -18,6 +18,7 @@ export interface IEntityOrSceneData {
   controller: string;
   controlled_by_nspanel_main_page: boolean;
   step_size?: number;
+  scene_type?: string;
 }
 
 export interface IEntityPageData {
@@ -47,6 +48,9 @@ interface IEntitiesPages {
   setScenePosition: (id: number, entities_page_id: number, room_view_position: number) => void;
   removeEntity: (id: number) => void;
   removeScene: (id: number) => void;
+  /** Adds or replaces one entity/scene, for rows that are on no entities page (the Room layout card). */
+  upsertEntity: (entity: IEntityOrSceneData) => void;
+  upsertScene: (scene: IEntityOrSceneData) => void;
 }
 
 function getCookie(name: string) {
@@ -129,5 +133,11 @@ export const useEntitiesPagesStore = create<IEntitiesPages>((set) => ({
     set((state) => ({
       scenes: state.scenes.filter((scene) => scene.id !== id),
     }));
+  },
+  upsertEntity: (entity: IEntityOrSceneData) => {
+    set((state) => ({ entities: [...state.entities.filter((existing) => existing.id !== entity.id), entity] }));
+  },
+  upsertScene: (scene: IEntityOrSceneData) => {
+    set((state) => ({ scenes: [...state.scenes.filter((existing) => existing.id !== scene.id), scene] }));
   },
 }));

@@ -8,7 +8,7 @@ from rest_framework.views import APIView, exception_handler
 
 from web import room_layout
 from web.apps import send_mqttmanager_reload_command
-from web.models import NSPanel, Room
+from web.models import Entity, NSPanel, Room
 
 from .schema import extend_schema
 
@@ -306,6 +306,7 @@ class LayoutItemSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     domain = serializers.CharField(help_text='The entity type, or "scene".')
     name = serializers.CharField()
+    light_group = serializers.CharField(required=False, help_text='Lights only: the light group, "a", "b" or "" for none.')
 
 
 class LayoutChipSerializer(serializers.Serializer):
@@ -380,13 +381,26 @@ class RoomLayoutErrorsSerializer(serializers.Serializer):
     detail = serializers.CharField(required=False)
 
 
+def _light_groups(room):
+    """{entity id: "a" | "b" | ""} for the room's lights. A light saved before groups existed follows is_ceiling_light."""
+    groups = {}
+    for entity_id, entity_data in Entity.objects.filter(room=room, entity_type=Entity.EntityType.LIGHT).values_list("id", "entity_data"):
+        group = entity_data.get("light_group")
+        groups[entity_id] = group if group in ("a", "b", "") else ("a" if entity_data.get("is_ceiling_light") else "b")
+    return groups
+
+
 def _layout_response(room):
     order = room_layout.current_order(room)
+    light_groups = _light_groups(room)
     return {
         "density": room.tile_density,
         "custom": room.custom_order,
         "group_names": {"a": room.light_group_a_name, "b": room.light_group_b_name},
-        "order": [{"kind": item.kind, "id": item.id, "domain": item.domain, "name": item.name} for item in order],
+        "order": [
+            {"kind": item.kind, "id": item.id, "domain": item.domain, "name": item.name, **({"light_group": light_groups[item.id]} if item.kind == room_layout.KIND_ENTITY and item.id in light_groups else {})}
+            for item in order
+        ],
         "overview_chips": [{"kind": item.kind, "id": item.id} for item in room_layout.overview_chips(order)],
     }
 

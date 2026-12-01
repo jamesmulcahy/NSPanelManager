@@ -5,6 +5,13 @@ import type { RoomLayout, RoomLayoutItem } from "../../api/client";
 import { fakeServer, ok, type Handler } from "../HomeAssistantSyncPage/fakeServer";
 import RoomLayoutCard, { moveItem } from "./RoomLayoutCard";
 import { layoutErrorMessages } from "./roomLayout";
+import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
+import { useEntitiesPagesStore } from "../../stores/EntitiesPagesStore";
+import { useSettingsStore } from "../../stores/SettingsStore";
+
+vi.mock("../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
+
+type Settings = NonNullable<ReturnType<typeof useSettingsStore.getState>["settings"]>;
 
 const item = (kind: "entity" | "scene", id: number, domain: string, name: string): RoomLayoutItem => ({ kind, id, domain, name });
 
@@ -56,6 +63,9 @@ beforeEach(() => {
   document.cookie = "csrftoken=token-123";
   layout = base();
   overrides = {};
+  useSettingsStore.setState({ status: "loaded", settings: { home_assistant_token_set: true, openhab_token_set: true } as Settings });
+  useAvailableEntitiesStore.setState({ status: "loaded", home_assistant_entities: [], home_assistant_options: [], openhab_items: [], openhab_options: [] });
+  useEntitiesPagesStore.setState({ entities: [], scenes: [], entities_pages: [] });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -251,5 +261,190 @@ describe("light group names", () => {
     await user.click(screen.getByRole("button", { name: "Save names" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("group_names a: Ensure this field has no more than 30 characters.");
+  });
+});
+
+// The wizard tests click through several steps, which is slow when the whole suite runs in parallel.
+describe("managing entities and scenes", { timeout: 20000 }, () => {
+  const entity = (overrides: Record<string, unknown> = {}) => ({
+    id: 1,
+    friendly_name: "Island",
+    type: "entity",
+    entity_type: "light",
+    room_id: 7,
+    entities_page_id: 3,
+    room_view_position: 2,
+    controller: "home_assistant",
+    home_assistant_name: "light.island",
+    can_dim: true,
+    can_color_temperature: false,
+    can_rgb: false,
+    controlled_by_nspanel_main_page: true,
+    is_ceiling_light: false,
+    light_group: "b",
+    ...overrides,
+  });
+  const layoutGets = () => server.calls("GET", "/rest/v2/rooms/7/layout");
+
+  it("shows the room's name for each light's group, and nothing for an ungrouped light or another type", async () => {
+    layout = {
+      ...base(),
+      order: [{ ...ORDER[0], light_group: "a" }, { ...ORDER[1], light_group: "b" }, { ...ORDER[2], light_group: "" }, ...ORDER.slice(3)],
+    };
+    await renderCard();
+
+    const rows = names();
+    expect(rows[0]).toContain("Island");
+    expect(rows[0]).toContain("Ceiling");
+    expect(rows[1]).toContain("Table");
+    expect(rows[2]).not.toMatch(/Ceiling|Table/);
+    expect(rows[3]).not.toMatch(/Ceiling|Table/);
+  });
+
+  it("adds an entity without an entities page or slot, then refetches the layout", async () => {
+    overrides["PUT /rest/entities/lights"] = () => ok({ status: "ok" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: /Add entity/ }));
+    const wizard = within(await screen.findByRole("dialog"));
+    await user.click(wizard.getByText("Light"));
+    await user.click(await wizard.findByText("Home Assistant"));
+    await user.type(await screen.findByLabelText("Name"), "Reading lamp");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    const fetched = layoutGets().length; // the wizard reads the layout for the placement choice and the group names
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
+    const { values } = server.calls("PUT", "/rest/entities/lights")[0].body as { values: Record<string, unknown> };
+    expect(values).toMatchObject({ room_id: 7, friendly_name: "Reading lamp", entity_type: "light" });
+    expect(values).not.toHaveProperty("entities_page_id");
+    expect(values).not.toHaveProperty("room_view_position");
+    expect(values).not.toHaveProperty("placement"); // automatic room
+    await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
+  });
+
+  it("asks where a new entity goes in a custom room and sends the answer", async () => {
+    layout = { ...base(), custom: true };
+    overrides["PUT /rest/entities/lights"] = () => ok({ status: "ok" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: /Add entity/ }));
+    const wizard = within(await screen.findByRole("dialog"));
+    await user.click(wizard.getByText("Light"));
+    await user.click(await wizard.findByText("Home Assistant"));
+    await user.click(await wizard.findByRole("radio", { name: "At the end" }));
+    await user.type(await screen.findByLabelText("Name"), "Reading lamp");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
+    expect((server.calls("PUT", "/rest/entities/lights")[0].body as { values: Record<string, unknown> }).values).toMatchObject({ placement: "end" });
+  });
+
+  it("adds a scene without an entities page", async () => {
+    overrides["PUT /rest/entities/scenes"] = () => ok({ status: "ok" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: /Add scene/ }));
+    const wizard = within(await screen.findByRole("dialog"));
+    await user.click(await wizard.findByText("Home Assistant"));
+    await user.type(await wizard.findByRole("textbox"), "Calm");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    const fetched = layoutGets().length;
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/scenes")).toHaveLength(1));
+    const body = server.calls("PUT", "/rest/entities/scenes")[0].body as Record<string, unknown>;
+    expect(body).toMatchObject({ room_id: 7, friendly_name: "Calm", scene_type: "home_assistant" });
+    expect(body).not.toHaveProperty("entities_page_id");
+    await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
+  });
+
+  it("opens a light's edit form with its group and saves without moving it", async () => {
+    overrides["GET /rest/entities/1"] = () => ok(entity());
+    overrides["PUT /rest/entities/lights"] = () => ok({ status: "ok" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Edit Island" }));
+
+    expect(await screen.findByRole("radio", { name: "Group B (Table)" })).toBeChecked();
+    expect(screen.getByLabelText("Name")).toHaveValue("Island");
+    const fetched = layoutGets().length; // the form reads the group names
+    await user.click(screen.getByRole("radio", { name: "Group A (Ceiling)" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/lights")).toHaveLength(1));
+    const { values } = server.calls("PUT", "/rest/entities/lights")[0].body as { values: Record<string, unknown> };
+    expect(values).toMatchObject({ id: 1, light_group: "a", is_ceiling_light: true });
+    expect(values).not.toHaveProperty("entities_page_id");
+    expect(values).not.toHaveProperty("room_view_position");
+    await waitFor(() => expect(layoutGets()).toHaveLength(fetched + 1));
+  });
+
+  it("opens a scene's edit form", async () => {
+    overrides["GET /rest/scenes/2"] = () => ok({ status: "success", result: { id: 2, room_id: 7, friendly_name: "Dinner", type: "scene", controller: "home_assistant", backend_name: "scene.dinner", entities_page_id: 4, room_view_position: 1 } });
+    overrides["PUT /rest/entities/scenes"] = () => ok({ status: "ok" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Edit Dinner" }));
+
+    expect(await within(await screen.findByRole("dialog")).findByRole("textbox")).toHaveValue("Dinner");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(server.calls("PUT", "/rest/entities/scenes")).toHaveLength(1));
+    const body = server.calls("PUT", "/rest/entities/scenes")[0].body as Record<string, unknown>;
+    expect(body).toMatchObject({ id: 2, backend_name: "scene.dinner", scene_type: "home_assistant" });
+    expect(body).not.toHaveProperty("entities_page_id");
+  });
+
+  it("says why a row couldn't be opened", async () => {
+    overrides["GET /rest/entities/1"] = () => ({ status: 500, body: { error: "Internal server error" } });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Edit Island" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load Island");
+  });
+
+  it("deletes an entity after a confirm, then refetches the layout", async () => {
+    overrides["DELETE /rest/entities/1"] = () => ok({ status: "success" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Delete Island" }));
+    expect(server.calls("DELETE", "/rest/entities/1")).toHaveLength(0);
+    await user.click(within(screen.getByRole("dialog", { name: "Delete Island" })).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(server.calls("DELETE", "/rest/entities/1")).toHaveLength(1));
+    await waitFor(() => expect(layoutGets()).toHaveLength(2));
+  });
+
+  it("deletes a scene through the scene endpoint", async () => {
+    overrides["DELETE /rest/scenes/3"] = () => ok({ status: "success" });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Delete Off" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete Off" })).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(server.calls("DELETE", "/rest/scenes/3")).toHaveLength(1));
+  });
+
+  it("keeps the row when the delete is cancelled", async () => {
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Delete Island" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete Island" })).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog", { name: "Delete Island" })).not.toBeInTheDocument();
+    expect(server.requests.some((request) => request.method === "DELETE")).toBe(false);
+  });
+
+  it("shows why a delete failed and keeps the layout", async () => {
+    overrides["DELETE /rest/entities/1"] = () => ({ status: 500, body: { error: "Internal server error" } });
+    const user = await renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Delete Island" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete Island" })).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't delete Island");
+    expect(layoutGets()).toHaveLength(1);
   });
 });

@@ -46,6 +46,8 @@ class EntityRESTCommonTests:
 
     def test_every_required_field_is_enforced(self):
         for field in list(self.fields(self.payload())):
+            if field in ("entities_page_id", "room_view_position"):
+                continue  # Optional, see test_add_without_page_and_slot
             with self.subTest(missing=field):
                 payload = self.payload()
                 del self.fields(payload)[field]
@@ -78,6 +80,42 @@ class EntityRESTCommonTests:
         self.assertOnlyChanged(obj, before, {"friendly_name": "Renamed"})
         self.assertLoadableByManager(obj)
         self.assertManagerReloaded(times=1)
+
+    def pageless(self, **overrides):
+        payload = self.payload(**overrides)
+        for field in ("entities_page_id", "room_view_position"):
+            del self.fields(payload)[field]
+        return payload
+
+    def test_add_without_page_and_slot(self):
+        response = self.save(self.pageless())
+
+        self.assertEqual(response.status_code, 200, response.content)
+        obj = self.model.objects.get()
+        self.assertEqual((obj.room, obj.entities_page, obj.room_view_position), (self.room, None, 0))
+        self.assertIsNotNone(obj.room_order)
+        self.assertLoadableByManager(obj)
+        self.assertManagerReloaded(times=1)
+
+    def test_edit_without_page_and_slot_keeps_them(self):
+        self.save(self.payload(slot=1))
+        obj = self.model.objects.get()
+        before = self.snapshot(obj)
+        self.mqttmanager.reset()
+
+        response = self.save(self.pageless(id=obj.id, friendly_name="Renamed"))
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertOnlyChanged(obj, before, {"friendly_name": "Renamed"})
+        obj.refresh_from_db()
+        self.assertEqual((obj.entities_page, obj.room_view_position), (self.page, 1))
+
+    def test_only_one_of_page_and_slot_is_rejected(self):
+        for field in ("entities_page_id", "room_view_position"):
+            with self.subTest(given=field):
+                payload = self.pageless()
+                self.fields(payload)[field] = self.fields(self.payload())[field]
+                self.assertCreatesNothing(self.save(payload))
 
     def test_edit_unknown_id_is_rejected(self):
         self.assertCreatesNothing(self.save(self.payload(id=999)))
