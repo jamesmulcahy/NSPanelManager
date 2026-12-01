@@ -99,6 +99,11 @@ void MqttManagerConfig::populate_default_and_clean() {
         break;
       }
     }
+    // One-shot markers that other code consumes and deletes itself: EntityManager clears the retained state of each
+    // removed entities page. This runs first, so deleting them here would leave those topics behind.
+    if (setting.name.rfind("removed_entity_page_", 0) == 0) {
+      continue;
+    }
     // Cleanup old setting.
     if (!found) {
       SPDLOG_WARN("Removing invalid setting {} from DB.", setting.name);
