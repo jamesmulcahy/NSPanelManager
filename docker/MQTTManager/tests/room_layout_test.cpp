@@ -82,7 +82,9 @@ nlohmann::json light_data(const std::string &home_assistant_name, std::optional<
   nlohmann::json data = django_light_data();
   data["home_assistant_name"] = home_assistant_name;
   if (light_group) {
-    data["light_group"] = *light_group; // Without it a light is in group B.
+    data["light_group"] = *light_group;
+  } else {
+    data.erase("light_group"); // Without the key a light is in group B.
   }
   return data;
 }
