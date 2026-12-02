@@ -11,14 +11,16 @@ import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
 import { Notify } from "../NSPanelToastContainer";
 import HomeAssistantAreaField from "./HomeAssistantAreaField";
 import RoomLayoutCard from "./RoomLayoutCard";
+import { PanelChip } from "../common/EntityChips";
 
 export default function RoomPage({ room_id }: { room_id: number }) {
   const { status: stompStatus } = useStompStore();
-  const { status: entityStatus, rooms, _nspanels } = useEntityStatesStore();
+  const { status: entityStatus, rooms, nspanels, _nspanels } = useEntityStatesStore();
   const home_assistant_options = useAvailableEntitiesStore((s) => s.home_assistant_options);
   const openhab_options = useAvailableEntitiesStore((s) => s.openhab_options);
   const all_options = [...home_assistant_options.filter((option) => option.value.startsWith("sensor.")), ...openhab_options];
   const room = rooms[room_id];
+  const room_nspanels = Object.values(nspanels).filter((nspanel) => nspanel.default_room_id == room_id);
   const [hasLoadedValues, setHasLoadedValues] = useState(false);
   const delete_confirm_dialog_ref = useRef<HTMLDialogElement>(null);
   // Panels must belong to a room, so the last room can only be deleted once it has no panels.
@@ -189,6 +191,13 @@ export default function RoomPage({ room_id }: { room_id: number }) {
             <h2 className="font-medium text-2xl" id="nspanel_name">
               Settings for room '{current_friendly_name}'
             </h2>
+            <div className="flex flex-wrap items-center gap-1 mt-1 text-xs">
+              <span className="font-light">Panels:</span>
+              {room_nspanels.map((nspanel) => (
+                <PanelChip key={nspanel.id} nspanel={nspanel}></PanelChip>
+              ))}
+              {room_nspanels.length === 0 && <span className="font-light italic">none</span>}
+            </div>
           </div>
           <a href="https://nspanelmanager.com/docs/web-interface#room-page" target="_blank" className="btn btn-outline btn-info">
             Help

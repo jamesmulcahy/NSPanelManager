@@ -22,6 +22,7 @@
   <div>
     <h2 class="font-medium text-2xl" id="nspanel_name">Settings for '{{ panel_info.data.friendly_name }}'</h2>
     <h2 class="font-light text-xs">MAC: <span id="nspanel_mac">{{ panel_info.data.mac_address }}</span></h2>
+    {% RC "NSPanelRoomLink" nspanel_mac=panel_info.data.mac_address %}
   </div>
   <a href="https://nspanelmanager.com/docs/web-interface#nspanel-page" target="_blank" class="btn btn-outline btn-info">
     Help
