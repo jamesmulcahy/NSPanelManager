@@ -91,7 +91,20 @@ describe("NSPanelBox", () => {
     it("shows the version and a short image sha", () => {
       const { getByTestId } = show(panel({ build: build() }));
 
-      expect(getByTestId("panel-build").textContent).toBe("build-1a2b3c4d · 9f8e7d6c");
+      expect(getByTestId("panel-build").textContent).toBe("Release build-1a2b3c4d · Image 9f8e7d6c");
+    });
+
+    it("explains each hash on hover and lists the rest of the build", () => {
+      const { getByText } = show(panel({ build: build() }));
+
+      const release = getByText("Release build-1a2b3c4d").getAttribute("title") ?? "";
+      expect(release).toContain("git describe");
+      expect(release).toContain("Built: Nov 28 2026 07:08:09");
+      expect(release).toContain("ESP-IDF: v5.5.0");
+      const image = getByText("Image 9f8e7d6c").getAttribute("title") ?? "";
+      expect(image).toContain("not a git commit");
+      expect(image).toContain(`Image SHA-256: 9f8e7d6c${"0".repeat(56)}`);
+      expect(image).toContain("Running from: ota_0");
     });
 
     it("shows nothing for a panel that reports no build", () => {
@@ -103,17 +116,17 @@ describe("NSPanelBox", () => {
     it("names the staged version when the staged image is another one", () => {
       const { getByTestId } = show(panel({ build: build(), staged_build: build({ version: "build-5e6f7a8b", image_sha256: "1".repeat(64) }) }));
 
-      expect(getByTestId("panel-build").textContent).toBe("build-1a2b3c4d · 9f8e7d6c → build-5e6f7a8b");
+      expect(getByTestId("panel-build").textContent).toBe("Release build-1a2b3c4d · Image 9f8e7d6c → build-5e6f7a8b");
     });
 
     it("shows no staged version when the images are the same or the staged sha is unknown", () => {
       const same = show(panel({ build: build(), staged_build: build() }));
-      expect(same.getByTestId("panel-build").textContent).toBe("build-1a2b3c4d · 9f8e7d6c");
+      expect(same.getByTestId("panel-build").textContent).toBe("Release build-1a2b3c4d · Image 9f8e7d6c");
       useEntityStatesStore.setState({ status: "none", nspanels: {} });
       same.unmount();
 
       const unknown = show(panel({ build: build(), staged_build: build({ version: "build-5e6f7a8b", image_sha256: "" }) }));
-      expect(unknown.getByTestId("panel-build").textContent).toBe("build-1a2b3c4d · 9f8e7d6c");
+      expect(unknown.getByTestId("panel-build").textContent).toBe("Release build-1a2b3c4d · Image 9f8e7d6c");
     });
   });
 });

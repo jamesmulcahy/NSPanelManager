@@ -5,6 +5,7 @@ const NSPanelToastContainer = lazy(() => import("./components/NSPanelToastContai
 const InitialSetup = lazy(() => import("./components/InitialSetup/InitialSetup"));
 const NSPanelSideBar = lazy(() => import("./components/NSPanelPage/Sidebar"));
 const NSPanelWarnings = lazy(() => import("./components/NSPanelPage/Warnings"));
+const NSPanelRoomLink = lazy(() => import("./components/NSPanelPage/RoomLink"));
 const NSPanelLogs = lazy(() => import("./components/NSPanelPage/Logs"));
 const RoomPage = lazy(() => import("./components/RoomPage/RoomPage"));
 const SettingsPage = lazy(() => import("./components/SettingsPage/SettingsPage"));
@@ -17,6 +18,7 @@ const componentMap = {
   InitialSetup,
   NSPanelSideBar,
   NSPanelWarnings,
+  NSPanelRoomLink,
   NSPanelLogs,
   RoomPage,
   RoomsView,

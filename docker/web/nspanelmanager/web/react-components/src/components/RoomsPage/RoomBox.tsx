@@ -5,31 +5,7 @@ import { Icon } from "@mdi/react";
 import { type Room } from "../../api/client";
 import { mdiMenu } from "@mdi/js";
 import { useSortable } from "@dnd-kit/react/sortable";
-
-const NSPanelBox = ({ nspanel }: { nspanel: INSPanelStatusData }) => {
-  const state = nspanel.state;
-  return (
-    <div className="badge badge-md bg-base-300">
-      {(() => {
-        if (state == "online") {
-          return <span className="indicator-item status status-success"></span>;
-        } else if (state == "offline") {
-          return <span className="indicator-item status status-error"></span>;
-        } else if (state == "rebooting") {
-          return <span className="indicator-item status status-info animate-pulse"></span>;
-        } else if (state == "waiting") {
-          return <span className="indicator-item status status-info animate-pulse"></span>;
-        } else if (state == "updating_fw" || state == "updating_fs" || state == "updating_tft") {
-          return <span className="indicator-item status status-info animate-pulse"></span>;
-        } else {
-          return <span className="indicator-item status status-error animate-ping">Unknown state: {state}</span>;
-        }
-      })()}
-
-      <a href={`/nspanel/${nspanel.id}`}>{nspanel.name}</a>
-    </div>
-  );
-};
+import { PanelChip } from "../common/EntityChips.tsx";
 
 const StatusHeader = ({ room }: { room: Room }) => {
   const { nspanels, status, fetchData } = useEntityStatesStore();
@@ -231,7 +207,7 @@ const RoomBoxContent = ({ room, setHandle }: { room: Room; setHandle: React.Disp
 
           <div className="flex flex-wrap gap-1 mt-2">
             {room_nspanels.map((nspanel) => (
-              <NSPanelBox nspanel={nspanel}></NSPanelBox>
+              <PanelChip key={nspanel.id} nspanel={nspanel}></PanelChip>
             ))}
           </div>
         </div>

@@ -142,21 +142,39 @@ const NSPanelStatusHeader = ({ state, update_progress }: { state: string; update
   }
 };
 
-// "build-1a2b3c4d · 9f8e7d6c", and the staged version when the staged image is another one. Nothing for firmware that reports no build.
+// "Release build-1a2b3c4d · Image 9f8e7d6c", and the staged version when the staged image is another one. Nothing for firmware that reports no build.
+// The release is the firmware's `git describe` (CI names its releases build-<short commit>); the image is the SHA-256 of the firmware .bin itself, not a git commit.
 const NSPanelBuild = ({ status }: { status: INSPanelStatusData }) => {
   const build = status.build;
   if (!build || (!build.version && !build.image_sha256)) return null;
   const staged = status.staged_build;
   const behind = !!staged && !!staged.image_sha256 && !!build.image_sha256 && staged.image_sha256 !== build.image_sha256;
   const staged_label = behind ? staged?.version || staged?.image_sha256.slice(0, 8) : "";
-  const title = [`Version: ${build.version}`, `Image SHA-256: ${build.image_sha256}`, build.build_date && `Built: ${build.build_date}`, behind && `Staged: ${staged?.version} (${staged?.image_sha256})`]
+  const details = [
+    build.version && `Release: ${build.version}`,
+    build.image_sha256 && `Image SHA-256: ${build.image_sha256}`,
+    build.build_date && `Built: ${build.build_date}`,
+    build.project && `Project: ${build.project}`,
+    build.chip && `Chip: ${build.chip}`,
+    build.idf_version && `ESP-IDF: ${build.idf_version}`,
+    build.ota_partition && `Running from: ${build.ota_partition}`,
+    build.elf_sha256 && `ELF SHA-256: ${build.elf_sha256}`,
+    behind && `Staged: ${staged?.version} (${staged?.image_sha256})`,
+  ]
     .filter(Boolean)
     .join("\n");
+  const release_title = `Release: the firmware's git version (git describe). CI releases are named build-<first 8 characters of the git commit>.\n\n${details}`;
+  const image_title = `Image: SHA-256 of the firmware .bin this panel is running (not a git commit). It tells builds apart even when the release name is the same.\n\n${details}`;
   return (
-    <div className="text-xs text-base-content/60 font-mono truncate" title={title} data-testid="panel-build">
-      {build.version}
-      {build.image_sha256 && ` · ${build.image_sha256.slice(0, 8)}`}
-      {behind && <span className="text-info">{` → ${staged_label}`}</span>}
+    <div className="text-xs text-base-content/60 font-mono truncate" data-testid="panel-build">
+      {build.version && <span title={release_title}>Release {build.version}</span>}
+      {build.version && build.image_sha256 && " · "}
+      {build.image_sha256 && <span title={image_title}>Image {build.image_sha256.slice(0, 8)}</span>}
+      {behind && (
+        <span className="text-info" title={`Staged on the manager, not yet on this panel:\n${staged?.version} (${staged?.image_sha256})`}>
+          {` → ${staged_label}`}
+        </span>
+      )}
     </div>
   );
 };
