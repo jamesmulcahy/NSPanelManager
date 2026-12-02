@@ -88,6 +88,10 @@ typedef enum _NSPanelConfig__NSPanelSoundEvent {
    */
   NSPANEL_CONFIG__NSPANEL_SOUND_EVENT__SCENE_ACTIVATED = 1,
   /*
+   * A scene was saved from the panel (a hold on an NSPM scene tile)
+   */
+  NSPANEL_CONFIG__NSPANEL_SOUND_EVENT__SCENE_SAVED = 2,
+  /*
    * A timer started on the panel finished. Repeated until dismissed.
    */
   NSPANEL_CONFIG__NSPANEL_SOUND_EVENT__TIMER_FIRED = 3

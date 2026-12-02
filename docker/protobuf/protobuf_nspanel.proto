@@ -80,8 +80,7 @@ message NSPanelConfig {
   enum NSPanelSoundEvent {
     TOUCH = 0;           // The screen was touched
     SCENE_ACTIVATED = 1; // A scene was triggered from the panel. Played instead of the TOUCH sound for that touch.
-    reserved 2;
-    reserved "SCENE_SAVED";
+    SCENE_SAVED = 2;     // A scene was saved from the panel (a hold on an NSPM scene tile)
     TIMER_FIRED = 3;     // A timer started on the panel finished. Repeated until dismissed.
   }
   message Sound {

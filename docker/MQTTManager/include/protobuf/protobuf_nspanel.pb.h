@@ -217,6 +217,7 @@ inline bool NSPanelConfig_NSPanelButtonMode_Parse(absl::string_view name, NSPane
 enum NSPanelConfig_NSPanelSoundEvent : int {
   NSPanelConfig_NSPanelSoundEvent_TOUCH = 0,
   NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED = 1,
+  NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED = 2,
   NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED = 3,
   NSPanelConfig_NSPanelSoundEvent_NSPanelConfig_NSPanelSoundEvent_INT_MIN_SENTINEL_DO_NOT_USE_ =
       std::numeric_limits<::int32_t>::min(),
@@ -7814,6 +7815,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
   using NSPanelSoundEvent = NSPanelConfig_NSPanelSoundEvent;
   static constexpr NSPanelSoundEvent TOUCH = NSPanelConfig_NSPanelSoundEvent_TOUCH;
   static constexpr NSPanelSoundEvent SCENE_ACTIVATED = NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED;
+  static constexpr NSPanelSoundEvent SCENE_SAVED = NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED;
   static constexpr NSPanelSoundEvent TIMER_FIRED = NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED;
   static inline bool NSPanelSoundEvent_IsValid(int value) {
     return NSPanelConfig_NSPanelSoundEvent_IsValid(value);

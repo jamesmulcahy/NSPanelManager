@@ -523,6 +523,7 @@ void NSPanel::send_config(const char *reason) {
   const std::vector<std::tuple<NSPanelConfig_NSPanelSoundEvent, std::string, MQTT_MANAGER_SETTING>> sound_settings = {
       {NSPanelConfig_NSPanelSoundEvent_TOUCH, "buzzer_sound_touch", MQTT_MANAGER_SETTING::BUZZER_SOUND_TOUCH},
       {NSPanelConfig_NSPanelSoundEvent_SCENE_ACTIVATED, "buzzer_sound_scene_activated", MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_ACTIVATED},
+      {NSPanelConfig_NSPanelSoundEvent_SCENE_SAVED, "buzzer_sound_scene_saved", MQTT_MANAGER_SETTING::BUZZER_SOUND_SCENE_SAVED},
       {NSPanelConfig_NSPanelSoundEvent_TIMER_FIRED, "buzzer_sound_timer_fired", MQTT_MANAGER_SETTING::BUZZER_SOUND_TIMER_FIRED},
   };
   for (const auto &[event, nspanel_setting_key, global_setting] : sound_settings) {
