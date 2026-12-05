@@ -90,6 +90,7 @@ NSPanelMetricsSnapshot scrapable_panel() {
       .state = MQTT_MANAGER_NSPANEL_STATE::ONLINE,
       .registered = true,
       .rssi = -60,
+      .network_interface = "wifi",
       .heap_used_pct = 50,
       .temperature = 70,
       .humidity = std::nullopt,

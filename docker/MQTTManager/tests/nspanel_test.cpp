@@ -1982,6 +1982,26 @@ TEST_F(NSPanelTest, metrics_snapshot_has_the_latest_status_report) {
   EXPECT_NE(text.find(panel_series("nspm_panel_last_status_report_timestamp_seconds", row->id)), std::string::npos) << text;
 }
 
+TEST_F(NSPanelTest, status_report_carries_the_active_network_interface) {
+  load_panel();
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", status_report_payload());
+  EXPECT_EQ(panel->get_metrics_snapshot().network_interface, "unknown") << "firmware that predates the field";
+
+  NSPanelStatusReport report;
+  report.set_nspanel_state(NSPanelStatusReport_state_ONLINE);
+  report.set_rssi(0);
+  report.set_ip_address("10.8.0.80");
+  report.set_active_interface(NSPanelStatusReport::NETWORK_INTERFACE_ETHERNET);
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report.SerializeAsString());
+  NSPanelMetricsSnapshot snapshot = panel->get_metrics_snapshot();
+  EXPECT_EQ(snapshot.network_interface, "ethernet");
+  EXPECT_EQ(snapshot.rssi, 0) << "Wi-Fi is not associated";
+
+  report.set_active_interface(NSPanelStatusReport::NETWORK_INTERFACE_WIFI);
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report.SerializeAsString());
+  EXPECT_EQ(panel->get_metrics_snapshot().network_interface, "wifi");
+}
+
 TEST_F(NSPanelTest, panel_is_a_target_once_it_advertises_metrics_port) {
   load_panel();
   panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", status_report_payload());

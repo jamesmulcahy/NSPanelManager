@@ -48,7 +48,8 @@ struct NSPanelMetricsSnapshot {
   std::string model; // A model id from NSPANEL_MODELS
   MQTT_MANAGER_NSPANEL_STATE state;
   bool registered;   // Has registered to the manager (has an NSPM id).
-  int16_t rssi;
+  int16_t rssi; // 0 when Wi-Fi is not associated.
+  std::string network_interface; // "wifi", "ethernet" or "unknown": the interface carrying MQTT.
   uint8_t heap_used_pct;
   std::optional<float> temperature; // Unset until the panel reports a valid reading.
   std::optional<float> humidity; // Only for panels whose status reports carry it.
@@ -275,6 +276,7 @@ private:
   bool _has_registered_to_manager;
   std::string _ip_address;
   int16_t _rssi;
+  std::string _network_interface = "unknown"; // "wifi", "ethernet" or "unknown" (firmware that does not report it).
   float _temperature;
   bool _has_temperature = false;
   float _humidity;

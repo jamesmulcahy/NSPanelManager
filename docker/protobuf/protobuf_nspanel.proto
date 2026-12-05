@@ -149,7 +149,7 @@ message NSPanelStatusReport {
   }
   state nspanel_state = 1;
   int32 update_progress = 2;
-  int32 rssi = 3;
+  int32 rssi = 3; // Wi-Fi signal in dBm, reported whenever Wi-Fi is associated, also while Ethernet is active. 0 means Wi-Fi is not associated
   int32 heap_used_pct = 4;
   string mac_address = 5;
   float temperature = 6;
@@ -188,6 +188,16 @@ message NSPanelStatusReport {
 
   // Which build is running. Unset (not has_build) on firmware that predates it.
   BuildInfo build = 21;
+
+  // The interface that holds the default route and carries MQTT; `ip_address` is that interface's IP. A panel on
+  // Ethernet keeps Wi-Fi associated as a hot standby, so it can have an address on both. Firmware that predates
+  // this field leaves it UNKNOWN: read that as Wi-Fi.
+  enum NetworkInterface {
+    NETWORK_INTERFACE_UNKNOWN = 0;
+    NETWORK_INTERFACE_WIFI = 1;
+    NETWORK_INTERFACE_ETHERNET = 2;
+  }
+  NetworkInterface active_interface = 22;
 }
 
 // Identity of a firmware build, read from the running image's esp_app_desc_t and OTA partition.

@@ -102,7 +102,7 @@ std::vector<prometheus::MetricFamily> PanelMetricsCollector::Collect() const {
   auto panel_info = gauge_family("nspm_panel_info", "What an accepted panel runs. Always 1.");
   auto staged_image_info = gauge_family("nspm_staged_image_info", "Images staged on the manager for panels to update to. Always 1.");
   auto update_pending = gauge_family("nspm_panel_update_pending", "Whether the staged image for the panel differs from what it runs.");
-  auto rssi = gauge_family("nspm_panel_wifi_rssi_dbm", "Wi-Fi signal strength from the panel's latest status report.");
+  auto rssi = gauge_family("nspm_panel_wifi_rssi_dbm", "Wi-Fi signal strength from the panel's latest status report, absent while Wi-Fi is not associated.");
   auto heap_used = gauge_family("nspm_panel_heap_used_ratio", "Heap in use from the panel's latest status report, 0 to 1.");
   auto temperature = gauge_family("nspm_panel_temperature_celsius", "Temperature from the panel's latest status report, in degrees Celsius.");
   auto humidity = gauge_family("nspm_panel_humidity", "Relative humidity in percent from the panel's latest status report.");
@@ -134,7 +134,7 @@ std::vector<prometheus::MetricFamily> PanelMetricsCollector::Collect() const {
     };
     add_gauge(panel_up, labels, PanelMetricsCollector::is_up(panel) ? 1 : 0);
     add_gauge(panel_info,
-              {{"panel", panel.name}, {"mac", panel.mac}, {"nspm_id", nspm_id}, {"ip", panel.ip_address}, {"model", panel.model}, {"md5_firmware", panel.md5_firmware}, {"md5_littlefs", panel.md5_littlefs}, {"md5_tft", panel.md5_tft}},
+              {{"panel", panel.name}, {"mac", panel.mac}, {"nspm_id", nspm_id}, {"ip", panel.ip_address}, {"interface", panel.network_interface}, {"model", panel.model}, {"md5_firmware", panel.md5_firmware}, {"md5_littlefs", panel.md5_littlefs}, {"md5_tft", panel.md5_tft}},
               1);
 
     // has_*_update() log an error when the staged checksum is missing, so only ask where there is one to compare with.
@@ -150,7 +150,10 @@ std::vector<prometheus::MetricFamily> PanelMetricsCollector::Collect() const {
     }
 
     if (panel.status_report_received && panel.state != MQTT_MANAGER_NSPANEL_STATE::OFFLINE) {
-      add_gauge(rssi, labels, panel.rssi);
+      // 0 means Wi-Fi is not associated (a panel on Ethernet without a standby link), not a perfect signal.
+      if (panel.rssi != 0) {
+        add_gauge(rssi, labels, panel.rssi);
+      }
       add_gauge(heap_used, labels, panel.heap_used_pct / 100.0);
       if (panel.temperature) {
         add_gauge(temperature, labels, fahrenheit ? (*panel.temperature - 32.0) * 5.0 / 9.0 : *panel.temperature);
