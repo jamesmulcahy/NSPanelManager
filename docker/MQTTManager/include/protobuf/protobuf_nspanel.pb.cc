@@ -796,7 +796,9 @@ inline constexpr NSPanelStatusReport::Impl_::Impl_(
         has_pressure_{false},
         has_temperature_{false},
         display_mode_{static_cast< ::NSPanelStatusReport_NSPanelDisplayMode >(0)},
-        metrics_port_{0} {}
+        metrics_port_{0},
+        active_interface_{static_cast< ::NSPanelStatusReport_NetworkInterface >(0)},
+        wifi_state_{static_cast< ::NSPanelStatusReport_WifiState >(0)} {}
 
 template <typename>
 PROTOBUF_CONSTEXPR NSPanelStatusReport::NSPanelStatusReport(::_pbi::ConstantInitialized)
@@ -989,7 +991,7 @@ struct NSPanelCalendarUpdateDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelCalendarUpdateDefaultTypeInternal _NSPanelCalendarUpdate_default_instance_;
-static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[12];
+static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[14];
 static constexpr const ::_pb::ServiceDescriptor**
     file_level_service_descriptors_protobuf_5fnspanel_2eproto = nullptr;
 const ::uint32_t
@@ -1114,6 +1116,8 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelStatusReport, _impl_.metrics_port_),
         PROTOBUF_FIELD_OFFSET(::NSPanelStatusReport, _impl_.has_temperature_),
         PROTOBUF_FIELD_OFFSET(::NSPanelStatusReport, _impl_.build_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelStatusReport, _impl_.active_interface_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelStatusReport, _impl_.wifi_state_),
         ~0u,
         ~0u,
         ~0u,
@@ -1135,6 +1139,8 @@ const ::uint32_t
         ~0u,
         ~0u,
         0,
+        ~0u,
+        ~0u,
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::BuildInfo, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -1446,29 +1452,29 @@ static const ::_pbi::MigrationSchema
         {19, -1, -1, sizeof(::NSPanelConfig_ScreensaverCard)},
         {29, -1, -1, sizeof(::NSPanelConfig)},
         {80, -1, -1, sizeof(::NSPanelWarning)},
-        {90, 119, -1, sizeof(::NSPanelStatusReport)},
-        {140, -1, -1, sizeof(::BuildInfo)},
-        {156, -1, -1, sizeof(::NSPanelRoomLayout_Tile)},
-        {169, -1, -1, sizeof(::NSPanelRoomLayout)},
-        {182, -1, -1, sizeof(::NSPanelRoomStatus)},
-        {206, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
-        {219, -1, -1, sizeof(::NSPanelWeatherUpdate)},
-        {235, -1, -1, sizeof(::NSPanelCalendarUpdate_Event)},
-        {248, -1, -1, sizeof(::NSPanelCalendarUpdate)},
-        {259, -1, -1, sizeof(::NSPanelEnergyUpdate)},
-        {277, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
-        {292, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
-        {302, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
-        {319, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
-        {328, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
-        {338, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
-        {349, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
-        {367, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
-        {381, -1, -1, sizeof(::NSPanelMQTTManagerCommand_TileTap)},
-        {391, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveScene)},
-        {400, -1, -1, sizeof(::NSPanelMQTTManagerCommand_RoomCoversCommand)},
-        {410, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LvglLook)},
-        {420, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
+        {90, 121, -1, sizeof(::NSPanelStatusReport)},
+        {144, -1, -1, sizeof(::BuildInfo)},
+        {160, -1, -1, sizeof(::NSPanelRoomLayout_Tile)},
+        {173, -1, -1, sizeof(::NSPanelRoomLayout)},
+        {186, -1, -1, sizeof(::NSPanelRoomStatus)},
+        {210, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
+        {223, -1, -1, sizeof(::NSPanelWeatherUpdate)},
+        {239, -1, -1, sizeof(::NSPanelCalendarUpdate_Event)},
+        {252, -1, -1, sizeof(::NSPanelCalendarUpdate)},
+        {263, -1, -1, sizeof(::NSPanelEnergyUpdate)},
+        {281, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
+        {296, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
+        {306, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
+        {323, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
+        {332, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
+        {342, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
+        {353, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
+        {371, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
+        {385, -1, -1, sizeof(::NSPanelMQTTManagerCommand_TileTap)},
+        {395, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveScene)},
+        {404, -1, -1, sizeof(::NSPanelMQTTManagerCommand_RoomCoversCommand)},
+        {414, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LvglLook)},
+        {424, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::_NSPanelConfig_RoomInfo_default_instance_._instance,
@@ -1562,7 +1568,7 @@ const char descriptor_table_protodef_protobuf_5fnspanel_2eproto[] ABSL_ATTRIBUTE
     "W_PLAYING\020\003J\004\010\003\020\004J\004\010\036\020\037R\014default_pageR\034g"
     "lobal_scene_entity_page_ids\"C\n\016NSPanelWa"
     "rning\022#\n\005level\030\001 \001(\0162\024.NSPanelWarningLev"
-    "el\022\014\n\004text\030\002 \001(\t\"\240\006\n\023NSPanelStatusReport"
+    "el\022\014\n\004text\030\002 \001(\t\"\377\010\n\023NSPanelStatusReport"
     "\0221\n\rnspanel_state\030\001 \001(\0162\032.NSPanelStatusR"
     "eport.state\022\027\n\017update_progress\030\002 \001(\005\022\014\n\004"
     "rssi\030\003 \001(\005\022\025\n\rheap_used_pct\030\004 \001(\005\022\023\n\013mac"
@@ -1576,152 +1582,161 @@ const char descriptor_table_protodef_protobuf_5fnspanel_2eproto[] ABSL_ATTRIBUTE
     "NSPanelDisplayMode\022\022\n\nlvgl_theme\030\021 \001(\t\022\027"
     "\n\017lvgl_background\030\022 \001(\t\022\024\n\014metrics_port\030"
     "\023 \001(\005\022\027\n\017has_temperature\030\024 \001(\010\022\031\n\005build\030"
-    "\025 \001(\0132\n.BuildInfo\"o\n\005state\022\n\n\006ONLINE\020\000\022\013"
-    "\n\007OFFLINE\020\001\022\020\n\014UPDATING_TFT\020\002\022\025\n\021UPDATIN"
-    "G_FIRMWARE\020\003\022\025\n\021UPDATING_LITTLEFS\020\004\022\r\n\tR"
-    "EBOOTING\020\005\"\177\n\022NSPanelDisplayMode\022\030\n\024DISP"
-    "LAY_MODE_UNKNOWN\020\000\022\030\n\024DISPLAY_MODE_NEXTI"
-    "ON\020\001\022\025\n\021DISPLAY_MODE_LVGL\020\002\022\036\n\032DISPLAY_M"
-    "ODE_TERMINAL_IDLE\020\003\"\245\001\n\tBuildInfo\022\017\n\007ver"
-    "sion\030\001 \001(\t\022\017\n\007project\030\002 \001(\t\022\022\n\nbuild_dat"
-    "e\030\003 \001(\t\022\023\n\013idf_version\030\004 \001(\t\022\022\n\nelf_sha2"
-    "56\030\005 \001(\t\022\024\n\014image_sha256\030\006 \001(\t\022\014\n\004chip\030\007"
-    " \001(\t\022\025\n\rota_partition\030\010 \001(\t\"\216\003\n\021NSPanelR"
-    "oomLayout\022\017\n\007room_id\030\001 \001(\005\022\024\n\014tile_densi"
-    "ty\030\002 \001(\005\022\032\n\022light_group_a_name\030\003 \001(\t\022\032\n\022"
-    "light_group_b_name\030\004 \001(\t\022&\n\005tiles\030\005 \003(\0132"
-    "\027.NSPanelRoomLayout.Tile\032\361\001\n\004Tile\022*\n\004kin"
-    "d\030\001 \001(\0162\034.NSPanelRoomLayout.Tile.Kind\022\n\n"
-    "\002id\030\002 \001(\005\022\014\n\004name\030\003 \001(\t\022\030\n\020mqtt_state_to"
-    "pic\030\004 \001(\t\022\020\n\010can_save\030\005 \001(\010\"w\n\004Kind\022\024\n\020K"
-    "IND_UNSPECIFIED\020\000\022\t\n\005LIGHT\020\001\022\n\n\006SWITCH\020\002"
-    "\022\n\n\006BUTTON\020\003\022\020\n\014MEDIA_PLAYER\020\004\022\t\n\005COVER\020"
-    "\005\022\016\n\nTHERMOSTAT\020\006\022\t\n\005SCENE\020\007\"\277\006\n\021NSPanel"
-    "RoomStatus\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\031\n\021"
-    "average_dim_level\030\003 \001(\005\022!\n\031average_color"
-    "_temperature\030\006 \001(\005\022$\n\034num_color_temperat"
-    "ure_lights\030\016 \001(\005\022&\n\036color_temperature_li"
-    "ghts_known\030\017 \001(\010\022\022\n\nnum_lights\030\020 \001(\005\022\025\n\r"
-    "num_lights_on\030\021 \001(\005\022\032\n\022num_group_a_light"
-    "s\030\022 \001(\005\022\035\n\025num_group_a_lights_on\030\023 \001(\005\022\031"
-    "\n\021group_a_dim_level\030\024 \001(\005\022\'\n\037group_a_col"
-    "or_temperature_value\030\025 \001(\005\022\032\n\022num_group_"
-    "b_lights\030\026 \001(\005\022\035\n\025num_group_b_lights_on\030"
-    "\027 \001(\005\022\031\n\021group_b_dim_level\030\030 \001(\005\022\'\n\037grou"
-    "p_b_color_temperature_value\030\031 \001(\005J\004\010\004\020\005J"
-    "\004\010\005\020\006J\004\010\007\020\010J\004\010\010\020\tJ\004\010\t\020\nJ\004\010\n\020\013J\004\010\013\020\014J\004\010\014\020"
-    "\rJ\004\010\r\020\016J\004\010\032\020\033J\004\010\033\020\034J\004\010\034\020\035R\030ceiling_light"
-    "s_dim_levelR\026table_lights_dim_levelR&cei"
-    "ling_lights_color_temperature_valueR$tab"
-    "le_lights_color_temperature_valueR\022num_c"
-    "eiling_lightsR\020num_table_lightsR\025num_cei"
-    "ling_lights_onR\023num_table_lights_onR\017ent"
-    "ity_page_idsR\026active_media_player_idR\nnu"
-    "m_coversR\014covers_state\"\277\003\n\024NSPanelWeathe"
-    "rUpdate\022:\n\016forecast_items\030\001 \003(\0132\".NSPane"
-    "lWeatherUpdate.ForecastItem\022\034\n\024current_w"
-    "eather_icon\030\002 \001(\t\022\"\n\032current_temperature"
-    "_string\030\003 \001(\t\022\"\n\032current_maxmin_temperat"
-    "ure\030\004 \001(\t\022\033\n\023current_wind_string\030\005 \001(\t\022\026"
-    "\n\016sunrise_string\030\006 \001(\t\022\025\n\rsunset_string\030"
-    "\007 \001(\t\022$\n\034current_precipitation_string\030\010 "
-    "\001(\t\032\222\001\n\014ForecastItem\022\024\n\014weather_icon\030\001 \001"
-    "(\t\022\034\n\024precipitation_string\030\002 \001(\t\022!\n\031temp"
-    "erature_maxmin_string\030\003 \001(\t\022\023\n\013wind_stri"
-    "ng\030\004 \001(\t\022\026\n\016display_string\030\005 \001(\t\"\320\001\n\025NSP"
-    "anelCalendarUpdate\022,\n\006events\030\001 \003(\0132\034.NSP"
-    "anelCalendarUpdate.Event\022\027\n\017lookahead_ho"
-    "urs\030\002 \001(\005\022\024\n\014generated_at\030\003 \001(\003\032Z\n\005Event"
-    "\022\017\n\007summary\030\001 \001(\t\022\r\n\005start\030\002 \001(\003\022\013\n\003end\030"
-    "\003 \001(\003\022\017\n\007all_day\030\004 \001(\010\022\023\n\013when_string\030\005 "
-    "\001(\t\"\204\003\n\023NSPanelEnergyUpdate\0220\n\005power\030\001 \001"
-    "(\0162!.NSPanelEnergyUpdate.Availability\022\023\n"
-    "\013power_watts\030\002 \001(\005\022/\n\004cost\030\003 \001(\0162!.NSPan"
-    "elEnergyUpdate.Availability\022\024\n\014cost_per_"
-    "day\030\004 \001(\001\022\020\n\010currency\030\005 \001(\t\022\027\n\017currency_"
-    "symbol\030\006 \001(\t\0221\n\006lights\030\007 \001(\0162!.NSPanelEn"
-    "ergyUpdate.Availability\022\021\n\tlights_on\030\010 \001"
-    "(\005\022\024\n\014lights_alert\030\t \001(\010\022\024\n\014generated_at"
-    "\030\n \001(\003\"B\n\014Availability\022\022\n\016NOT_CONFIGURED"
-    "\020\000\022\017\n\013UNAVAILABLE\020\001\022\r\n\tAVAILABLE\020\002\"\307\025\n\031N"
-    "SPanelMQTTManagerCommand\022M\n\022first_page_t"
-    "urn_on\030\001 \001(\0132/.NSPanelMQTTManagerCommand"
-    ".FirstPageTurnLightOnH\000\022O\n\023first_page_tu"
-    "rn_off\030\002 \001(\01320.NSPanelMQTTManagerCommand"
-    ".FirstPageTurnLightOffH\000\022@\n\rlight_comman"
-    "d\030\003 \001(\0132\'.NSPanelMQTTManagerCommand.Ligh"
-    "tCommandH\000\022B\n\016button_pressed\030\006 \001(\0132(.NSP"
-    "anelMQTTManagerCommand.ButtonPressedH\000\022a"
-    "\n\036thermostat_temperature_command\030\007 \001(\01327"
-    ".NSPanelMQTTManagerCommand.ThermostatTem"
-    "peratureCommandH\000\022J\n\022thermostat_command\030"
-    "\010 \001(\0132,.NSPanelMQTTManagerCommand.Thermo"
-    "statCommandH\000\022M\n\024media_player_command\030\t "
-    "\001(\0132-.NSPanelMQTTManagerCommand.MediaPla"
-    "yerCommandH\000\022@\n\rcover_command\030\n \001(\0132\'.NS"
-    "PanelMQTTManagerCommand.CoverCommandH\000\0228"
-    "\n\tlvgl_look\030\013 \001(\0132#.NSPanelMQTTManagerCo"
-    "mmand.LvglLookH\000\0226\n\010tile_tap\030\014 \001(\0132\".NSP"
-    "anelMQTTManagerCommand.TileTapH\000\022K\n\023room"
-    "_covers_command\030\r \001(\0132,.NSPanelMQTTManag"
-    "erCommand.RoomCoversCommandH\000\022:\n\nsave_sc"
-    "ene\030\016 \001(\0132$.NSPanelMQTTManagerCommand.Sa"
-    "veSceneH\000\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstP"
-    "ageTurnLightOn\022E\n\raffect_lights\030\001 \001(\0162.."
-    "NSPanelMQTTManagerCommand.AffectLightsOp"
-    "tions\022\037\n\027brightness_slider_value\030\002 \001(\005\022\033"
-    "\n\023kelvin_slider_value\030\003 \001(\005\022\025\n\rselected_"
-    "room\030\004 \001(\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_bright"
-    "ness_value\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001"
-    "(\010\032n\n\025FirstPageTurnLightOff\022E\n\raffect_li"
-    "ghts\030\001 \001(\0162..NSPanelMQTTManagerCommand.A"
-    "ffectLightsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014L"
-    "ightCommand\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_br"
-    "ightness\030\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025ha"
-    "s_color_temperature\030\004 \001(\010\022\031\n\021color_tempe"
-    "rature\030\005 \001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001"
-    "(\005\022\026\n\016has_saturation\030\010 \001(\010\022\022\n\nsaturation"
-    "\030\t \001(\005\032\"\n\rButtonPressed\022\021\n\tbutton_id\030\002 \001"
-    "(\005\032J\n\034ThermostatTemperatureCommand\022\025\n\rth"
-    "ermostat_id\030\001 \001(\005\022\023\n\013temperature\030\002 \001(\002\032M"
-    "\n\021ThermostatCommand\022\025\n\rthermostat_id\030\001 \001"
-    "(\005\022\016\n\006option\030\002 \001(\t\022\021\n\tnew_value\030\003 \001(\t\032\224\003"
-    "\n\022MediaPlayerCommand\022\027\n\017media_player_id\030"
-    "\001 \001(\005\022U\n\017playback_action\030\002 \001(\0162<.NSPanel"
-    "MQTTManagerCommand.MediaPlayerCommand.Pl"
-    "aybackAction\022\022\n\nhas_volume\030\003 \001(\010\022\016\n\006volu"
-    "me\030\004 \001(\005\022\031\n\021has_source_volume\030\005 \001(\010\022\025\n\rs"
-    "ource_volume\030\006 \001(\005\022\021\n\thas_muted\030\007 \001(\010\022\r\n"
-    "\005muted\030\010 \001(\010\022\034\n\024select_player_source\030\t \001"
-    "(\t\022#\n\033select_source_player_source\030\n \001(\t\""
-    "S\n\016PlaybackAction\022\010\n\004NONE\020\000\022\010\n\004PLAY\020\001\022\t\n"
-    "\005PAUSE\020\002\022\016\n\nNEXT_TRACK\020\003\022\022\n\016PREVIOUS_TRA"
-    "CK\020\004\032\233\002\n\014CoverCommand\022\020\n\010cover_id\030\001 \001(\005\022"
-    ">\n\006action\030\002 \001(\0162..NSPanelMQTTManagerComm"
-    "and.CoverCommand.Action\022\024\n\014has_position\030"
-    "\003 \001(\010\022\020\n\010position\030\004 \001(\005\022\031\n\021has_tilt_posi"
-    "tion\030\005 \001(\010\022\025\n\rtilt_position\030\006 \001(\005\"_\n\006Act"
-    "ion\022\010\n\004NONE\020\000\022\010\n\004OPEN\020\001\022\t\n\005CLOSE\020\002\022\010\n\004ST"
-    "OP\020\003\022\r\n\tOPEN_TILT\020\004\022\016\n\nCLOSE_TILT\020\005\022\r\n\tS"
-    "TOP_TILT\020\006\032A\n\007TileTap\022*\n\004kind\030\001 \001(\0162\034.NS"
-    "PanelRoomLayout.Tile.Kind\022\n\n\002id\030\002 \001(\005\032\035\n"
-    "\tSaveScene\022\020\n\010scene_id\030\001 \001(\005\032d\n\021RoomCove"
-    "rsCommand\022\017\n\007room_id\030\001 \001(\005\022>\n\006action\030\002 \001"
-    "(\0162..NSPanelMQTTManagerCommand.CoverComm"
-    "and.Action\032-\n\010LvglLook\022\r\n\005theme\030\001 \001(\t\022\022\n"
-    "\nbackground\030\002 \001(\t\"8\n\023AffectLightsOptions"
-    "\022\007\n\003ALL\020\000\022\013\n\007GROUP_B\020\001\022\013\n\007GROUP_A\020\002B\r\n\013C"
-    "ommandDataJ\004\010\004\020\005J\004\010\005\020\006R toggle_entity_fr"
-    "om_entities_pageR\022save_scene_command*[\n\023"
-    "NSPanelWarningLevel\022\014\n\010CRITICAL\020\000\022\t\n\005ERR"
-    "OR\020\001\022\013\n\007WARNING\020\002\022\010\n\004INFO\020\003\022\t\n\005DEBUG\020\004\022\t"
-    "\n\005TRACE\020\005b\006proto3"
+    "\025 \001(\0132\n.BuildInfo\022\?\n\020active_interface\030\026 "
+    "\001(\0162%.NSPanelStatusReport.NetworkInterfa"
+    "ce\0222\n\nwifi_state\030\027 \001(\0162\036.NSPanelStatusRe"
+    "port.WifiState\"o\n\005state\022\n\n\006ONLINE\020\000\022\013\n\007O"
+    "FFLINE\020\001\022\020\n\014UPDATING_TFT\020\002\022\025\n\021UPDATING_F"
+    "IRMWARE\020\003\022\025\n\021UPDATING_LITTLEFS\020\004\022\r\n\tREBO"
+    "OTING\020\005\"\177\n\022NSPanelDisplayMode\022\030\n\024DISPLAY"
+    "_MODE_UNKNOWN\020\000\022\030\n\024DISPLAY_MODE_NEXTION\020"
+    "\001\022\025\n\021DISPLAY_MODE_LVGL\020\002\022\036\n\032DISPLAY_MODE"
+    "_TERMINAL_IDLE\020\003\"m\n\020NetworkInterface\022\035\n\031"
+    "NETWORK_INTERFACE_UNKNOWN\020\000\022\032\n\026NETWORK_I"
+    "NTERFACE_WIFI\020\001\022\036\n\032NETWORK_INTERFACE_ETH"
+    "ERNET\020\002\"y\n\tWifiState\022\026\n\022WIFI_STATE_UNKNO"
+    "WN\020\000\022\035\n\031WIFI_STATE_NOT_CONFIGURED\020\001\022\033\n\027W"
+    "IFI_STATE_DISCONNECTED\020\002\022\030\n\024WIFI_STATE_C"
+    "ONNECTED\020\003\"\245\001\n\tBuildInfo\022\017\n\007version\030\001 \001("
+    "\t\022\017\n\007project\030\002 \001(\t\022\022\n\nbuild_date\030\003 \001(\t\022\023"
+    "\n\013idf_version\030\004 \001(\t\022\022\n\nelf_sha256\030\005 \001(\t\022"
+    "\024\n\014image_sha256\030\006 \001(\t\022\014\n\004chip\030\007 \001(\t\022\025\n\ro"
+    "ta_partition\030\010 \001(\t\"\216\003\n\021NSPanelRoomLayout"
+    "\022\017\n\007room_id\030\001 \001(\005\022\024\n\014tile_density\030\002 \001(\005\022"
+    "\032\n\022light_group_a_name\030\003 \001(\t\022\032\n\022light_gro"
+    "up_b_name\030\004 \001(\t\022&\n\005tiles\030\005 \003(\0132\027.NSPanel"
+    "RoomLayout.Tile\032\361\001\n\004Tile\022*\n\004kind\030\001 \001(\0162\034"
+    ".NSPanelRoomLayout.Tile.Kind\022\n\n\002id\030\002 \001(\005"
+    "\022\014\n\004name\030\003 \001(\t\022\030\n\020mqtt_state_topic\030\004 \001(\t"
+    "\022\020\n\010can_save\030\005 \001(\010\"w\n\004Kind\022\024\n\020KIND_UNSPE"
+    "CIFIED\020\000\022\t\n\005LIGHT\020\001\022\n\n\006SWITCH\020\002\022\n\n\006BUTTO"
+    "N\020\003\022\020\n\014MEDIA_PLAYER\020\004\022\t\n\005COVER\020\005\022\016\n\nTHER"
+    "MOSTAT\020\006\022\t\n\005SCENE\020\007\"\277\006\n\021NSPanelRoomStatu"
+    "s\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\031\n\021average_d"
+    "im_level\030\003 \001(\005\022!\n\031average_color_temperat"
+    "ure\030\006 \001(\005\022$\n\034num_color_temperature_light"
+    "s\030\016 \001(\005\022&\n\036color_temperature_lights_know"
+    "n\030\017 \001(\010\022\022\n\nnum_lights\030\020 \001(\005\022\025\n\rnum_light"
+    "s_on\030\021 \001(\005\022\032\n\022num_group_a_lights\030\022 \001(\005\022\035"
+    "\n\025num_group_a_lights_on\030\023 \001(\005\022\031\n\021group_a"
+    "_dim_level\030\024 \001(\005\022\'\n\037group_a_color_temper"
+    "ature_value\030\025 \001(\005\022\032\n\022num_group_b_lights\030"
+    "\026 \001(\005\022\035\n\025num_group_b_lights_on\030\027 \001(\005\022\031\n\021"
+    "group_b_dim_level\030\030 \001(\005\022\'\n\037group_b_color"
+    "_temperature_value\030\031 \001(\005J\004\010\004\020\005J\004\010\005\020\006J\004\010\007"
+    "\020\010J\004\010\010\020\tJ\004\010\t\020\nJ\004\010\n\020\013J\004\010\013\020\014J\004\010\014\020\rJ\004\010\r\020\016J\004"
+    "\010\032\020\033J\004\010\033\020\034J\004\010\034\020\035R\030ceiling_lights_dim_lev"
+    "elR\026table_lights_dim_levelR&ceiling_ligh"
+    "ts_color_temperature_valueR$table_lights"
+    "_color_temperature_valueR\022num_ceiling_li"
+    "ghtsR\020num_table_lightsR\025num_ceiling_ligh"
+    "ts_onR\023num_table_lights_onR\017entity_page_"
+    "idsR\026active_media_player_idR\nnum_coversR"
+    "\014covers_state\"\277\003\n\024NSPanelWeatherUpdate\022:"
+    "\n\016forecast_items\030\001 \003(\0132\".NSPanelWeatherU"
+    "pdate.ForecastItem\022\034\n\024current_weather_ic"
+    "on\030\002 \001(\t\022\"\n\032current_temperature_string\030\003"
+    " \001(\t\022\"\n\032current_maxmin_temperature\030\004 \001(\t"
+    "\022\033\n\023current_wind_string\030\005 \001(\t\022\026\n\016sunrise"
+    "_string\030\006 \001(\t\022\025\n\rsunset_string\030\007 \001(\t\022$\n\034"
+    "current_precipitation_string\030\010 \001(\t\032\222\001\n\014F"
+    "orecastItem\022\024\n\014weather_icon\030\001 \001(\t\022\034\n\024pre"
+    "cipitation_string\030\002 \001(\t\022!\n\031temperature_m"
+    "axmin_string\030\003 \001(\t\022\023\n\013wind_string\030\004 \001(\t\022"
+    "\026\n\016display_string\030\005 \001(\t\"\320\001\n\025NSPanelCalen"
+    "darUpdate\022,\n\006events\030\001 \003(\0132\034.NSPanelCalen"
+    "darUpdate.Event\022\027\n\017lookahead_hours\030\002 \001(\005"
+    "\022\024\n\014generated_at\030\003 \001(\003\032Z\n\005Event\022\017\n\007summa"
+    "ry\030\001 \001(\t\022\r\n\005start\030\002 \001(\003\022\013\n\003end\030\003 \001(\003\022\017\n\007"
+    "all_day\030\004 \001(\010\022\023\n\013when_string\030\005 \001(\t\"\204\003\n\023N"
+    "SPanelEnergyUpdate\0220\n\005power\030\001 \001(\0162!.NSPa"
+    "nelEnergyUpdate.Availability\022\023\n\013power_wa"
+    "tts\030\002 \001(\005\022/\n\004cost\030\003 \001(\0162!.NSPanelEnergyU"
+    "pdate.Availability\022\024\n\014cost_per_day\030\004 \001(\001"
+    "\022\020\n\010currency\030\005 \001(\t\022\027\n\017currency_symbol\030\006 "
+    "\001(\t\0221\n\006lights\030\007 \001(\0162!.NSPanelEnergyUpdat"
+    "e.Availability\022\021\n\tlights_on\030\010 \001(\005\022\024\n\014lig"
+    "hts_alert\030\t \001(\010\022\024\n\014generated_at\030\n \001(\003\"B\n"
+    "\014Availability\022\022\n\016NOT_CONFIGURED\020\000\022\017\n\013UNA"
+    "VAILABLE\020\001\022\r\n\tAVAILABLE\020\002\"\307\025\n\031NSPanelMQT"
+    "TManagerCommand\022M\n\022first_page_turn_on\030\001 "
+    "\001(\0132/.NSPanelMQTTManagerCommand.FirstPag"
+    "eTurnLightOnH\000\022O\n\023first_page_turn_off\030\002 "
+    "\001(\01320.NSPanelMQTTManagerCommand.FirstPag"
+    "eTurnLightOffH\000\022@\n\rlight_command\030\003 \001(\0132\'"
+    ".NSPanelMQTTManagerCommand.LightCommandH"
+    "\000\022B\n\016button_pressed\030\006 \001(\0132(.NSPanelMQTTM"
+    "anagerCommand.ButtonPressedH\000\022a\n\036thermos"
+    "tat_temperature_command\030\007 \001(\01327.NSPanelM"
+    "QTTManagerCommand.ThermostatTemperatureC"
+    "ommandH\000\022J\n\022thermostat_command\030\010 \001(\0132,.N"
+    "SPanelMQTTManagerCommand.ThermostatComma"
+    "ndH\000\022M\n\024media_player_command\030\t \001(\0132-.NSP"
+    "anelMQTTManagerCommand.MediaPlayerComman"
+    "dH\000\022@\n\rcover_command\030\n \001(\0132\'.NSPanelMQTT"
+    "ManagerCommand.CoverCommandH\000\0228\n\tlvgl_lo"
+    "ok\030\013 \001(\0132#.NSPanelMQTTManagerCommand.Lvg"
+    "lLookH\000\0226\n\010tile_tap\030\014 \001(\0132\".NSPanelMQTTM"
+    "anagerCommand.TileTapH\000\022K\n\023room_covers_c"
+    "ommand\030\r \001(\0132,.NSPanelMQTTManagerCommand"
+    ".RoomCoversCommandH\000\022:\n\nsave_scene\030\016 \001(\013"
+    "2$.NSPanelMQTTManagerCommand.SaveSceneH\000"
+    "\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstPageTurnLi"
+    "ghtOn\022E\n\raffect_lights\030\001 \001(\0162..NSPanelMQ"
+    "TTManagerCommand.AffectLightsOptions\022\037\n\027"
+    "brightness_slider_value\030\002 \001(\005\022\033\n\023kelvin_"
+    "slider_value\030\003 \001(\005\022\025\n\rselected_room\030\004 \001("
+    "\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_brightness_valu"
+    "e\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001(\010\032n\n\025Fir"
+    "stPageTurnLightOff\022E\n\raffect_lights\030\001 \001("
+    "\0162..NSPanelMQTTManagerCommand.AffectLigh"
+    "tsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014LightComma"
+    "nd\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_brightness\030"
+    "\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025has_color_t"
+    "emperature\030\004 \001(\010\022\031\n\021color_temperature\030\005 "
+    "\001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001(\005\022\026\n\016has"
+    "_saturation\030\010 \001(\010\022\022\n\nsaturation\030\t \001(\005\032\"\n"
+    "\rButtonPressed\022\021\n\tbutton_id\030\002 \001(\005\032J\n\034The"
+    "rmostatTemperatureCommand\022\025\n\rthermostat_"
+    "id\030\001 \001(\005\022\023\n\013temperature\030\002 \001(\002\032M\n\021Thermos"
+    "tatCommand\022\025\n\rthermostat_id\030\001 \001(\005\022\016\n\006opt"
+    "ion\030\002 \001(\t\022\021\n\tnew_value\030\003 \001(\t\032\224\003\n\022MediaPl"
+    "ayerCommand\022\027\n\017media_player_id\030\001 \001(\005\022U\n\017"
+    "playback_action\030\002 \001(\0162<.NSPanelMQTTManag"
+    "erCommand.MediaPlayerCommand.PlaybackAct"
+    "ion\022\022\n\nhas_volume\030\003 \001(\010\022\016\n\006volume\030\004 \001(\005\022"
+    "\031\n\021has_source_volume\030\005 \001(\010\022\025\n\rsource_vol"
+    "ume\030\006 \001(\005\022\021\n\thas_muted\030\007 \001(\010\022\r\n\005muted\030\010 "
+    "\001(\010\022\034\n\024select_player_source\030\t \001(\t\022#\n\033sel"
+    "ect_source_player_source\030\n \001(\t\"S\n\016Playba"
+    "ckAction\022\010\n\004NONE\020\000\022\010\n\004PLAY\020\001\022\t\n\005PAUSE\020\002\022"
+    "\016\n\nNEXT_TRACK\020\003\022\022\n\016PREVIOUS_TRACK\020\004\032\233\002\n\014"
+    "CoverCommand\022\020\n\010cover_id\030\001 \001(\005\022>\n\006action"
+    "\030\002 \001(\0162..NSPanelMQTTManagerCommand.Cover"
+    "Command.Action\022\024\n\014has_position\030\003 \001(\010\022\020\n\010"
+    "position\030\004 \001(\005\022\031\n\021has_tilt_position\030\005 \001("
+    "\010\022\025\n\rtilt_position\030\006 \001(\005\"_\n\006Action\022\010\n\004NO"
+    "NE\020\000\022\010\n\004OPEN\020\001\022\t\n\005CLOSE\020\002\022\010\n\004STOP\020\003\022\r\n\tO"
+    "PEN_TILT\020\004\022\016\n\nCLOSE_TILT\020\005\022\r\n\tSTOP_TILT\020"
+    "\006\032A\n\007TileTap\022*\n\004kind\030\001 \001(\0162\034.NSPanelRoom"
+    "Layout.Tile.Kind\022\n\n\002id\030\002 \001(\005\032\035\n\tSaveScen"
+    "e\022\020\n\010scene_id\030\001 \001(\005\032d\n\021RoomCoversCommand"
+    "\022\017\n\007room_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..NSPa"
+    "nelMQTTManagerCommand.CoverCommand.Actio"
+    "n\032-\n\010LvglLook\022\r\n\005theme\030\001 \001(\t\022\022\n\nbackgrou"
+    "nd\030\002 \001(\t\"8\n\023AffectLightsOptions\022\007\n\003ALL\020\000"
+    "\022\013\n\007GROUP_B\020\001\022\013\n\007GROUP_A\020\002B\r\n\013CommandDat"
+    "aJ\004\010\004\020\005J\004\010\005\020\006R toggle_entity_from_entiti"
+    "es_pageR\022save_scene_command*[\n\023NSPanelWa"
+    "rningLevel\022\014\n\010CRITICAL\020\000\022\t\n\005ERROR\020\001\022\013\n\007W"
+    "ARNING\020\002\022\010\n\004INFO\020\003\022\t\n\005DEBUG\020\004\022\t\n\005TRACE\020\005"
+    "b\006proto3"
 };
 static ::absl::once_flag descriptor_table_protobuf_5fnspanel_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_protobuf_5fnspanel_2eproto = {
     false,
     false,
-    8537,
+    8888,
     descriptor_table_protodef_protobuf_5fnspanel_2eproto,
     "protobuf_nspanel.proto",
     &descriptor_table_protobuf_5fnspanel_2eproto_once,
@@ -1871,9 +1886,52 @@ constexpr int NSPanelStatusReport::NSPanelDisplayMode_ARRAYSIZE;
 
 #endif  // (__cplusplus < 201703) &&
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
-const ::google::protobuf::EnumDescriptor* NSPanelRoomLayout_Tile_Kind_descriptor() {
+const ::google::protobuf::EnumDescriptor* NSPanelStatusReport_NetworkInterface_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
   return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[6];
+}
+PROTOBUF_CONSTINIT const uint32_t NSPanelStatusReport_NetworkInterface_internal_data_[] = {
+    196608u, 0u, };
+bool NSPanelStatusReport_NetworkInterface_IsValid(int value) {
+  return 0 <= value && value <= 2;
+}
+#if (__cplusplus < 201703) && \
+  (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport::NETWORK_INTERFACE_UNKNOWN;
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport::NETWORK_INTERFACE_WIFI;
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport::NETWORK_INTERFACE_ETHERNET;
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport::NetworkInterface_MIN;
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport::NetworkInterface_MAX;
+constexpr int NSPanelStatusReport::NetworkInterface_ARRAYSIZE;
+
+#endif  // (__cplusplus < 201703) &&
+        // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+const ::google::protobuf::EnumDescriptor* NSPanelStatusReport_WifiState_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[7];
+}
+PROTOBUF_CONSTINIT const uint32_t NSPanelStatusReport_WifiState_internal_data_[] = {
+    262144u, 0u, };
+bool NSPanelStatusReport_WifiState_IsValid(int value) {
+  return 0 <= value && value <= 3;
+}
+#if (__cplusplus < 201703) && \
+  (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WIFI_STATE_UNKNOWN;
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WIFI_STATE_NOT_CONFIGURED;
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WIFI_STATE_DISCONNECTED;
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WIFI_STATE_CONNECTED;
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WifiState_MIN;
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport::WifiState_MAX;
+constexpr int NSPanelStatusReport::WifiState_ARRAYSIZE;
+
+#endif  // (__cplusplus < 201703) &&
+        // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+const ::google::protobuf::EnumDescriptor* NSPanelRoomLayout_Tile_Kind_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[8];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelRoomLayout_Tile_Kind_internal_data_[] = {
     524288u, 0u, };
@@ -1899,7 +1957,7 @@ constexpr int NSPanelRoomLayout_Tile::Kind_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelEnergyUpdate_Availability_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[7];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelEnergyUpdate_Availability_internal_data_[] = {
     196608u, 0u, };
@@ -1920,7 +1978,7 @@ constexpr int NSPanelEnergyUpdate::Availability_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[8];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_internal_data_[] = {
     327680u, 0u, };
@@ -1943,7 +2001,7 @@ constexpr int NSPanelMQTTManagerCommand_MediaPlayerCommand::PlaybackAction_ARRAY
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_CoverCommand_Action_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_CoverCommand_Action_internal_data_[] = {
     458752u, 0u, };
@@ -1968,7 +2026,7 @@ constexpr int NSPanelMQTTManagerCommand_CoverCommand::Action_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_AffectLightsOptions_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[12];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_AffectLightsOptions_internal_data_[] = {
     196608u, 0u, };
@@ -1989,7 +2047,7 @@ constexpr int NSPanelMQTTManagerCommand::AffectLightsOptions_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelWarningLevel_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[13];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelWarningLevel_internal_data_[] = {
     393216u, 0u, };
@@ -4227,9 +4285,9 @@ NSPanelStatusReport::NSPanelStatusReport(
                offsetof(Impl_, nspanel_state_),
            reinterpret_cast<const char *>(&from._impl_) +
                offsetof(Impl_, nspanel_state_),
-           offsetof(Impl_, metrics_port_) -
+           offsetof(Impl_, wifi_state_) -
                offsetof(Impl_, nspanel_state_) +
-               sizeof(Impl_::metrics_port_));
+               sizeof(Impl_::wifi_state_));
 
   // @@protoc_insertion_point(copy_constructor:NSPanelStatusReport)
 }
@@ -4251,9 +4309,9 @@ inline void NSPanelStatusReport::SharedCtor(::_pb::Arena* arena) {
   ::memset(reinterpret_cast<char *>(&_impl_) +
                offsetof(Impl_, build_),
            0,
-           offsetof(Impl_, metrics_port_) -
+           offsetof(Impl_, wifi_state_) -
                offsetof(Impl_, build_) +
-               sizeof(Impl_::metrics_port_));
+               sizeof(Impl_::wifi_state_));
 }
 NSPanelStatusReport::~NSPanelStatusReport() {
   // @@protoc_insertion_point(destructor:NSPanelStatusReport)
@@ -4322,15 +4380,15 @@ const ::google::protobuf::internal::ClassData* NSPanelStatusReport::GetClassData
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<5, 21, 2, 125, 2> NSPanelStatusReport::_table_ = {
+const ::_pbi::TcParseTable<5, 23, 2, 125, 2> NSPanelStatusReport::_table_ = {
   {
     PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_._has_bits_),
     0, // no _extensions_
-    21, 248,  // max_field_number, fast_idx_mask
+    23, 248,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4292870144,  // skipmap
+    4286578688,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    21,  // num_field_entries
+    23,  // num_field_entries
     2,  // num_aux_entries
     offsetof(decltype(_table_), aux_entries),
     _class_data_.base(),
@@ -4404,8 +4462,12 @@ const ::_pbi::TcParseTable<5, 21, 2, 125, 2> NSPanelStatusReport::_table_ = {
     // .BuildInfo build = 21;
     {::_pbi::TcParser::FastMtS2,
      {426, 0, 1, PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.build_)}},
-    {::_pbi::TcParser::MiniParse, {}},
-    {::_pbi::TcParser::MiniParse, {}},
+    // .NSPanelStatusReport.NetworkInterface active_interface = 22;
+    {::_pbi::TcParser::FastV32S2,
+     {432, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.active_interface_)}},
+    // .NSPanelStatusReport.WifiState wifi_state = 23;
+    {::_pbi::TcParser::FastV32S2,
+     {440, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.wifi_state_)}},
     {::_pbi::TcParser::MiniParse, {}},
     {::_pbi::TcParser::MiniParse, {}},
     {::_pbi::TcParser::MiniParse, {}},
@@ -4480,6 +4542,12 @@ const ::_pbi::TcParseTable<5, 21, 2, 125, 2> NSPanelStatusReport::_table_ = {
     // .BuildInfo build = 21;
     {PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.build_), _Internal::kHasBitsOffset + 0, 1,
     (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+    // .NSPanelStatusReport.NetworkInterface active_interface = 22;
+    {PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.active_interface_), -1, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+    // .NSPanelStatusReport.WifiState wifi_state = 23;
+    {PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.wifi_state_), -1, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
   }}, {{
     {::_pbi::TcParser::GetTable<::NSPanelWarning>()},
     {::_pbi::TcParser::GetTable<::BuildInfo>()},
@@ -4517,8 +4585,8 @@ PROTOBUF_NOINLINE void NSPanelStatusReport::Clear() {
     _impl_.build_->Clear();
   }
   ::memset(&_impl_.nspanel_state_, 0, static_cast<::size_t>(
-      reinterpret_cast<char*>(&_impl_.metrics_port_) -
-      reinterpret_cast<char*>(&_impl_.nspanel_state_)) + sizeof(_impl_.metrics_port_));
+      reinterpret_cast<char*>(&_impl_.wifi_state_) -
+      reinterpret_cast<char*>(&_impl_.nspanel_state_)) + sizeof(_impl_.wifi_state_));
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
@@ -4697,6 +4765,20 @@ PROTOBUF_NOINLINE void NSPanelStatusReport::Clear() {
                 stream);
           }
 
+          // .NSPanelStatusReport.NetworkInterface active_interface = 22;
+          if (this_._internal_active_interface() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                22, this_._internal_active_interface(), target);
+          }
+
+          // .NSPanelStatusReport.WifiState wifi_state = 23;
+          if (this_._internal_wifi_state() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteEnumToArray(
+                23, this_._internal_wifi_state(), target);
+          }
+
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
             target =
                 ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -4830,6 +4912,16 @@ PROTOBUF_NOINLINE void NSPanelStatusReport::Clear() {
               total_size += 2 + ::_pbi::WireFormatLite::Int32Size(
                                               this_._internal_metrics_port());
             }
+            // .NSPanelStatusReport.NetworkInterface active_interface = 22;
+            if (this_._internal_active_interface() != 0) {
+              total_size += 2 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_active_interface());
+            }
+            // .NSPanelStatusReport.WifiState wifi_state = 23;
+            if (this_._internal_wifi_state() != 0) {
+              total_size += 2 +
+                            ::_pbi::WireFormatLite::EnumSize(this_._internal_wifi_state());
+            }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
                                                      &this_._impl_._cached_size_);
@@ -4913,6 +5005,12 @@ void NSPanelStatusReport::MergeImpl(::google::protobuf::MessageLite& to_msg, con
   if (from._internal_metrics_port() != 0) {
     _this->_impl_.metrics_port_ = from._impl_.metrics_port_;
   }
+  if (from._internal_active_interface() != 0) {
+    _this->_impl_.active_interface_ = from._impl_.active_interface_;
+  }
+  if (from._internal_wifi_state() != 0) {
+    _this->_impl_.wifi_state_ = from._impl_.wifi_state_;
+  }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
@@ -4940,8 +5038,8 @@ void NSPanelStatusReport::InternalSwap(NSPanelStatusReport* PROTOBUF_RESTRICT ot
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.lvgl_theme_, &other->_impl_.lvgl_theme_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.lvgl_background_, &other->_impl_.lvgl_background_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.metrics_port_)
-      + sizeof(NSPanelStatusReport::_impl_.metrics_port_)
+      PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.wifi_state_)
+      + sizeof(NSPanelStatusReport::_impl_.wifi_state_)
       - PROTOBUF_FIELD_OFFSET(NSPanelStatusReport, _impl_.build_)>(
           reinterpret_cast<char*>(&_impl_.build_),
           reinterpret_cast<char*>(&other->_impl_.build_));
