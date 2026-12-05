@@ -42,6 +42,12 @@ void MQTT_Manager::init() {
 }
 
 void MQTT_Manager::connect() {
+  // reload_config() set _connect_thread_running before starting this thread; clear it on the way out so
+  // the next settings change starts a new one instead of asking this thread to reconnect.
+  struct ClearRunningOnExit {
+    ~ClearRunningOnExit() { MQTT_Manager::_connect_thread_running = false; }
+  } clear_running_on_exit;
+
   if (!MQTT_Manager::_process_messages_thread.joinable()) {
     SPDLOG_INFO("Starting MQTT message processing thread.");
     MQTT_Manager::_process_messages_thread = std::thread(MQTT_Manager::_process_mqtt_messages);
@@ -61,7 +67,8 @@ void MQTT_Manager::connect() {
     MQTT_Manager::_mqtt_client->start_consuming();
     mqtt::const_message_ptr msg;
     bool received_message = false;
-    // This thread is the queue's only producer, so the drop bookkeeping needs no lock.
+    // This thread is the queue's only producer (the drain in _reconnect_mqtt_client() runs here too),
+    // so the drop bookkeeping needs no lock.
     DropLogLimiter drop_log_limiter(MQTT_Manager::_mqtt_message_queue_capacity);
     auto log_drop_lines = [](const std::vector<DropLogLimiter::Line> &lines) {
       for (const auto &line : lines) {
@@ -73,7 +80,11 @@ void MQTT_Manager::connect() {
       }
     };
     while (true) {
-      if (!MQTT_Manager::_stop_consuming && MQTT_Manager::_mqtt_client != nullptr) [[likely]] {
+      if (MQTT_Manager::_reconnect_requested) [[unlikely]] {
+        // The MQTT settings changed, see reload_config().
+        MQTT_Manager::_reconnect_mqtt_client();
+      }
+      if (MQTT_Manager::_mqtt_client != nullptr) [[likely]] {
         log_drop_lines(drop_log_limiter.tick());
         // We should be consuming message, try for 1 second.
         received_message = MQTT_Manager::_mqtt_client->try_consume_message_for(&msg, std::chrono::milliseconds(1000));
@@ -99,8 +110,9 @@ void MQTT_Manager::connect() {
           }
         }
       } else {
-        SPDLOG_INFO("Stopped consuming messages, will check consume state again in 5 seconds.");
+        SPDLOG_ERROR("No MQTT client, will try to reconnect in 5 seconds.");
         std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        MQTT_Manager::_reconnect_requested = true;
       }
     }
   } catch (const mqtt::exception &exc) {
@@ -109,37 +121,43 @@ void MQTT_Manager::connect() {
 }
 
 void MQTT_Manager::reload_config() {
-  std::string address = "";
-  uint16_t port = 1883;
-  std::string username = "";
-  std::string password = "";
+  bool start_connect_thread = false;
   {
     std::lock_guard<std::mutex> lock_guard(MQTT_Manager::_settings_mutex);
-    address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_SERVER);
-    port = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::MQTT_PORT);
-    username = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_USERNAME);
-    password = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_PASSWORD);
-  }
+    std::string address = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_SERVER);
+    uint16_t port = MqttManagerConfig::get_setting_with_default<uint32_t>(MQTT_MANAGER_SETTING::MQTT_PORT);
+    std::string username = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_USERNAME);
+    std::string password = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTT_PASSWORD);
 
-  if (MQTT_Manager::_mqtt_address.compare(address) != 0 ||
-      MQTT_Manager::_mqtt_port != port ||
-      MQTT_Manager::_mqtt_username.compare(username) != 0 ||
-      MQTT_Manager::_mqtt_password.compare(password) != 0) {
+    if (MQTT_Manager::_mqtt_address == address &&
+        MQTT_Manager::_mqtt_port == port &&
+        MQTT_Manager::_mqtt_username == username &&
+        MQTT_Manager::_mqtt_password == password) {
+      return;
+    }
     MQTT_Manager::_mqtt_address = address;
     MQTT_Manager::_mqtt_port = port;
     MQTT_Manager::_mqtt_username = username;
     MQTT_Manager::_mqtt_password = password;
-    SPDLOG_INFO("Reconnecting to MQTT as settings has changed.");
-    if (MQTT_Manager::_mqtt_client != nullptr) {
-      SPDLOG_DEBUG("Calling reconnect.");
-      MQTT_Manager::_reconnect_mqtt_client();
+
+    if (MQTT_Manager::_connect_thread_running.exchange(true)) {
+      // Never reconnect from here: the connect thread is the only one that may push to the
+      // single-producer message queue (the reconnect drains retained messages into it) and the only
+      // one that may replace the client it is consuming from. Ask it to reconnect instead; it does
+      // so within a second. Set under the settings lock so that a connection attempt that reads
+      // these settings also clears the request, see _reconnect_mqtt_client().
+      SPDLOG_INFO("Reconnecting to MQTT as settings has changed.");
+      MQTT_Manager::_reconnect_requested = true;
     } else {
-      // Start a new thread to connect via.
-      WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, "MQTT not connected.");
-      SPDLOG_DEBUG("Creating new connect thread.");
-      std::thread mqtt_thread = std::thread(&MQTT_Manager::connect);
-      mqtt_thread.detach();
+      start_connect_thread = true;
     }
+  }
+
+  if (start_connect_thread) {
+    WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, "MQTT not connected.");
+    SPDLOG_DEBUG("Creating new connect thread.");
+    std::thread mqtt_thread = std::thread(&MQTT_Manager::connect);
+    mqtt_thread.detach();
   }
 }
 
@@ -203,6 +221,8 @@ void MQTT_Manager::_send_buffered_messages() {
 }
 
 void MQTT_Manager::_reconnect_mqtt_client() {
+  // Whatever asked for this reconnect is served by it, including an empty address that aborts it.
+  MQTT_Manager::_reconnect_requested = false;
   WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, "MQTT not connected.");
 
   std::stringstream mac_address_str_stream;
@@ -233,12 +253,14 @@ void MQTT_Manager::_reconnect_mqtt_client() {
   mqtt_client_name.append(mac_address_str);
   SPDLOG_INFO("Will connect to MQTT with Client name {}", mqtt_client_name);
 
-  if (MQTT_Manager::_mqtt_address.empty()) {
-    SPDLOG_ERROR("MQTT Server address is empty. Aborting.");
-    return;
+  {
+    std::lock_guard<std::mutex> lock_guard(MQTT_Manager::_settings_mutex);
+    if (MQTT_Manager::_mqtt_address.empty()) {
+      SPDLOG_ERROR("MQTT Server address is empty. Aborting.");
+      return;
+    }
   }
 
-  MQTT_Manager::_stop_consuming = true;
   ManagerMetrics::mqtt_connection_changed(false);
   // Buffer everything published from here until the buffered messages have been sent after connecting.
   MQTT_Manager::_caught_up = false;
@@ -246,6 +268,8 @@ void MQTT_Manager::_reconnect_mqtt_client() {
     try {
       std::lock_guard<std::mutex> lock_guard(MQTT_Manager::_mqtt_client_mutex);
       std::lock_guard<std::mutex> mutex_guard_settings(MQTT_Manager::_settings_mutex);
+      // This attempt uses the newest settings, so a reconnect requested for them is covered.
+      MQTT_Manager::_reconnect_requested = false;
       std::string connection_url = "tcp://";
       connection_url.append(MQTT_Manager::_mqtt_address);
       connection_url.append(":");
@@ -277,7 +301,6 @@ void MQTT_Manager::_reconnect_mqtt_client() {
                           .will(std::move(last_will))
                           .finalize();
 
-      MQTT_Manager::_stop_consuming = false;
       MQTT_Manager::_mqtt_client->connect(connOpts);
       SPDLOG_DEBUG("Connect succesful.");
       break;
@@ -313,6 +336,7 @@ void MQTT_Manager::_reconnect_mqtt_client() {
 
       bool received_message;
       do {
+        // Runs on the connect thread, the queue's only producer, see reload_config().
         received_message = MQTT_Manager::_mqtt_client->try_consume_message_for(&msg, std::chrono::milliseconds(5)); // Wait for max 100ms to see if a message is to be receved on the recently subscribed topic.
         if (received_message) {
           ManagerMetrics::mqtt_message_received(msg->get_topic(), msg->get_payload().size());

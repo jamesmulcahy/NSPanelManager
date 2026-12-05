@@ -198,7 +198,8 @@ public:
     return std::exchange(MQTT_Manager::_test_mirrored_messages, {});
   }
 
-  // Queue a message as if it had been received from the MQTT server.
+  // Queue a message as if it had been received from the MQTT server. Tests never start the connect
+  // thread, so this is then the queue's only producer.
   static bool test_enqueue_message(const std::string &topic, const std::string &message) {
     if (!MQTT_Manager::_mqtt_message_queue.push(MQTTMessage{.topic = topic, .message = message})) {
       return false;
@@ -292,7 +293,11 @@ private:
   static inline uint16_t _mqtt_port;
   static inline std::string _mqtt_username;
   static inline std::string _mqtt_password;
-  static inline std::atomic<bool> _stop_consuming;
+  // Set while a thread runs connect(). That thread is the only one that may push to
+  // _mqtt_message_queue (an SPSC queue) or replace _mqtt_client.
+  static inline std::atomic<bool> _connect_thread_running = false;
+  // Asks the connect thread to reconnect with new settings, see reload_config().
+  static inline std::atomic<bool> _reconnect_requested = false;
 
   /**
    * Will process a STOMP message received the websocket through WebsocketManager.
