@@ -194,6 +194,7 @@ void NSPanel::reload_config(const char *reason) {
     if (this->_state == MQTT_MANAGER_NSPANEL_STATE::OFFLINE || this->_state == MQTT_MANAGER_NSPANEL_STATE::UNKNOWN) {
       this->_rssi = 0;
       this->_network_interface = "unknown";
+      this->_wifi_state = "unknown";
       this->_heap_used_pct = 0;
       this->_nspanel_warnings.clear();
       this->_temperature = 0;
@@ -726,6 +727,20 @@ void NSPanel::mqtt_callback(std::string topic, std::string payload) {
           this->_network_interface = "unknown";
           break;
         }
+        switch (report.wifi_state()) {
+        case NSPanelStatusReport::WIFI_STATE_NOT_CONFIGURED:
+          this->_wifi_state = "not_configured";
+          break;
+        case NSPanelStatusReport::WIFI_STATE_DISCONNECTED:
+          this->_wifi_state = "disconnected";
+          break;
+        case NSPanelStatusReport::WIFI_STATE_CONNECTED:
+          this->_wifi_state = "connected";
+          break;
+        default:
+          this->_wifi_state = "unknown";
+          break;
+        }
         this->_heap_used_pct = report.heap_used_pct();
         // has_temperature is false while the panel has no valid reading (just booted, failing sensor). Firmware that
         // predates the flag never sets it, so a non-zero temperature from it counts as present. Without a reading
@@ -1032,6 +1047,7 @@ void NSPanel::send_websocket_status_update() {
       {"ip_address", this->_ip_address},
       {"rssi", this->_rssi},
       {"network_interface", this->_network_interface},
+      {"wifi_state", this->_wifi_state},
       {"temperature", this->_temperature},
       {"temperature_unit", MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::USE_FAHRENHEIT) ? "°F" : "°C"},
       {"humidity", this->_humidity},
@@ -1519,6 +1535,7 @@ NSPanelMetricsSnapshot NSPanel::get_metrics_snapshot() {
       .registered = this->_has_registered_to_manager,
       .rssi = this->_rssi,
       .network_interface = this->_network_interface,
+      .wifi_state = this->_wifi_state,
       .heap_used_pct = this->_heap_used_pct,
       .temperature = this->_has_temperature ? std::optional<float>(this->_temperature) : std::nullopt,
       .humidity = this->_has_humidity ? std::optional<float>(this->_humidity) : std::nullopt,

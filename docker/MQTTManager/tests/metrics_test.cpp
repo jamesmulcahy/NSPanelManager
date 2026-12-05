@@ -91,6 +91,7 @@ NSPanelMetricsSnapshot scrapable_panel() {
       .registered = true,
       .rssi = -60,
       .network_interface = "wifi",
+      .wifi_state = "connected",
       .heap_used_pct = 50,
       .temperature = 70,
       .humidity = std::nullopt,

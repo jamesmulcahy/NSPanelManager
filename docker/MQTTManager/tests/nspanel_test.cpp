@@ -1997,9 +1997,22 @@ TEST_F(NSPanelTest, status_report_carries_the_active_network_interface) {
   EXPECT_EQ(snapshot.network_interface, "ethernet");
   EXPECT_EQ(snapshot.rssi, 0) << "Wi-Fi is not associated";
 
+  EXPECT_EQ(snapshot.wifi_state, "unknown");
+
   report.set_active_interface(NSPanelStatusReport::NETWORK_INTERFACE_WIFI);
+  report.set_wifi_state(NSPanelStatusReport::WIFI_STATE_CONNECTED);
+  report.set_rssi(-62);
   panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report.SerializeAsString());
-  EXPECT_EQ(panel->get_metrics_snapshot().network_interface, "wifi");
+  snapshot = panel->get_metrics_snapshot();
+  EXPECT_EQ(snapshot.network_interface, "wifi");
+  EXPECT_EQ(snapshot.wifi_state, "connected");
+
+  report.set_wifi_state(NSPanelStatusReport::WIFI_STATE_DISCONNECTED);
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report.SerializeAsString());
+  EXPECT_EQ(panel->get_metrics_snapshot().wifi_state, "disconnected");
+  report.set_wifi_state(NSPanelStatusReport::WIFI_STATE_NOT_CONFIGURED);
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report.SerializeAsString());
+  EXPECT_EQ(panel->get_metrics_snapshot().wifi_state, "not_configured");
 }
 
 TEST_F(NSPanelTest, panel_is_a_target_once_it_advertises_metrics_port) {

@@ -13,7 +13,7 @@
  *
  *   nspm_panels{state}                       panels in each state, every state listed
  *   nspm_panel_up{panel,mac,nspm_id}         1 while online or updating, for accepted panels
- *   nspm_panel_info{panel,mac,nspm_id,ip,interface,model,md5_firmware,md5_littlefs,md5_tft} = 1
+ *   nspm_panel_info{panel,mac,nspm_id,ip,interface,wifi_state,model,md5_firmware,md5_littlefs,md5_tft} = 1
  *   nspm_staged_image_info{type,variant,md5} = 1
  *   nspm_panel_update_pending{panel,type}    the staged image for the panel differs from what it runs
  *   nspm_panel_wifi_rssi_dbm, nspm_panel_heap_used_ratio, nspm_panel_temperature_celsius,

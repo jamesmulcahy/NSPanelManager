@@ -76,4 +76,41 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Reboot")).not.toBeInTheDocument();
     expect(screen.queryByText("Update firmware")).not.toBeInTheDocument();
   });
+
+  it("shows the Wi-Fi signal on Wi-Fi", () => {
+    show(panel({ rssi: -62, network_interface: "wifi" }));
+
+    expect(screen.getByText("Wifi: -62 dBm")).toBeInTheDocument();
+  });
+
+  it("does not show rssi 0 as a perfect signal", () => {
+    show(panel({ rssi: 0, network_interface: "wifi" }));
+
+    expect(screen.getByText("Wifi: No Wi-Fi")).toBeInTheDocument();
+    expect(screen.queryByText(/0 dBm/)).not.toBeInTheDocument();
+  });
+
+  it("shows Wired with the standby Wi-Fi signal on Ethernet", () => {
+    show(panel({ rssi: -62, network_interface: "ethernet" }));
+
+    expect(screen.getByText("Network: Wired · Wi-Fi standby -62 dBm")).toBeInTheDocument();
+  });
+
+  it("marks a down standby Wi-Fi on Ethernet", () => {
+    show(panel({ rssi: 0, network_interface: "ethernet", wifi_state: "disconnected" }));
+
+    expect(screen.getByText("Network: Wired · Wi-Fi standby down")).toHaveClass("text-warning");
+  });
+
+  it("shows only Wired on Ethernet with Wi-Fi not configured", () => {
+    show(panel({ rssi: 0, network_interface: "ethernet", wifi_state: "not_configured" }));
+
+    expect(screen.getByText("Network: Wired")).toBeInTheDocument();
+  });
+
+  it("shows only Wired on Ethernet without a Wi-Fi link", () => {
+    show(panel({ rssi: 0, network_interface: "ethernet" }));
+
+    expect(screen.getByText("Network: Wired")).toBeInTheDocument();
+  });
 });

@@ -198,6 +198,16 @@ message NSPanelStatusReport {
     NETWORK_INTERFACE_ETHERNET = 2;
   }
   NetworkInterface active_interface = 22;
+
+  // The state of the Wi-Fi link, which is independent of the active interface. `rssi` is meaningful only while
+  // CONNECTED. Firmware that predates this field leaves it UNKNOWN: read `rssi` as before (0 = not associated).
+  enum WifiState {
+    WIFI_STATE_UNKNOWN = 0;
+    WIFI_STATE_NOT_CONFIGURED = 1; // No SSID set
+    WIFI_STATE_DISCONNECTED = 2;   // SSID set, but not associated or no IP
+    WIFI_STATE_CONNECTED = 3;      // Associated with an IP; rssi is valid
+  }
+  WifiState wifi_state = 23;
 }
 
 // Identity of a firmware build, read from the running image's esp_app_desc_t and OTA partition.

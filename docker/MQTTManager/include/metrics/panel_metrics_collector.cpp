@@ -134,7 +134,7 @@ std::vector<prometheus::MetricFamily> PanelMetricsCollector::Collect() const {
     };
     add_gauge(panel_up, labels, PanelMetricsCollector::is_up(panel) ? 1 : 0);
     add_gauge(panel_info,
-              {{"panel", panel.name}, {"mac", panel.mac}, {"nspm_id", nspm_id}, {"ip", panel.ip_address}, {"interface", panel.network_interface}, {"model", panel.model}, {"md5_firmware", panel.md5_firmware}, {"md5_littlefs", panel.md5_littlefs}, {"md5_tft", panel.md5_tft}},
+              {{"panel", panel.name}, {"mac", panel.mac}, {"nspm_id", nspm_id}, {"ip", panel.ip_address}, {"interface", panel.network_interface}, {"wifi_state", panel.wifi_state}, {"model", panel.model}, {"md5_firmware", panel.md5_firmware}, {"md5_littlefs", panel.md5_littlefs}, {"md5_tft", panel.md5_tft}},
               1);
 
     // has_*_update() log an error when the staged checksum is missing, so only ask where there is one to compare with.
@@ -150,8 +150,8 @@ std::vector<prometheus::MetricFamily> PanelMetricsCollector::Collect() const {
     }
 
     if (panel.status_report_received && panel.state != MQTT_MANAGER_NSPANEL_STATE::OFFLINE) {
-      // 0 means Wi-Fi is not associated (a panel on Ethernet without a standby link), not a perfect signal.
-      if (panel.rssi != 0) {
+      // rssi is valid while Wi-Fi is connected. Firmware that does not report the Wi-Fi state uses 0 for "not associated".
+      if (panel.wifi_state == "connected" || (panel.wifi_state == "unknown" && panel.rssi != 0)) {
         add_gauge(rssi, labels, panel.rssi);
       }
       add_gauge(heap_used, labels, panel.heap_used_pct / 100.0);

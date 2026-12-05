@@ -40,7 +40,12 @@ export interface INSPanelStatusData {
   mac: string;
   name: string;
   ip_address: string;
+  // Wi-Fi signal in dBm, reported whenever Wi-Fi is associated (also while Ethernet is active). 0 means Wi-Fi is not associated.
   rssi: number;
+  // The interface carrying MQTT. "unknown" or absent (older manager or firmware) means Wi-Fi.
+  // The Wi-Fi link, independent of the interface in use. rssi is valid only when "connected"; "unknown"/absent (older firmware) means read rssi as before (0 = not associated).
+  wifi_state?: "unknown" | "not_configured" | "disconnected" | "connected";
+  network_interface?: "wifi" | "ethernet" | "unknown";
   temperature: number;
   temperature_unit: string;
   humidity?: number;
