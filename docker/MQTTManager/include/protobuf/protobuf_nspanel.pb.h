@@ -356,6 +356,75 @@ inline bool NSPanelStatusReport_NSPanelDisplayMode_Parse(absl::string_view name,
   return ::google::protobuf::internal::ParseNamedEnum<NSPanelStatusReport_NSPanelDisplayMode>(
       NSPanelStatusReport_NSPanelDisplayMode_descriptor(), name, value);
 }
+enum NSPanelStatusReport_NetworkInterface : int {
+  NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_UNKNOWN = 0,
+  NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_WIFI = 1,
+  NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_ETHERNET = 2,
+  NSPanelStatusReport_NetworkInterface_NSPanelStatusReport_NetworkInterface_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::min(),
+  NSPanelStatusReport_NetworkInterface_NSPanelStatusReport_NetworkInterface_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::max(),
+};
+
+bool NSPanelStatusReport_NetworkInterface_IsValid(int value);
+extern const uint32_t NSPanelStatusReport_NetworkInterface_internal_data_[];
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport_NetworkInterface_NetworkInterface_MIN = static_cast<NSPanelStatusReport_NetworkInterface>(0);
+constexpr NSPanelStatusReport_NetworkInterface NSPanelStatusReport_NetworkInterface_NetworkInterface_MAX = static_cast<NSPanelStatusReport_NetworkInterface>(2);
+constexpr int NSPanelStatusReport_NetworkInterface_NetworkInterface_ARRAYSIZE = 2 + 1;
+const ::google::protobuf::EnumDescriptor*
+NSPanelStatusReport_NetworkInterface_descriptor();
+template <typename T>
+const std::string& NSPanelStatusReport_NetworkInterface_Name(T value) {
+  static_assert(std::is_same<T, NSPanelStatusReport_NetworkInterface>::value ||
+                    std::is_integral<T>::value,
+                "Incorrect type passed to NetworkInterface_Name().");
+  return NSPanelStatusReport_NetworkInterface_Name(static_cast<NSPanelStatusReport_NetworkInterface>(value));
+}
+template <>
+inline const std::string& NSPanelStatusReport_NetworkInterface_Name(NSPanelStatusReport_NetworkInterface value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelStatusReport_NetworkInterface_descriptor,
+                                                 0, 2>(
+      static_cast<int>(value));
+}
+inline bool NSPanelStatusReport_NetworkInterface_Parse(absl::string_view name, NSPanelStatusReport_NetworkInterface* value) {
+  return ::google::protobuf::internal::ParseNamedEnum<NSPanelStatusReport_NetworkInterface>(
+      NSPanelStatusReport_NetworkInterface_descriptor(), name, value);
+}
+enum NSPanelStatusReport_WifiState : int {
+  NSPanelStatusReport_WifiState_WIFI_STATE_UNKNOWN = 0,
+  NSPanelStatusReport_WifiState_WIFI_STATE_NOT_CONFIGURED = 1,
+  NSPanelStatusReport_WifiState_WIFI_STATE_DISCONNECTED = 2,
+  NSPanelStatusReport_WifiState_WIFI_STATE_CONNECTED = 3,
+  NSPanelStatusReport_WifiState_NSPanelStatusReport_WifiState_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::min(),
+  NSPanelStatusReport_WifiState_NSPanelStatusReport_WifiState_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::max(),
+};
+
+bool NSPanelStatusReport_WifiState_IsValid(int value);
+extern const uint32_t NSPanelStatusReport_WifiState_internal_data_[];
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport_WifiState_WifiState_MIN = static_cast<NSPanelStatusReport_WifiState>(0);
+constexpr NSPanelStatusReport_WifiState NSPanelStatusReport_WifiState_WifiState_MAX = static_cast<NSPanelStatusReport_WifiState>(3);
+constexpr int NSPanelStatusReport_WifiState_WifiState_ARRAYSIZE = 3 + 1;
+const ::google::protobuf::EnumDescriptor*
+NSPanelStatusReport_WifiState_descriptor();
+template <typename T>
+const std::string& NSPanelStatusReport_WifiState_Name(T value) {
+  static_assert(std::is_same<T, NSPanelStatusReport_WifiState>::value ||
+                    std::is_integral<T>::value,
+                "Incorrect type passed to WifiState_Name().");
+  return NSPanelStatusReport_WifiState_Name(static_cast<NSPanelStatusReport_WifiState>(value));
+}
+template <>
+inline const std::string& NSPanelStatusReport_WifiState_Name(NSPanelStatusReport_WifiState value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelStatusReport_WifiState_descriptor,
+                                                 0, 3>(
+      static_cast<int>(value));
+}
+inline bool NSPanelStatusReport_WifiState_Parse(absl::string_view name, NSPanelStatusReport_WifiState* value) {
+  return ::google::protobuf::internal::ParseNamedEnum<NSPanelStatusReport_WifiState>(
+      NSPanelStatusReport_WifiState_descriptor(), name, value);
+}
 enum NSPanelRoomLayout_Tile_Kind : int {
   NSPanelRoomLayout_Tile_Kind_KIND_UNSPECIFIED = 0,
   NSPanelRoomLayout_Tile_Kind_LIGHT = 1,
@@ -6511,6 +6580,47 @@ class NSPanelStatusReport final : public ::google::protobuf::Message
   static inline bool NSPanelDisplayMode_Parse(absl::string_view name, NSPanelDisplayMode* value) {
     return NSPanelStatusReport_NSPanelDisplayMode_Parse(name, value);
   }
+  using NetworkInterface = NSPanelStatusReport_NetworkInterface;
+  static constexpr NetworkInterface NETWORK_INTERFACE_UNKNOWN = NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_UNKNOWN;
+  static constexpr NetworkInterface NETWORK_INTERFACE_WIFI = NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_WIFI;
+  static constexpr NetworkInterface NETWORK_INTERFACE_ETHERNET = NSPanelStatusReport_NetworkInterface_NETWORK_INTERFACE_ETHERNET;
+  static inline bool NetworkInterface_IsValid(int value) {
+    return NSPanelStatusReport_NetworkInterface_IsValid(value);
+  }
+  static constexpr NetworkInterface NetworkInterface_MIN = NSPanelStatusReport_NetworkInterface_NetworkInterface_MIN;
+  static constexpr NetworkInterface NetworkInterface_MAX = NSPanelStatusReport_NetworkInterface_NetworkInterface_MAX;
+  static constexpr int NetworkInterface_ARRAYSIZE = NSPanelStatusReport_NetworkInterface_NetworkInterface_ARRAYSIZE;
+  static inline const ::google::protobuf::EnumDescriptor* NetworkInterface_descriptor() {
+    return NSPanelStatusReport_NetworkInterface_descriptor();
+  }
+  template <typename T>
+  static inline const std::string& NetworkInterface_Name(T value) {
+    return NSPanelStatusReport_NetworkInterface_Name(value);
+  }
+  static inline bool NetworkInterface_Parse(absl::string_view name, NetworkInterface* value) {
+    return NSPanelStatusReport_NetworkInterface_Parse(name, value);
+  }
+  using WifiState = NSPanelStatusReport_WifiState;
+  static constexpr WifiState WIFI_STATE_UNKNOWN = NSPanelStatusReport_WifiState_WIFI_STATE_UNKNOWN;
+  static constexpr WifiState WIFI_STATE_NOT_CONFIGURED = NSPanelStatusReport_WifiState_WIFI_STATE_NOT_CONFIGURED;
+  static constexpr WifiState WIFI_STATE_DISCONNECTED = NSPanelStatusReport_WifiState_WIFI_STATE_DISCONNECTED;
+  static constexpr WifiState WIFI_STATE_CONNECTED = NSPanelStatusReport_WifiState_WIFI_STATE_CONNECTED;
+  static inline bool WifiState_IsValid(int value) {
+    return NSPanelStatusReport_WifiState_IsValid(value);
+  }
+  static constexpr WifiState WifiState_MIN = NSPanelStatusReport_WifiState_WifiState_MIN;
+  static constexpr WifiState WifiState_MAX = NSPanelStatusReport_WifiState_WifiState_MAX;
+  static constexpr int WifiState_ARRAYSIZE = NSPanelStatusReport_WifiState_WifiState_ARRAYSIZE;
+  static inline const ::google::protobuf::EnumDescriptor* WifiState_descriptor() {
+    return NSPanelStatusReport_WifiState_descriptor();
+  }
+  template <typename T>
+  static inline const std::string& WifiState_Name(T value) {
+    return NSPanelStatusReport_WifiState_Name(value);
+  }
+  static inline bool WifiState_Parse(absl::string_view name, WifiState* value) {
+    return NSPanelStatusReport_WifiState_Parse(name, value);
+  }
 
   // accessors -------------------------------------------------------
   enum : int {
@@ -6535,6 +6645,8 @@ class NSPanelStatusReport final : public ::google::protobuf::Message
     kHasTemperatureFieldNumber = 20,
     kDisplayModeFieldNumber = 16,
     kMetricsPortFieldNumber = 19,
+    kActiveInterfaceFieldNumber = 22,
+    kWifiStateFieldNumber = 23,
   };
   // repeated .NSPanelWarning warnings = 8;
   int warnings_size() const;
@@ -6800,12 +6912,32 @@ class NSPanelStatusReport final : public ::google::protobuf::Message
   void _internal_set_metrics_port(::int32_t value);
 
   public:
+  // .NSPanelStatusReport.NetworkInterface active_interface = 22;
+  void clear_active_interface() ;
+  ::NSPanelStatusReport_NetworkInterface active_interface() const;
+  void set_active_interface(::NSPanelStatusReport_NetworkInterface value);
+
+  private:
+  ::NSPanelStatusReport_NetworkInterface _internal_active_interface() const;
+  void _internal_set_active_interface(::NSPanelStatusReport_NetworkInterface value);
+
+  public:
+  // .NSPanelStatusReport.WifiState wifi_state = 23;
+  void clear_wifi_state() ;
+  ::NSPanelStatusReport_WifiState wifi_state() const;
+  void set_wifi_state(::NSPanelStatusReport_WifiState value);
+
+  private:
+  ::NSPanelStatusReport_WifiState _internal_wifi_state() const;
+  void _internal_set_wifi_state(::NSPanelStatusReport_WifiState value);
+
+  public:
   // @@protoc_insertion_point(class_scope:NSPanelStatusReport)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 21, 2,
+      5, 23, 2,
       125, 2>
       _table_;
 
@@ -6846,6 +6978,8 @@ class NSPanelStatusReport final : public ::google::protobuf::Message
     bool has_temperature_;
     int display_mode_;
     ::int32_t metrics_port_;
+    int active_interface_;
+    int wifi_state_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -10979,6 +11113,50 @@ inline void NSPanelStatusReport::set_allocated_build(::BuildInfo* value) {
 
   _impl_.build_ = reinterpret_cast<::BuildInfo*>(value);
   // @@protoc_insertion_point(field_set_allocated:NSPanelStatusReport.build)
+}
+
+// .NSPanelStatusReport.NetworkInterface active_interface = 22;
+inline void NSPanelStatusReport::clear_active_interface() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.active_interface_ = 0;
+}
+inline ::NSPanelStatusReport_NetworkInterface NSPanelStatusReport::active_interface() const {
+  // @@protoc_insertion_point(field_get:NSPanelStatusReport.active_interface)
+  return _internal_active_interface();
+}
+inline void NSPanelStatusReport::set_active_interface(::NSPanelStatusReport_NetworkInterface value) {
+  _internal_set_active_interface(value);
+  // @@protoc_insertion_point(field_set:NSPanelStatusReport.active_interface)
+}
+inline ::NSPanelStatusReport_NetworkInterface NSPanelStatusReport::_internal_active_interface() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::NSPanelStatusReport_NetworkInterface>(_impl_.active_interface_);
+}
+inline void NSPanelStatusReport::_internal_set_active_interface(::NSPanelStatusReport_NetworkInterface value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.active_interface_ = value;
+}
+
+// .NSPanelStatusReport.WifiState wifi_state = 23;
+inline void NSPanelStatusReport::clear_wifi_state() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.wifi_state_ = 0;
+}
+inline ::NSPanelStatusReport_WifiState NSPanelStatusReport::wifi_state() const {
+  // @@protoc_insertion_point(field_get:NSPanelStatusReport.wifi_state)
+  return _internal_wifi_state();
+}
+inline void NSPanelStatusReport::set_wifi_state(::NSPanelStatusReport_WifiState value) {
+  _internal_set_wifi_state(value);
+  // @@protoc_insertion_point(field_set:NSPanelStatusReport.wifi_state)
+}
+inline ::NSPanelStatusReport_WifiState NSPanelStatusReport::_internal_wifi_state() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::NSPanelStatusReport_WifiState>(_impl_.wifi_state_);
+}
+inline void NSPanelStatusReport::_internal_set_wifi_state(::NSPanelStatusReport_WifiState value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.wifi_state_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -15571,6 +15749,18 @@ struct is_proto_enum<::NSPanelStatusReport_NSPanelDisplayMode> : std::true_type 
 template <>
 inline const EnumDescriptor* GetEnumDescriptor<::NSPanelStatusReport_NSPanelDisplayMode>() {
   return ::NSPanelStatusReport_NSPanelDisplayMode_descriptor();
+}
+template <>
+struct is_proto_enum<::NSPanelStatusReport_NetworkInterface> : std::true_type {};
+template <>
+inline const EnumDescriptor* GetEnumDescriptor<::NSPanelStatusReport_NetworkInterface>() {
+  return ::NSPanelStatusReport_NetworkInterface_descriptor();
+}
+template <>
+struct is_proto_enum<::NSPanelStatusReport_WifiState> : std::true_type {};
+template <>
+inline const EnumDescriptor* GetEnumDescriptor<::NSPanelStatusReport_WifiState>() {
+  return ::NSPanelStatusReport_WifiState_descriptor();
 }
 template <>
 struct is_proto_enum<::NSPanelRoomLayout_Tile_Kind> : std::true_type {};

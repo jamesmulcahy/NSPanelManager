@@ -4,6 +4,7 @@ import { useEntityStatesStore, type INSPanelStatusData, type INSPanelWarningData
 import { useRef, useState, useEffect, forwardRef } from "react";
 import { Notify } from "../NSPanelToastContainer.tsx";
 import { hasFeature, isKnownModel } from "../../lib/panelModels.ts";
+import { networkStatus } from "../../lib/networkStatus.ts";
 import { useStompStore } from "../../stores/StompStore.tsx";
 import { motion, useMotionValue, useSpring, useMotionTemplate } from "framer-motion";
 import { Icon } from "@mdi/react";
@@ -19,10 +20,6 @@ import {
   mdiUpload,
   mdiWaterPercent,
   mdiWeb,
-  mdiWifiStrength1Alert,
-  mdiWifiStrength2,
-  mdiWifiStrength3,
-  mdiWifiStrength4,
   mdiWifiStrengthAlertOutline,
 } from "@mdi/js";
 
@@ -392,35 +389,14 @@ const AcceptedNSPanelContent = ({ status }: { status: INSPanelStatusData }) => {
                         <Icon path={mdiWifiStrengthAlertOutline} className="w-4 h-4 inline-block me-1"></Icon>-
                       </span>
                     );
-                  } else if (status.rssi <= -80) {
-                    return (
-                      <span className="icon-text text-sm">
-                        <Icon path={mdiWifiStrength1Alert} className="w-4 h-4 inline-block me-1"></Icon>
-                        {status.rssi} dBm
-                      </span>
-                    );
-                  } else if (status.rssi <= -70) {
-                    return (
-                      <span className="icon-text text-sm">
-                        <Icon path={mdiWifiStrength2} className="w-4 h-4 inline-block me-1"></Icon>
-                        {status.rssi} dBm
-                      </span>
-                    );
-                  } else if (status.rssi <= -55) {
-                    return (
-                      <span className="icon-text text-sm">
-                        <Icon path={mdiWifiStrength3} className="w-4 h-4 inline-block me-1"></Icon>
-                        {status.rssi} dBm
-                      </span>
-                    );
-                  } else {
-                    return (
-                      <span className="icon-text text-sm">
-                        <Icon path={mdiWifiStrength4} className="w-4 h-4 inline-block me-1"></Icon>
-                        {status.rssi} dBm
-                      </span>
-                    );
                   }
+                  const network = networkStatus(status);
+                  return (
+                    <span className={`icon-text text-sm${network.warning ? " text-warning" : ""}`}>
+                      <Icon path={network.icon} className="w-4 h-4 inline-block me-1"></Icon>
+                      {network.text}
+                    </span>
+                  );
                 })()}
               </div>
               <div className="my-1">

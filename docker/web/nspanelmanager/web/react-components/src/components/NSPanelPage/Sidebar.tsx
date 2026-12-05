@@ -5,10 +5,6 @@ import {
   mdiMemory,
   mdiThermometer,
   mdiWaterPercent,
-  mdiWifiStrength1Alert,
-  mdiWifiStrength2,
-  mdiWifiStrength3,
-  mdiWifiStrength4,
   mdiWifiStrengthAlertOutline,
   mdiInformationOutline,
   mdiRestart,
@@ -20,6 +16,7 @@ import {
 import { useStompStore } from "../../stores/StompStore";
 import { Notify } from "../NSPanelToastContainer";
 import { hasFeature, isKnownModel } from "../../lib/panelModels";
+import { networkStatus } from "../../lib/networkStatus";
 
 const NSPanelStatus = ({ status }: { status: INSPanelStatusData }) => {
   if (status.state == "online") {
@@ -106,35 +103,14 @@ const NSPanelWiFiStatus = ({ status }: { status: INSPanelStatusData }) => {
         <Icon path={mdiWifiStrengthAlertOutline} className="ms-2 w-4 h-4 inline-block me-1"></Icon>Wifi: -
       </div>
     );
-  } else if (status.rssi <= -80) {
-    return (
-      <div className="list-row flex items-center justify-start gap-1 text-base py-3 px-2">
-        <Icon path={mdiWifiStrength1Alert} className="ms-2 w-4 h-4 inline-block"></Icon>
-        Wifi: {status.rssi} dBm
-      </div>
-    );
-  } else if (status.rssi <= -70) {
-    return (
-      <div className="list-row flex items-center justify-start gap-1 text-base py-3 px-2">
-        <Icon path={mdiWifiStrength2} className="ms-2 w-4 h-4 inline-block"></Icon>
-        Wifi: {status.rssi} dBm
-      </div>
-    );
-  } else if (status.rssi <= -55) {
-    return (
-      <div className="list-row flex items-center justify-start gap-1 text-base py-3 px-2">
-        <Icon path={mdiWifiStrength3} className="ms-2 w-4 h-4 inline-block"></Icon>
-        Wifi: {status.rssi} dBm
-      </div>
-    );
-  } else {
-    return (
-      <div className="list-row flex items-center justify-start gap-1 text-base py-3 px-2">
-        <Icon path={mdiWifiStrength4} className="ms-2 w-4 h-4 inline-block"></Icon>
-        Wifi: {status.rssi} dBm
-      </div>
-    );
   }
+  const network = networkStatus(status);
+  return (
+    <div className={`list-row flex items-center justify-start gap-1 text-base py-3 px-2${network.warning ? " text-warning" : ""}`}>
+      <Icon path={network.icon} className="ms-2 w-4 h-4 inline-block"></Icon>
+      {network.wired ? "Network" : "Wifi"}: {network.text}
+    </div>
+  );
 };
 
 const NSPanelRamStatus = ({ status }: { status: INSPanelStatusData }) => {

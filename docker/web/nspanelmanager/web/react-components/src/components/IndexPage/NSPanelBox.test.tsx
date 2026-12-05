@@ -129,4 +129,33 @@ describe("NSPanelBox", () => {
       expect(unknown.getByTestId("panel-build").textContent).toBe("Release build-1a2b3c4d · Image 9f8e7d6c");
     });
   });
+
+  describe("network", () => {
+    it("shows the Wi-Fi signal on Wi-Fi", () => {
+      expect(show(panel({ rssi: -62, network_interface: "wifi" })).getByText("-62 dBm")).toBeInTheDocument();
+    });
+
+    it("does not show rssi 0 as a perfect signal", () => {
+      const { getByText, queryByText } = show(panel({ rssi: 0, network_interface: "wifi" }));
+      expect(getByText("No Wi-Fi")).toBeInTheDocument();
+      expect(queryByText(/0 dBm/)).toBeNull();
+    });
+
+    it("shows Wired with the standby Wi-Fi signal on Ethernet", () => {
+      expect(show(panel({ rssi: -62, network_interface: "ethernet" })).getByText("Wired · Wi-Fi standby -62 dBm")).toBeInTheDocument();
+    });
+
+    it("marks a down standby Wi-Fi on Ethernet", () => {
+      const { getByText } = show(panel({ rssi: 0, network_interface: "ethernet", wifi_state: "disconnected" }));
+      expect(getByText("Wired · Wi-Fi standby down")).toHaveClass("text-warning");
+    });
+
+    it("shows only Wired on Ethernet with Wi-Fi not configured", () => {
+      expect(show(panel({ rssi: 0, network_interface: "ethernet", wifi_state: "not_configured" })).getByText("Wired")).toBeInTheDocument();
+    });
+
+    it("shows only Wired on Ethernet without a Wi-Fi link", () => {
+      expect(show(panel({ rssi: 0, network_interface: "ethernet" })).getByText("Wired")).toBeInTheDocument();
+    });
+  });
 });
