@@ -459,7 +459,7 @@ TEST_F(EntityManagerTest, a_controller_that_is_not_a_string_is_reported_by_entit
   EntityManager::load_thermostats();
 
   EXPECT_FALSE(EntityManager::get_entity_by_id<ThermostatEntity>(MQTT_MANAGER_ENTITY_TYPE::THERMOSTAT, thermostat.id).has_value());
-  EXPECT_EQ(log.errors(), std::vector<std::string>({fmt::format("Thermostat {}::Downstairs has controller [\"home_assistant\"], expected a string. Skipping it.", thermostat.id)}));
+  EXPECT_EQ(log.errors(), std::vector<std::string>({fmt::format("Thermostat {}::Downstairs has controller [\"home_assistant\"], expected a string. Skipping it.\n", thermostat.id)}));
 }
 
 TEST_F(EntityManagerTest, load_failures_name_the_entity) {
@@ -468,5 +468,5 @@ TEST_F(EntityManagerTest, load_failures_name_the_entity) {
   entity_load_error::log_failure("thermostat", 22, "Downstairs", nlohmann::json::type_error::create(302, "type must be string, but is array", nullptr));
   entity_load_error::log_failure("light", 7, "", std::runtime_error("no such row"));
 
-  EXPECT_EQ(log.errors(), std::vector<std::string>({"Failed to load thermostat 22::Downstairs: [json.exception.type_error.302] type must be string, but is array. Skipping it.", "Failed to load light 7: no such row. Skipping it."}));
+  EXPECT_EQ(log.errors(), std::vector<std::string>({"Failed to load thermostat 22::Downstairs: [json.exception.type_error.302] type must be string, but is array. Skipping it.\n", "Failed to load light 7: no such row. Skipping it.\n"}));
 }
