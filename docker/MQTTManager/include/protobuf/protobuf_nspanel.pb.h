@@ -257,6 +257,7 @@ enum NSPanelConfig_NSPanelScreensaverCardType : int {
   NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR = 1,
   NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_ENERGY = 2,
   NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_NOW_PLAYING = 3,
+  NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_TODO = 4,
   NSPanelConfig_NSPanelScreensaverCardType_NSPanelConfig_NSPanelScreensaverCardType_INT_MIN_SENTINEL_DO_NOT_USE_ =
       std::numeric_limits<::int32_t>::min(),
   NSPanelConfig_NSPanelScreensaverCardType_NSPanelConfig_NSPanelScreensaverCardType_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -266,8 +267,8 @@ enum NSPanelConfig_NSPanelScreensaverCardType : int {
 bool NSPanelConfig_NSPanelScreensaverCardType_IsValid(int value);
 extern const uint32_t NSPanelConfig_NSPanelScreensaverCardType_internal_data_[];
 constexpr NSPanelConfig_NSPanelScreensaverCardType NSPanelConfig_NSPanelScreensaverCardType_NSPanelScreensaverCardType_MIN = static_cast<NSPanelConfig_NSPanelScreensaverCardType>(0);
-constexpr NSPanelConfig_NSPanelScreensaverCardType NSPanelConfig_NSPanelScreensaverCardType_NSPanelScreensaverCardType_MAX = static_cast<NSPanelConfig_NSPanelScreensaverCardType>(3);
-constexpr int NSPanelConfig_NSPanelScreensaverCardType_NSPanelScreensaverCardType_ARRAYSIZE = 3 + 1;
+constexpr NSPanelConfig_NSPanelScreensaverCardType NSPanelConfig_NSPanelScreensaverCardType_NSPanelScreensaverCardType_MAX = static_cast<NSPanelConfig_NSPanelScreensaverCardType>(4);
+constexpr int NSPanelConfig_NSPanelScreensaverCardType_NSPanelScreensaverCardType_ARRAYSIZE = 4 + 1;
 const ::google::protobuf::EnumDescriptor*
 NSPanelConfig_NSPanelScreensaverCardType_descriptor();
 template <typename T>
@@ -280,7 +281,7 @@ const std::string& NSPanelConfig_NSPanelScreensaverCardType_Name(T value) {
 template <>
 inline const std::string& NSPanelConfig_NSPanelScreensaverCardType_Name(NSPanelConfig_NSPanelScreensaverCardType value) {
   return ::google::protobuf::internal::NameOfDenseEnum<NSPanelConfig_NSPanelScreensaverCardType_descriptor,
-                                                 0, 3>(
+                                                 0, 4>(
       static_cast<int>(value));
 }
 inline bool NSPanelConfig_NSPanelScreensaverCardType_Parse(absl::string_view name, NSPanelConfig_NSPanelScreensaverCardType* value) {
@@ -8221,6 +8222,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
   static constexpr NSPanelScreensaverCardType SCREENSAVER_CARD_CALENDAR = NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR;
   static constexpr NSPanelScreensaverCardType SCREENSAVER_CARD_ENERGY = NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_ENERGY;
   static constexpr NSPanelScreensaverCardType SCREENSAVER_CARD_NOW_PLAYING = NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_NOW_PLAYING;
+  static constexpr NSPanelScreensaverCardType SCREENSAVER_CARD_TODO = NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_TODO;
   static inline bool NSPanelScreensaverCardType_IsValid(int value) {
     return NSPanelConfig_NSPanelScreensaverCardType_IsValid(value);
   }
@@ -8245,6 +8247,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
     kRelay2RelayGroupFieldNumber = 37,
     kSoundsFieldNumber = 45,
     kScreensaverCardsFieldNumber = 51,
+    kScreensaverTodoTopicsFieldNumber = 54,
     kNameFieldNumber = 1,
     kInsideTemperatureSensorMqttTopicFieldNumber = 40,
     kTzPosixFieldNumber = 46,
@@ -8371,6 +8374,28 @@ class NSPanelConfig final : public ::google::protobuf::Message
   const ::NSPanelConfig_ScreensaverCard& screensaver_cards(int index) const;
   ::NSPanelConfig_ScreensaverCard* add_screensaver_cards();
   const ::google::protobuf::RepeatedPtrField<::NSPanelConfig_ScreensaverCard>& screensaver_cards() const;
+  // repeated string screensaver_todo_topics = 54;
+  int screensaver_todo_topics_size() const;
+  private:
+  int _internal_screensaver_todo_topics_size() const;
+
+  public:
+  void clear_screensaver_todo_topics() ;
+  const std::string& screensaver_todo_topics(int index) const;
+  std::string* mutable_screensaver_todo_topics(int index);
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void set_screensaver_todo_topics(int index, Arg_&& value, Args_... args);
+  std::string* add_screensaver_todo_topics();
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void add_screensaver_todo_topics(Arg_&& value, Args_... args);
+  const ::google::protobuf::RepeatedPtrField<std::string>& screensaver_todo_topics() const;
+  ::google::protobuf::RepeatedPtrField<std::string>* mutable_screensaver_todo_topics();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<std::string>& _internal_screensaver_todo_topics() const;
+  ::google::protobuf::RepeatedPtrField<std::string>* _internal_mutable_screensaver_todo_topics();
+
+  public:
   // string name = 1;
   void clear_name() ;
   const std::string& name() const;
@@ -8804,8 +8829,8 @@ class NSPanelConfig final : public ::google::protobuf::Message
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 43, 3,
-      215, 9>
+      5, 44, 3,
+      238, 9>
       _table_;
 
   friend class ::google::protobuf::MessageLite;
@@ -8829,6 +8854,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
     ::google::protobuf::internal::CachedSize _relay2_relay_group_cached_byte_size_;
     ::google::protobuf::RepeatedPtrField< ::NSPanelConfig_Sound > sounds_;
     ::google::protobuf::RepeatedPtrField< ::NSPanelConfig_ScreensaverCard > screensaver_cards_;
+    ::google::protobuf::RepeatedPtrField<std::string> screensaver_todo_topics_;
     ::google::protobuf::internal::ArenaStringPtr name_;
     ::google::protobuf::internal::ArenaStringPtr inside_temperature_sensor_mqtt_topic_;
     ::google::protobuf::internal::ArenaStringPtr tz_posix_;
@@ -10539,6 +10565,70 @@ inline void NSPanelConfig::set_allocated_screensaver_media_player_topic(std::str
     _impl_.screensaver_media_player_topic_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:NSPanelConfig.screensaver_media_player_topic)
+}
+
+// repeated string screensaver_todo_topics = 54;
+inline int NSPanelConfig::_internal_screensaver_todo_topics_size() const {
+  return _internal_screensaver_todo_topics().size();
+}
+inline int NSPanelConfig::screensaver_todo_topics_size() const {
+  return _internal_screensaver_todo_topics_size();
+}
+inline void NSPanelConfig::clear_screensaver_todo_topics() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.screensaver_todo_topics_.Clear();
+}
+inline std::string* NSPanelConfig::add_screensaver_todo_topics() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  std::string* _s = _internal_mutable_screensaver_todo_topics()->Add();
+  // @@protoc_insertion_point(field_add_mutable:NSPanelConfig.screensaver_todo_topics)
+  return _s;
+}
+inline const std::string& NSPanelConfig::screensaver_todo_topics(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:NSPanelConfig.screensaver_todo_topics)
+  return _internal_screensaver_todo_topics().Get(index);
+}
+inline std::string* NSPanelConfig::mutable_screensaver_todo_topics(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:NSPanelConfig.screensaver_todo_topics)
+  return _internal_mutable_screensaver_todo_topics()->Mutable(index);
+}
+template <typename Arg_, typename... Args_>
+inline void NSPanelConfig::set_screensaver_todo_topics(int index, Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::AssignToString(
+      *_internal_mutable_screensaver_todo_topics()->Mutable(index),
+      std::forward<Arg_>(value), args... );
+  // @@protoc_insertion_point(field_set:NSPanelConfig.screensaver_todo_topics)
+}
+template <typename Arg_, typename... Args_>
+inline void NSPanelConfig::add_screensaver_todo_topics(Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::google::protobuf::internal::AddToRepeatedPtrField(*_internal_mutable_screensaver_todo_topics(),
+                               std::forward<Arg_>(value),
+                               args... );
+  // @@protoc_insertion_point(field_add:NSPanelConfig.screensaver_todo_topics)
+}
+inline const ::google::protobuf::RepeatedPtrField<std::string>&
+NSPanelConfig::screensaver_todo_topics() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:NSPanelConfig.screensaver_todo_topics)
+  return _internal_screensaver_todo_topics();
+}
+inline ::google::protobuf::RepeatedPtrField<std::string>*
+NSPanelConfig::mutable_screensaver_todo_topics() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable_list:NSPanelConfig.screensaver_todo_topics)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_screensaver_todo_topics();
+}
+inline const ::google::protobuf::RepeatedPtrField<std::string>&
+NSPanelConfig::_internal_screensaver_todo_topics() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.screensaver_todo_topics_;
+}
+inline ::google::protobuf::RepeatedPtrField<std::string>*
+NSPanelConfig::_internal_mutable_screensaver_todo_topics() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.screensaver_todo_topics_;
 }
 
 // -------------------------------------------------------------------
