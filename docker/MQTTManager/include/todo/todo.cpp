@@ -131,7 +131,13 @@ void TodoEntity::reload_config() {
 
   std::string previous_name = this->_home_assistant_name;
   bool loaded = this->_load_home_assistant_config();
-  if (!loaded || previous_name != this->_home_assistant_name) {
+  bool unavailable;
+  {
+    std::lock_guard<std::mutex> lock_guard(this->_mutex);
+    unavailable = !this->_available;
+  }
+  // An unavailable list is subscribed again so that saving the config recovers it without waiting for the retry.
+  if (!loaded || previous_name != this->_home_assistant_name || unavailable) {
     this->_unsubscribe();
     {
       std::lock_guard<std::mutex> lock_guard(this->_mutex);
@@ -271,7 +277,8 @@ void TodoEntity::_on_subscription_event(bool success, const nlohmann::json &even
   {
     std::lock_guard<std::mutex> lock_guard(this->_mutex);
     if (!success) {
-      SPDLOG_WARN("Subscription to Home Assistant to-do list {} for {}::{} failed: {}", this->_home_assistant_name, this->_id, this->_name, event.dump());
+      // HomeAssistantManager logs the refusal and tries again until Home Assistant accepts it.
+      SPDLOG_DEBUG("Subscription to Home Assistant to-do list {} for {}::{} failed: {}", this->_home_assistant_name, this->_id, this->_name, event.dump());
       this->_available = false;
       this->_items.clear();
       this->_open_count = 0;

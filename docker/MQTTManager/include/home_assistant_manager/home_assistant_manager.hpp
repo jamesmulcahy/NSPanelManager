@@ -5,13 +5,17 @@
 #include <boost/ptr_container/ptr_map.hpp>
 #include <boost/signals2.hpp>
 #include <chrono>
+#include <condition_variable>
 #include <functional>
 #include <ixwebsocket/IXWebSocket.h>
 #include <ixwebsocket/IXWebSocketMessage.h>
 #include <mutex>
 #include <nlohmann/json_fwd.hpp>
+#include <optional>
 #include <string>
+#include <thread>
 #include <unordered_map>
+#include <vector>
 
 #if defined(TEST_MODE) && TEST_MODE == 1
 #include <nlohmann/json.hpp>
@@ -52,7 +56,9 @@ public:
   static long send_command_with_response(nlohmann::json command, ResultCallback callback);
 
   // Called with each event of a subscription: success=true and the "event" member of the message. If Home Assistant
-  // refuses the subscribe command, it is called once with success=false and the error.
+  // refuses the subscribe command, it is called with success=false and the error, and the subscribe is sent again after
+  // a delay (10 s, then 30 s, then every 60 s) until Home Assistant accepts it, e.g. because the integration behind it
+  // had not loaded yet after a Home Assistant restart. A reconnect starts the delays over.
   using SubscriptionCallback = std::function<void(bool success, const nlohmann::json &event)>;
 
   /**
@@ -135,6 +141,19 @@ public:
     HomeAssistantManager::_resubscribe_all();
   }
 
+  // Replace the retry delays of refused subscriptions; the last one repeats.
+  static void test_set_subscription_retry_delays(std::vector<std::chrono::milliseconds> delays) {
+    std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
+    HomeAssistantManager::_subscription_retry_delays = std::move(delays);
+  }
+
+  // True while a refused subscription waits to be sent again.
+  static bool test_subscription_retry_pending(long handle) {
+    std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
+    auto it = HomeAssistantManager::_subscriptions.find(handle);
+    return it != HomeAssistantManager::_subscriptions.end() && it->second.retry_at.has_value();
+  }
+
   // The websocket id a subscription is active under; 0: not active.
   static long test_subscription_id(long handle) {
     std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
@@ -193,11 +212,23 @@ private:
     std::string command; // Serialised: the header only forward-declares nlohmann::json
     SubscriptionCallback callback;
     long id = 0; // The websocket id it is active under; 0: not sent on this connection
+    int failures = 0; // Consecutive refusals by Home Assistant
+    std::optional<std::chrono::steady_clock::time_point> retry_at; // Set while a refused subscription waits to be sent again
   };
   static inline std::mutex _subscriptions_mutex;
   static inline std::unordered_map<long, Subscription> _subscriptions; // By handle
   static inline std::unordered_map<long, long> _subscription_handles;   // Websocket id -> handle
   static inline std::atomic<long> _next_subscription_handle = 1;
+  static inline std::condition_variable _subscription_retry_cv; // Used with _subscriptions_mutex
+  static inline std::vector<std::chrono::milliseconds> _subscription_retry_delays{std::chrono::seconds(10), std::chrono::seconds(30), std::chrono::seconds(60)};
+  // One thread for all subscriptions, started with the first refusal. Declared after the mutex and cv it uses so it is destroyed before them.
+  struct SubscriptionRetryWorker {
+    std::thread thread;
+    bool stop = false;
+    ~SubscriptionRetryWorker();
+  };
+  static inline SubscriptionRetryWorker _subscription_retry_worker;
+  static void _subscription_retry_loop();
   static void _send_subscription(long handle); // Sends it unless it is already active on this connection.
   static void _resubscribe_all();
   // Hand a message for a subscription's id to it. False: the id is not a subscription's.
