@@ -7,6 +7,7 @@
 #include "cover/openhab_cover.hpp"
 #include "todo/todo.hpp"
 #include "energy/energy.hpp"
+#include "entity/entity_load_error.hpp"
 #include "entity/entity.hpp"
 #include "light/home_assistant_light.hpp"
 #include "light/light.hpp"
@@ -225,10 +226,14 @@ void EntityManager::load_lights() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto light_settings = database_manager::database.get<database_manager::Entity>(light_id);
+        friendly_name = light_settings.friendly_name;
         nlohmann::json entity_data = light_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Light", light_settings.id, light_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<HomeAssistantLight> light = std::shared_ptr<HomeAssistantLight>(new HomeAssistantLight(light_settings.id));
@@ -245,8 +250,7 @@ void EntityManager::load_lights() {
           SPDLOG_ERROR("Light {}::{} does not define a controller!", light_settings.id, light_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("light", light_id, friendly_name, e);
       }
     }
   }
@@ -272,10 +276,14 @@ void EntityManager::load_buttons() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto button_settings = database_manager::database.get<database_manager::Entity>(button_id);
+        friendly_name = button_settings.friendly_name;
         nlohmann::json entity_data = button_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Button", button_settings.id, button_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<ButtonEntity> button_entity = std::shared_ptr<ButtonEntity>(new HomeAssistantButton(button_settings.id));
@@ -292,8 +300,7 @@ void EntityManager::load_buttons() {
           SPDLOG_ERROR("Button {}::{} does not define a controller!", button_settings.id, button_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("button", button_id, friendly_name, e);
       }
     }
   }
@@ -319,10 +326,14 @@ void EntityManager::load_thermostats() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto thermostat_settings = database_manager::database.get<database_manager::Entity>(thermostat_id);
+        friendly_name = thermostat_settings.friendly_name;
         nlohmann::json entity_data = thermostat_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Thermostat", thermostat_settings.id, thermostat_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<ThermostatEntity> thermostat_entity = std::shared_ptr<ThermostatEntity>(new HomeAssistantThermostat(thermostat_settings.id));
@@ -339,8 +350,7 @@ void EntityManager::load_thermostats() {
           SPDLOG_ERROR("Thermostat {}::{} does not define a controller!", thermostat_settings.id, thermostat_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("thermostat", thermostat_id, friendly_name, e);
       }
     }
   }
@@ -366,10 +376,14 @@ void EntityManager::load_media_players() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto media_player_settings = database_manager::database.get<database_manager::Entity>(media_player_id);
+        friendly_name = media_player_settings.friendly_name;
         nlohmann::json entity_data = media_player_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Media player", media_player_settings.id, media_player_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<MediaPlayerEntity> media_player_entity = std::make_shared<HomeAssistantMediaPlayer>(media_player_settings.id);
@@ -384,8 +398,7 @@ void EntityManager::load_media_players() {
           SPDLOG_ERROR("Media player {}::{} does not define a controller!", media_player_settings.id, media_player_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("media player", media_player_id, friendly_name, e);
       }
     }
   }
@@ -411,10 +424,14 @@ void EntityManager::load_covers() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto cover_settings = database_manager::database.get<database_manager::Entity>(cover_id);
+        friendly_name = cover_settings.friendly_name;
         nlohmann::json entity_data = cover_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Cover", cover_settings.id, cover_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<HomeAssistantCover> cover_entity = std::make_shared<HomeAssistantCover>(cover_settings.id);
@@ -431,8 +448,7 @@ void EntityManager::load_covers() {
           SPDLOG_ERROR("Cover {}::{} does not define a controller!", cover_settings.id, cover_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("cover", cover_id, friendly_name, e);
       }
     }
   }
@@ -458,10 +474,14 @@ void EntityManager::load_todos() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto todo_settings = database_manager::database.get<database_manager::Entity>(todo_id);
+        friendly_name = todo_settings.friendly_name;
         nlohmann::json entity_data = todo_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "To-do list", todo_settings.id, todo_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<TodoEntity> todo_entity = std::make_shared<TodoEntity>(todo_settings.id);
@@ -474,8 +494,7 @@ void EntityManager::load_todos() {
           SPDLOG_ERROR("To-do list {}::{} does not define a controller!", todo_settings.id, todo_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("to-do list", todo_id, friendly_name, e);
       }
     }
   }
@@ -501,10 +520,14 @@ void EntityManager::load_switches() {
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
 
+      std::string friendly_name;
       try {
         auto switch_settings = database_manager::database.get<database_manager::Entity>(switch_id);
+        friendly_name = switch_settings.friendly_name;
         nlohmann::json entity_data = switch_settings.get_entity_data_json();
-        if (entity_data.contains("controller")) {
+        if (!entity_load_error::controller_is_string_or_absent(entity_data, "Switch", switch_settings.id, switch_settings.friendly_name, "Skipping it.")) {
+          // Already logged.
+        } else if (entity_data.contains("controller")) {
           std::string controller = entity_data["controller"];
           if (controller.compare("home_assistant") == 0) {
             std::shared_ptr<HomeAssistantSwitch> switch_entity = std::shared_ptr<HomeAssistantSwitch>(new HomeAssistantSwitch(switch_settings.id));
@@ -521,8 +544,7 @@ void EntityManager::load_switches() {
           SPDLOG_ERROR("Switch {}::{} does not define a controller!", switch_settings.id, switch_settings.friendly_name);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("switch", switch_id, friendly_name, e);
       }
     }
   }
@@ -546,8 +568,10 @@ void EntityManager::load_scenes() {
       (*existing_scene)->reload_config();
     } else {
 
+      std::string friendly_name;
       try {
         auto scene_settings = database_manager::database.get<database_manager::Scene>(scene_id);
+        friendly_name = scene_settings.friendly_name;
         if (scene_settings.scene_type.compare("home_assistant") == 0) {
           std::shared_ptr<HomeAssistantScene> scene = std::shared_ptr<HomeAssistantScene>(new HomeAssistantScene(scene_settings.id));
           SPDLOG_INFO("Scene {}::{} was found in database but not in config. Creating scene.", scene->get_id(), scene->get_name());
@@ -567,8 +591,7 @@ void EntityManager::load_scenes() {
           SPDLOG_ERROR("Unknown scene type '{}'. Will ignore entity.", scene_settings.scene_type);
         }
       } catch (std::exception &e) {
-        SPDLOG_ERROR("Caught exception: {}", e.what());
-        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        entity_load_error::log_failure("scene", scene_id, friendly_name, e);
       }
     }
   }

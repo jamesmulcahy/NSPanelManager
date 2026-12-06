@@ -1,4 +1,5 @@
 #include "todo/todo.hpp"
+#include "entity/entity_load_error.hpp"
 #include "command_manager/command_manager.hpp"
 #include "database_manager/database_manager.hpp"
 #include "entity/entity_icons.hpp"
@@ -81,7 +82,11 @@ bool TodoEntity::_load_home_assistant_config() {
   auto row = database_manager::database.get<database_manager::Entity>(this->_id);
   nlohmann::json entity_data = row.get_entity_data_json();
 
-  if (entity_data.contains("controller") && entity_data["controller"].is_string() && entity_data["controller"].get<std::string>() != "home_assistant") {
+  if (!entity_load_error::controller_is_string_or_absent(entity_data, "To-do list", this->_id, this->_name, "It will not be available.")) {
+    this->_home_assistant_name.clear();
+    return false;
+  }
+  if (entity_data.contains("controller") && entity_data["controller"].get<std::string>() != "home_assistant") {
     SPDLOG_ERROR("To-do list {}::{} is not controlled by Home Assistant, which is the only supported controller.", this->_id, this->_name);
     this->_home_assistant_name.clear();
     return false;

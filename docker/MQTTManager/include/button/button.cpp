@@ -1,4 +1,5 @@
 #include "button/button.hpp"
+#include "entity/entity_load_error.hpp"
 #include "command_manager/command_manager.hpp"
 #include "database_manager/database_manager.hpp"
 #include "entity_manager/entity_manager.hpp"
@@ -39,7 +40,9 @@ void ButtonEntity::reload_config() {
 
   nlohmann::json entity_data = button_entity.get_entity_data_json();
   this->_entity_data = entity_data;
-  if (entity_data.contains("controller")) {
+  if (!entity_load_error::controller_is_string_or_absent(entity_data, "Button", this->_id, this->_name, "Will default to HOME_ASSISTANT.")) {
+    this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
+  } else if (entity_data.contains("controller")) {
     std::string controller = entity_data["controller"];
     if (controller.compare("home_assistant") == 0) {
       this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;

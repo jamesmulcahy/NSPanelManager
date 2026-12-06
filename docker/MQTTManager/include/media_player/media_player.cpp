@@ -1,4 +1,5 @@
 #include "media_player/media_player.hpp"
+#include "entity/entity_load_error.hpp"
 #include "command_manager/command_manager.hpp"
 #include "database_manager/database_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
@@ -41,7 +42,9 @@ void MediaPlayerEntity::reload_config() {
   this->_room_id = media_player_entity.room_id;
 
   nlohmann::json entity_data = media_player_entity.get_entity_data_json();
-  if (entity_data.contains("controller")) {
+  if (!entity_load_error::controller_is_string_or_absent(entity_data, "Media player", this->_id, this->_name, "Will default to HOME_ASSISTANT.")) {
+    this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
+  } else if (entity_data.contains("controller")) {
     std::string controller = entity_data["controller"];
     if (controller.compare("home_assistant") == 0) {
       this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;

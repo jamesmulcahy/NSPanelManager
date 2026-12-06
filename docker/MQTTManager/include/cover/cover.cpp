@@ -1,4 +1,5 @@
 #include "cover/cover.hpp"
+#include "entity/entity_load_error.hpp"
 #include "command_manager/command_manager.hpp"
 #include "database_manager/database_manager.hpp"
 #include "entity/entity_icons.hpp"
@@ -51,7 +52,9 @@ void CoverEntity::_load_common_config() {
     this->_tilt_preset3 = entity_data["tilt_preset3"];
   }
 
-  if (entity_data.contains("controller") && entity_data["controller"].is_string()) {
+  if (!entity_load_error::controller_is_string_or_absent(entity_data, "Cover", this->_id, this->_name, "Will default to HOME_ASSISTANT.")) {
+    this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
+  } else if (entity_data.contains("controller")) {
     std::string controller = entity_data["controller"];
     if (controller.compare("home_assistant") == 0) {
       this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
