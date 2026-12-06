@@ -242,6 +242,7 @@ message NSPanelRoomLayout {
       COVER = 5;
       THERMOSTAT = 6;
       SCENE = 7;
+      TODO = 8;   // A to-do list (Home Assistant todo.*). A tap opens its detail page and sends nothing
     }
     Kind kind = 1;
     int32 id = 2;                 // Entity id; Scene id for SCENE
@@ -452,6 +453,14 @@ message NSPanelMQTTManagerCommand {
     CoverCommand.Action action = 2; // OPEN, CLOSE or STOP only
   }
 
+  // A tick or untick on a to-do item. The manager calls todo.update_item and fires the Home Assistant event
+  // nspanel_todo_item_toggled, which names the panel the tap came from.
+  message TodoItemCommand {
+    int32 todo_id = 1;  // Entity id, as in the tile
+    string uid = 2;     // Item uid, from NSPanelEntityState.Todo.Item
+    bool completed = 3; // true: tick, false: reopen
+  }
+
   // A look chosen on the panel (LVGL mode), to be saved as the panel's lvgl_theme and lvgl_background.
   // The manager confirms it with a config that carries the same look (NSPanelConfig fields 49 and 50).
   message LvglLook {
@@ -476,6 +485,7 @@ message NSPanelMQTTManagerCommand {
     TileTap tile_tap = 12;
     RoomCoversCommand room_covers_command = 13;
     SaveScene save_scene = 14;
+    TodoItemCommand todo_item_command = 15;
   }
 
   int32 nspanel_id = 100;
