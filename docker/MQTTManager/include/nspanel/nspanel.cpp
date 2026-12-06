@@ -1647,11 +1647,6 @@ bool NSPanel::register_to_manager(const nlohmann::json &register_request_payload
       }
     }
 
-    std::string version = "UNKNOWN";
-    if (!register_request_payload.contains("version") || !register_request_payload.at("version").is_string()) {
-      version = register_request_payload.at("version").get<std::string>();
-    }
-
     if (register_request_payload.contains("md5_firmware") && register_request_payload.at("md5_firmware").is_string()) {
       this->_current_firmware_md5_checksum = register_request_payload.at("md5_firmware").get<std::string>();
     }
