@@ -60,6 +60,12 @@
     $("#screensaver_now_playing_follows").toggleClass("hidden", cards.indexOf("now_playing") < 0);
   }
 
+  // The to-do line follows the same rule.
+  function update_todo_card_line() {
+    var cards = $("#screensaver_cards_mode").val() == "custom" ? $("#screensaver_cards").val() : "{{ screensaver_cards_global|default:""|escapejs }}";
+    $("#screensaver_todo_card").toggleClass("hidden", !/(^|,)\s*todo\s*(:|,|$)/.test(cards));
+  }
+
   const display_mode_names = {nextion: "legacy screen (its GUI needs updating)", lvgl: "LVGL", terminal_idle: "terminal TFT with LVGL off"};
   $(document).ready(function () {
     $("#screensaver_cards_mode").on("change", function () {
@@ -67,8 +73,12 @@
       $("#screensaver_cards_custom").toggleClass("hidden", !custom);
       $("#screensaver_cards_global_hint").toggleClass("hidden", custom);
       update_now_playing_follows();
+      update_todo_card_line();
     });
-    $("#screensaver_cards").on("input", update_now_playing_follows);
+    $("#screensaver_cards").on("input", function () {
+      update_now_playing_follows();
+      update_todo_card_line();
+    });
     $("#panel_type").on("change", update_display_fields);
     $("#lvgl_screenshot").on("load", function () {
       $(this).removeClass("hidden");
@@ -760,11 +770,14 @@
           </select>
           <div id="screensaver_cards_custom" class="mt-2 {% if settings.screensaver_cards_mode == 'global' %}hidden{% endif %}">
             <input class="input w-full" type="text" id="screensaver_cards" name="screensaver_cards" value="{{ settings.screensaver_cards }}" placeholder="calendar:10,now_playing:10">
-            <p class="mt-1 text-sm opacity-60">Cards shown after the weather, as type:seconds, comma-separated: calendar, energy and now_playing. Leave empty for no cards on this panel.</p>
+            <p class="mt-1 text-sm opacity-60">Cards shown after the weather, as type:seconds, comma-separated: calendar, energy, now_playing and todo. Leave empty for no cards on this panel.</p>
           </div>
           <p id="screensaver_cards_global_hint" class="mt-1 text-sm opacity-60 {% if settings.screensaver_cards_mode != 'global' %}hidden{% endif %}">Global: {{ screensaver_cards_global|default:"no cards" }}</p>
           <p id="screensaver_now_playing_follows" class="mt-1 text-sm opacity-60 {% if not now_playing_in_use %}hidden{% endif %}">
             Now playing card: {% if now_playing_player %}Follows: {{ now_playing_player.friendly_name }}{% else %}This room has no media player{% endif %}
+          </p>
+          <p id="screensaver_todo_card" class="mt-1 text-sm opacity-60 {% if not todo_in_use %}hidden{% endif %}">
+            To-do card: {% if todo_lists %}{% for todo in todo_lists %}{{ todo.friendly_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}This room has no to-do lists{% endif %}
           </p>
           <p id="screensaver_cards_nextion_note" class="mt-1 text-sm text-warning hidden">Screensaver cards show on LVGL panels only.</p>
         </div>

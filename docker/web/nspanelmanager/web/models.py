@@ -63,6 +63,11 @@ class Room(models.Model):
         """
         return Entity.objects.filter(room=self, entity_type=Entity.EntityType.MEDIA_PLAYER).order_by(F("room_order").asc(nulls_last=True), "id").first()
 
+    def todo_entities(self, limit=None):
+        """The room's to-do list entities in room order (web/room_layout.py), as the to-do screensaver card follows them."""
+        entities = Entity.objects.filter(room=self, entity_type=Entity.EntityType.TODO).order_by(F("room_order").asc(nulls_last=True), "id")
+        return entities[:limit] if limit else entities
+
 
 class IgnoredHomeAssistantArea(models.Model):
     """A Home Assistant area the user doesn't want to be asked about again when syncing rooms."""
