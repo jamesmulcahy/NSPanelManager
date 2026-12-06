@@ -55,6 +55,8 @@ function getOptionsFromItems(items: any[]): IOptionType[] {
       mdi_icon = "mdi-speaker";
     } else if (item.item_id.startsWith("cover")) {
       mdi_icon = "mdi-window-shutter";
+    } else if (item.item_id.startsWith("todo.")) {
+      mdi_icon = "mdi-clipboard-check-outline";
     }
 
     options.push({

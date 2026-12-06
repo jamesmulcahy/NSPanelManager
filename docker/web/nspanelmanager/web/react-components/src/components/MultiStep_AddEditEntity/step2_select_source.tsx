@@ -17,6 +17,7 @@ const MultiStep_AddEditEntity_Step2 = ({
     thermostat: ["home_assistant", "openhab"],
     media_player: ["home_assistant"],
     cover: ["home_assistant", "openhab"],
+    todo: ["home_assistant"],
     scene: ["home_assistant", "openhab", "nspm"],
   };
 

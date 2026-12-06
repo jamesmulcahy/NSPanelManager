@@ -109,6 +109,8 @@ urlpatterns = [
     path("rest/entities/media_players", rest.entities_media_players, name="rest_entities_media_players"),
     # Cover entities
     path("rest/entities/covers", rest.entities_covers, name="rest_entities_covers"),
+    # To-do list entities
+    path("rest/entities/todos", rest.entities_todos, name="rest_entities_todos"),
     # Scene entities
     path("rest/entities/scenes", rest.entities_scenes, name="rest_entities_scenes"),
     #######################

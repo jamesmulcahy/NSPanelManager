@@ -549,6 +549,7 @@ ENTITY_CONTROLLERS = {
     Entity.EntityType.THERMOSTAT: ("home_assistant", "openhab"),
     Entity.EntityType.MEDIA_PLAYER: ("home_assistant",),
     Entity.EntityType.COVER: ("home_assistant", "openhab"),
+    Entity.EntityType.TODO: ("home_assistant",),
 }
 
 # The scene types MQTTManager's EntityManager loads. It ignores scenes of any other type.
@@ -1134,6 +1135,81 @@ def put_cover_entity(request):
         new_cover.entity_data = entity_data
         place_new_row(new_cover, room, data)
         new_cover.save()
+        send_mqttmanager_reload_command()
+
+        return JsonResponse({"status": "ok"}, status=200)
+    except Exception as ex:
+        logging.exception(ex)
+        return JsonResponse({"status": "error"}, status=500)
+
+
+####################
+# To-do section    #
+####################
+
+
+def entities_todos(request):
+    try:
+        if request.method == "PUT":
+            return put_todo_entity(request)
+    except Exception as ex:
+        logging.exception(ex)
+        return JsonResponse({"status": "error"}, status=500)
+    return JsonResponse({"status": "error", "error": "Unsupported method"}, status=405)
+
+
+def put_todo_entity(request):
+    try:
+        required_fields = ["room_id", "controller", "friendly_name", "home_assistant_name"]
+        data = json.loads(request.body)
+        placement_error = get_new_row_placement_error(data)
+        if placement_error:
+            return JsonResponse({"status": "error", "message": placement_error}, status=400)
+        for field in required_fields:
+            if field not in data:
+                return JsonResponse({"status": "error", "message": f"Missing required field: {field}"}, status=400)
+            if not isinstance(data[field], str) and field != "room_id":
+                return JsonResponse({"status": "error", "message": f"{field} must be a string."}, status=400)
+
+        controller_error = get_controller_error(Entity.EntityType.TODO, data["controller"])
+        if controller_error:
+            return JsonResponse({"status": "error", "message": controller_error}, status=400)
+
+        home_assistant_name = data["home_assistant_name"].strip()
+        if not home_assistant_name.startswith("todo."):
+            return JsonResponse({"status": "error", "message": "home_assistant_name must be a todo.* entity."}, status=400)
+        friendly_name = data["friendly_name"].strip()
+        if not friendly_name:
+            return JsonResponse({"status": "error", "message": "friendly_name must not be empty."}, status=400)
+
+        try:
+            room_id = int(data["room_id"])
+            todo_id = int(data["id"]) if data.get("id") else None
+        except (TypeError, ValueError):
+            return JsonResponse({"status": "error", "message": "room_id and id must be integers."}, status=400)
+
+        if todo_id is not None:
+            new_todo = Entity.objects.filter(id=todo_id).first()
+            if new_todo is None:
+                return JsonResponse({"status": "error", "message": f"No entity with id {todo_id}."}, status=404)
+            if new_todo.entity_type != Entity.EntityType.TODO:
+                return JsonResponse({"status": "error", "message": f"Entity {todo_id} is a {new_todo.entity_type}, not a to-do list."}, status=409)
+        else:
+            new_todo = Entity()
+            new_todo.entity_type = Entity.EntityType.TODO
+
+        room = Room.objects.filter(id=room_id).first()
+        if room is None:
+            return JsonResponse({"status": "error", "message": f"No room with id {room_id}."}, status=404)
+
+        new_todo.friendly_name = friendly_name
+        new_todo.room = room
+        new_todo.entity_data = {
+            "controller": data["controller"],
+            "home_assistant_name": home_assistant_name,
+        }
+        place_new_row(new_todo, room, data)
+        new_todo.save()
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)

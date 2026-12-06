@@ -94,6 +94,8 @@ def get_all_available_entities(request):
                             data["entity_type"] = "switch"
                         elif data["entity_id"].startswith("cover."):
                             data["entity_type"] = "cover"
+                        elif data["entity_id"].startswith("todo."):
+                            data["entity_type"] = "todo"
                         else:
                             logging.warn("Unknown entity type for entity: " + data["entity_id"])
 

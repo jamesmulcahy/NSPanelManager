@@ -16,6 +16,7 @@ const DOMAINS: Record<string, { icon: string; label: string }> = {
   media_player: { icon: "mdi-speaker", label: "Media player" },
   cover: { icon: "mdi-blinds", label: "Cover" },
   thermostat: { icon: "mdi-thermostat", label: "Thermostat" },
+  todo: { icon: "mdi-clipboard-check-outline", label: "To-do list" },
   switch: { icon: "mdi-toggle-switch", label: "Switch" },
   button: { icon: "mdi-gesture-tap-button", label: "Button" },
   scene: { icon: "mdi-palette", label: "Scene" },

@@ -8,6 +8,7 @@ import MultiStep_AddEditEntity_Step3_Thermostat from "./entity_types/step3_edit_
 import MultiStep_AddEditEntity_Step3_Scene from "./entity_types/step3_edit_scene";
 import MultiStep_AddEditEntity_Step3_MediaPlayer from "./entity_types/step3_edit_media_player";
 import MultiStep_AddEditEntity_Step3_Cover from "./entity_types/step3_edit_cover";
+import MultiStep_AddEditEntity_Step3_Todo from "./entity_types/step3_edit_todo";
 import { useAvailableEntitiesStore } from "../../stores/AvailableEntitiesStore";
 import { useRoomEntitiesStore } from "../../stores/RoomEntitiesStore";
 import { useSettingsStore } from "../../stores/SettingsStore";
@@ -25,6 +26,7 @@ const TYPE_PLURALS: Record<string, string> = {
   thermostat: "thermostats",
   media_player: "media players",
   cover: "covers",
+  todo: "to-do lists",
   scene: "scenes",
 };
 // import Step2 from "./step2_select_controller";
@@ -295,6 +297,16 @@ const MultiStep_AddOrEditEntity = ({
                   case "cover":
                     return (
                       <MultiStep_AddEditEntity_Step3_Cover
+                        controller={String(formData.controller)}
+                        room_id={room_id}
+                        id={id}
+                        onComplete={onComplete}
+                        placement={placement}
+                      />
+                    );
+                  case "todo":
+                    return (
+                      <MultiStep_AddEditEntity_Step3_Todo
                         controller={String(formData.controller)}
                         room_id={room_id}
                         id={id}
