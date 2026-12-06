@@ -56,6 +56,7 @@ add_library(nspm_core OBJECT
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/cover/cover.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/cover/home_assistant_cover.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/cover/openhab_cover.cpp
+    ${CMAKE_INCLUDE_SRC_DIRECTORY}/todo/todo.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/nspanel/nspanel.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/database_manager/database_manager.cpp
     ${CMAKE_INCLUDE_SRC_DIRECTORY}/light/openhab_light.cpp

@@ -5,6 +5,7 @@
 #include "cover/cover.hpp"
 #include "cover/home_assistant_cover.hpp"
 #include "cover/openhab_cover.hpp"
+#include "todo/todo.hpp"
 #include "energy/energy.hpp"
 #include "entity/entity.hpp"
 #include "light/home_assistant_light.hpp"
@@ -118,6 +119,7 @@ void EntityManager::load_entities() {
   EntityManager::load_thermostats();
   EntityManager::load_media_players();
   EntityManager::load_covers();
+  EntityManager::load_todos();
   EntityManager::load_switches();
   EntityManager::load_scenes();
   EntityManager::load_rooms();    // Rooms are loaded last as to make all room components be able to find entities of other types.
@@ -436,6 +438,49 @@ void EntityManager::load_covers() {
     }
   }
   SPDLOG_DEBUG("Loaded {} covers", cover_ids.size());
+}
+
+void EntityManager::load_todos() {
+  auto todo_ids = database_manager::database.select(&database_manager::Entity::id, sqlite_orm::from<database_manager::Entity>(),
+                                                    sqlite_orm::where(sqlite_orm::glob(&database_manager::Entity::entity_type, "todo")));
+  SPDLOG_INFO("Loading {} to-do lists.", todo_ids.size());
+
+  // Check if any existing to-do list has been removed. Destroying it ends its Home Assistant subscription.
+  EntityManager::_entities.erase(std::remove_if(EntityManager::_entities.begin(), EntityManager::_entities.end(), [&todo_ids](auto entity) {
+                                   return entity->get_type() == MQTT_MANAGER_ENTITY_TYPE::TODO && std::find_if(todo_ids.begin(), todo_ids.end(), [&entity](auto id) { return id == entity->get_id(); }) == todo_ids.end();
+                                 }),
+                                 EntityManager::_entities.end());
+
+  // Cause existing to-do lists to reload config or add a new to-do list if it does not exist.
+  for (auto &todo_id : todo_ids) {
+    auto existing_todo = EntityManager::get_entity_by_id<TodoEntity>(MQTT_MANAGER_ENTITY_TYPE::TODO, todo_id);
+    if (existing_todo) [[likely]] {
+      (*existing_todo)->reload_config();
+    } else {
+      std::lock_guard<std::mutex> mutex_guard(EntityManager::_entities_mutex);
+
+      try {
+        auto todo_settings = database_manager::database.get<database_manager::Entity>(todo_id);
+        nlohmann::json entity_data = todo_settings.get_entity_data_json();
+        if (entity_data.contains("controller")) {
+          std::string controller = entity_data["controller"];
+          if (controller.compare("home_assistant") == 0) {
+            std::shared_ptr<TodoEntity> todo_entity = std::make_shared<TodoEntity>(todo_settings.id);
+            SPDLOG_INFO("To-do list {}::{} was found in database but not in config. Creating to-do list.", todo_entity->get_id(), todo_entity->get_name());
+            EntityManager::_entities.push_back(todo_entity);
+          } else {
+            SPDLOG_ERROR("Unknown to-do list controller '{}'. Will ignore entity.", controller);
+          }
+        } else {
+          SPDLOG_ERROR("To-do list {}::{} does not define a controller!", todo_settings.id, todo_settings.friendly_name);
+        }
+      } catch (std::exception &e) {
+        SPDLOG_ERROR("Caught exception: {}", e.what());
+        SPDLOG_ERROR("Stacktrace: {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+      }
+    }
+  }
+  SPDLOG_DEBUG("Loaded {} to-do lists", todo_ids.size());
 }
 
 void EntityManager::load_switches() {
@@ -776,6 +821,9 @@ void EntityManager::_handle_tile_tap(const NSPanelMQTTManagerCommand &command) {
       // door, gate or door, or a cover that has not reported its state.
       cover->toggle();
     }
+    break;
+  case NSPanelRoomLayout_Tile_Kind_TODO:
+    SPDLOG_DEBUG("Tap on to-do tile with ID {}. The panel opens the to-do page by itself, nothing to do.", id);
     break;
   case NSPanelRoomLayout_Tile_Kind_THERMOSTAT:
     SPDLOG_DEBUG("Tap on thermostat tile with ID {}. The panel opens the thermostat page by itself, nothing to do.", id);

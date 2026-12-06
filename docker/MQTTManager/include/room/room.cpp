@@ -48,6 +48,8 @@ MQTT_MANAGER_ENTITY_TYPE entity_type_for_tile_kind(NSPanelRoomLayout_Tile_Kind k
     return MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER;
   case NSPanelRoomLayout_Tile_Kind_COVER:
     return MQTT_MANAGER_ENTITY_TYPE::COVER;
+  case NSPanelRoomLayout_Tile_Kind_TODO:
+    return MQTT_MANAGER_ENTITY_TYPE::TODO;
   case NSPanelRoomLayout_Tile_Kind_THERMOSTAT:
     return MQTT_MANAGER_ENTITY_TYPE::THERMOSTAT;
   case NSPanelRoomLayout_Tile_Kind_SCENE:
@@ -246,6 +248,8 @@ void Room::_reload_layout(int tile_density, const std::string &light_group_a_nam
       kind = NSPanelRoomLayout_Tile_Kind_MEDIA_PLAYER;
     } else if (entity_type == "cover") {
       kind = NSPanelRoomLayout_Tile_Kind_COVER;
+    } else if (entity_type == "todo") {
+      kind = NSPanelRoomLayout_Tile_Kind_TODO;
     } else if (entity_type == "thermostat") {
       kind = NSPanelRoomLayout_Tile_Kind_THERMOSTAT;
     } else {
