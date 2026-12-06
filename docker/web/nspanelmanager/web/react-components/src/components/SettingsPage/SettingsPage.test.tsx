@@ -649,6 +649,27 @@ describe("screensaver cards", () => {
     expect(patches()[0].body).toEqual({ screensaver_cards: "calendar:15,now_playing:10" });
   });
 
+  it("turns the to-do lists card on with 10 seconds, after the cards already there", async () => {
+    const user = await renderPage({ screensaver_cards: "calendar:15,now_playing:20" });
+
+    await user.click(screen.getByRole("checkbox", { name: "Show to-do lists card" }));
+    await save(user);
+
+    expect(patches()[0].body).toEqual({ screensaver_cards: "calendar:15,now_playing:20,todo:10" });
+  });
+
+  it("changes the to-do lists time and turns the card off, leaving the other cards alone", async () => {
+    const user = await renderPage({ screensaver_cards: "todo:10,calendar:15" });
+
+    const todoSeconds = screen.getByRole("spinbutton", { name: "To-do lists card seconds" });
+    await user.clear(todoSeconds);
+    await user.type(todoSeconds, "25");
+    await user.click(screen.getByRole("checkbox", { name: "Show calendar card" }));
+    await save(user);
+
+    expect(patches()[0].body).toEqual({ screensaver_cards: "todo:25" });
+  });
+
   it("changes the time, and keeps card types it has no row for", async () => {
     const user = await renderPage({ screensaver_cards: "news:7,calendar:15" });
 

@@ -223,6 +223,8 @@ def edit_nspanel(request, panel_id: int):
         "screensaver_mode_global": get_setting_with_default("screensaver_mode"),
         "screensaver_cards_global": get_setting_with_default("screensaver_cards"),
         "now_playing_player": nspanel.room.first_media_player(),
+        "todo_lists": list(nspanel.room.todo_entities(3)),
+        "todo_in_use": "todo" in [entry.split(":")[0].strip() for entry in (settings["screensaver_cards"] if settings["screensaver_cards_mode"] == "custom" else (get_setting_with_default("screensaver_cards") or "")).split(",")],
         "now_playing_in_use": "now_playing" in (settings["screensaver_cards"] if settings["screensaver_cards_mode"] == "custom" else (get_setting_with_default("screensaver_cards") or "")),
         "screensaver_base_card_seconds_global": get_setting_with_default("screensaver_base_card_seconds"),
     }
