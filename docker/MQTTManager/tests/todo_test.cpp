@@ -74,8 +74,13 @@ protected:
     EntityManager::load_todos();
   }
 
-  void receive_items(const nlohmann::json &items) {
-    HomeAssistantManager::test_deliver_event(HomeAssistantManager::test_subscription_id(todo->get_subscription_handle()), {{"items", items}});
+  // A vector, so that a braced list of one item is a list and not that item.
+  void receive_items(const std::vector<nlohmann::json> &items) {
+    nlohmann::json array = nlohmann::json::array();
+    for (const auto &entry : items) {
+      array.push_back(entry);
+    }
+    HomeAssistantManager::test_deliver_event(HomeAssistantManager::test_subscription_id(todo->get_subscription_handle()), {{"items", array}});
   }
 
   std::optional<NSPanelEntityState_Todo> last_published_state() {
@@ -152,7 +157,7 @@ TEST_F(TodoTest, each_event_replaces_the_whole_list) {
 }
 
 TEST_F(TodoTest, caps_the_items_at_forty_but_counts_every_open_one) {
-  nlohmann::json items = nlohmann::json::array();
+  std::vector<nlohmann::json> items;
   for (int i = 0; i < 45; i++) {
     items.push_back(item(fmt::format("u{}", i), fmt::format("Item {}", i)));
   }
