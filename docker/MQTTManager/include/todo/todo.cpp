@@ -6,6 +6,8 @@
 #include "home_assistant_manager/home_assistant_manager.hpp"
 #include "mqtt_manager/mqtt_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
+#include "nspanel/nspanel.hpp"
+#include "room/room.hpp"
 #include <boost/bind.hpp>
 #include <cctype>
 #include <utility>
