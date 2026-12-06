@@ -82,34 +82,16 @@ void MqttManagerConfig::load() {
   MqttManagerConfig::update_firmware_checksum();
   MqttManagerConfig::update_tft_checksums();
 
-  MqttManagerConfig::populate_default_and_clean();
+  MqttManagerConfig::populate_defaults();
 
   // Notify all listeners that the config has been loaded
   MqttManagerConfig::_config_loaded_listeners();
 }
 
-void MqttManagerConfig::populate_default_and_clean() {
+void MqttManagerConfig::populate_defaults() {
+  // Only adds rows. The Settings table is shared with the web interface, which owns rows MQTTManager doesn't know
+  // (its own settings, one-shot markers, keys from a newer version), so a key is retired by a Django migration.
   auto settings = database_manager::database.get_all<database_manager::SettingHolder>();
-  // Check for set settings that are invalid/unused.
-  for (const auto &setting : settings) {
-    bool found = false;
-    for (const auto &setting_pair : MqttManagerConfig::_setting_key_map) {
-      if (setting_pair.second.first == setting.name) {
-        found = true;
-        break;
-      }
-    }
-    // One-shot markers that other code consumes and deletes itself: EntityManager clears the retained state of each
-    // removed entities page. This runs first, so deleting them here would leave those topics behind.
-    if (setting.name.rfind("removed_entity_page_", 0) == 0) {
-      continue;
-    }
-    // Cleanup old setting.
-    if (!found) {
-      SPDLOG_WARN("Removing invalid setting {} from DB.", setting.name);
-      database_manager::database.remove<database_manager::SettingHolder>(setting.id);
-    }
-  }
 
   // Check if all default settings are set.
   for (const auto &setting : MqttManagerConfig::_setting_key_map) {

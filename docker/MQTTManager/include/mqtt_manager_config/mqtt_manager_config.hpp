@@ -102,9 +102,8 @@ public:
   // Initialize this static library with settings and configuration options
   static void load();
 
-  // Populate the database with default values in case they are not already set
-  // and clean up any invalid or outdated settings.
-  static void populate_default_and_clean();
+  // Add a row with its default value for each known setting that has none. Rows for other keys are left alone.
+  static void populate_defaults();
 
   static inline std::string timezone;
   // POSIX TZ rule for timezone, read from its tzdata file. Empty if it could not be read.
@@ -287,8 +286,8 @@ private:
       // Unlike the other sounds this one is not empty: a timer without a sound would be useless. Keep in sync with
       // BUZZER_SOUND_TIMER_FIRED_DEFAULT in rest_v2/global_settings.py. Empty still means silent.
       {MQTT_MANAGER_SETTING::BUZZER_SOUND_TIMER_FIRED, {"buzzer_sound_timer_fired", "timer:d=8,o=6,b=200:c7,p,c7,p,c7,p,c7"}},
-      // Where the web interface fetches firmware from. MQTTManager does not read these; the keys are here so that it
-      // keeps the rows. Keep in sync with FIRMWARE_GITHUB_*_DEFAULT in rest_v2/global_settings.py.
+      // Where the web interface fetches firmware from. MQTTManager does not read these; they are here for their
+      // defaults. Keep in sync with FIRMWARE_GITHUB_*_DEFAULT in rest_v2/global_settings.py.
       {MQTT_MANAGER_SETTING::FIRMWARE_GITHUB_REPO, {"firmware_github_repo", "jamesmulcahy/NSPanelManager-firmware"}},
       {MQTT_MANAGER_SETTING::FIRMWARE_GITHUB_RELEASE, {"firmware_github_release", "latest"}},
 #if defined(TEST_MODE) && TEST_MODE == 1

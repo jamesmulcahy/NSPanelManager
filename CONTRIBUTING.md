@@ -52,7 +52,7 @@ Use `api` from `src/api/client.ts` rather than `fetch()`. Pass request bodies as
 
 ## Settings
 
-`/rest/v2/settings` reads and writes the same `Settings` rows as the settings page, the weather page, `/rest/settings` and MQTTManager, which deletes any key not in its `_setting_key_map` at startup. When adding a global setting:
+`/rest/v2/settings` reads and writes the same `Settings` rows as the settings page, the weather page, `/rest/settings` and MQTTManager, which adds the default of each `_setting_key_map` key that has no row. MQTTManager never deletes rows, so retiring a key is a Django migration. When adding a global setting:
 
 1. Add it to `_setting_key_map` in `docker/MQTTManager/include/mqtt_manager_config/mqtt_manager_config.hpp`.
 2. Add a field to `SettingsUpdateSerializer` in `web/rest_v2/global_settings.py`.
