@@ -1366,7 +1366,7 @@
     {
       "type": "timeseries",
       "title": "Configs sent (per hour, by reason)",
-      "description": "reload_resend is the duplicate send after every reload (see FIXES_PENDING.md).",
+      "description": "Why each config was sent: startup, register (the panel connected), reload (settings saved in the web UI), buzzer_mute.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

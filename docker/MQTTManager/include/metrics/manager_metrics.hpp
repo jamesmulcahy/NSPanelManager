@@ -47,7 +47,7 @@ public:
   static void panel_register_request(const PanelLabels &panel);
   /**
    * A config was published to the panel.
-   * @param reason: What triggered it (startup, register, reload, reload_resend, buzzer_mute, other), the
+   * @param reason: What triggered it (startup, register, reload, buzzer_mute, other), the
    *                reason label of nspm_panel_configs_sent_total. Must come from a small fixed set.
    */
   static void panel_config_sent(const PanelLabels &panel, size_t bytes, const std::string &reason);

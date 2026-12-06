@@ -212,7 +212,7 @@ def fleet():
                 unit="none", desc="Warning + error log lines each panel sends to the manager, per minute.", legend_calcs=("mean", "max")))
     P.append(ts(L, "Configs sent (per hour, by reason)",
                 [target('sum by (reason) (increase(nspm_panel_configs_sent_total[1h]))', "{{reason}}")], bars=True, stack=True,
-                desc="reload_resend is the duplicate send after every reload (see FIXES_PENDING.md).", legend_calcs=("sum",)))
+                desc="Why each config was sent: startup, register (the panel connected), reload (settings saved in the web UI), buzzer_mute.", legend_calcs=("sum",)))
     P.append(ts(L, "config.json writes (per hour)",
                 [target('sum by (panel) (increase(nspanel_config_saves_total{job="nspanelmanager",role="panel",outcome="written"}[1h]))', "{{panel}}")],
                 bars=True, legend_calcs=("sum",),

@@ -194,8 +194,7 @@ void EntityManager::load_nspanels() {
   for (auto &nspanel_id : nspanel_ids) {
     auto existing_nspanel = EntityManager::get_nspanel_by_id(nspanel_id);
     if (existing_nspanel) [[likely]] {
-      (*existing_nspanel)->reload_config("reload");
-      (*existing_nspanel)->send_config("reload_resend");
+      (*existing_nspanel)->reload_config("reload"); // Sends the config itself, unless the panel is denied or its settings failed to load.
     } else {
       std::lock_guard<std::mutex> mutex_guard(EntityManager::_nspanels_mutex);
       auto panel = std::shared_ptr<NSPanel>(new NSPanel(nspanel_id));
