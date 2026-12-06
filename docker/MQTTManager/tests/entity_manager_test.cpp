@@ -282,6 +282,26 @@ TEST_F(EntityManagerNSPanelTest, removed_panel_is_unloaded) {
   EXPECT_FALSE(EntityManager::get_nspanel_by_mac("C0:49:EF:00:00:99").has_value());
 }
 
+TEST_F(EntityManagerNSPanelTest, reload_sends_each_panel_its_config_once) {
+  MQTT_Manager::test_take_published_messages();
+
+  EntityManager::load_nspanels();
+
+  EXPECT_EQ(nspm_test::mqtt_published_to("nspanel/C0:49:EF:00:00:99/config").size(), 1);
+}
+
+TEST_F(EntityManagerNSPanelTest, reload_sends_a_denied_panel_no_config) {
+  auto row = database_manager::database.get<database_manager::NSPanel>(panel->id);
+  row.accepted = false;
+  row.denied = true;
+  database_manager::database.update(row);
+  MQTT_Manager::test_take_published_messages();
+
+  EntityManager::load_nspanels();
+
+  EXPECT_TRUE(nspm_test::mqtt_published_to("nspanel/C0:49:EF:00:00:99/config").empty());
+}
+
 TEST_F(EntityManagerNSPanelTest, script_activated_from_a_panel_gets_the_panels_room) {
   ScopedScene script("home_assistant", "Lights out", "script.lights_out", std::nullopt);
   EntityManager::load_scenes();

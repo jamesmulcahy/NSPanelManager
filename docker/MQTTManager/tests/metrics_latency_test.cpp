@@ -52,10 +52,10 @@ TEST(LatencyMetricsTest, panel_log_line_series_follow_renames_and_deletion) {
 TEST(LatencyMetricsTest, configs_sent_carry_reason_and_are_removed_with_the_panel) {
   ManagerMetrics::PanelLabels labels = {.panel = "TestReasonPanel", .mac = "AA:BB:CC:00:00:52", .nspm_id = "952"};
   ManagerMetrics::panel_config_sent(labels, 100, "reload");
-  ManagerMetrics::panel_config_sent(labels, 100, "reload_resend");
+  ManagerMetrics::panel_config_sent(labels, 100, "register");
   ManagerMetrics::panel_config_sent(labels, 100, "reload");
   EXPECT_TRUE(exposition_contains("nspm_panel_configs_sent_total{mac=\"AA:BB:CC:00:00:52\",nspm_id=\"952\",panel=\"TestReasonPanel\",reason=\"reload\"} 2"));
-  EXPECT_TRUE(exposition_contains("nspm_panel_configs_sent_total{mac=\"AA:BB:CC:00:00:52\",nspm_id=\"952\",panel=\"TestReasonPanel\",reason=\"reload_resend\"} 1"));
+  EXPECT_TRUE(exposition_contains("nspm_panel_configs_sent_total{mac=\"AA:BB:CC:00:00:52\",nspm_id=\"952\",panel=\"TestReasonPanel\",reason=\"register\"} 1"));
   EXPECT_TRUE(exposition_contains("nspm_panel_config_bytes_total{mac=\"AA:BB:CC:00:00:52\",nspm_id=\"952\",panel=\"TestReasonPanel\"} 300"));
   ManagerMetrics::panel_removed("AA:BB:CC:00:00:52");
   EXPECT_FALSE(exposition_contains("mac=\"AA:BB:CC:00:00:52\""));
