@@ -162,11 +162,29 @@ message NSPanelEntityState {
     bool state = 3;
   }
 
+  // A to-do list (Home Assistant todo.*), republished whenever Home Assistant pushes a change to its items.
+  message Todo {
+    int32 todo_id = 1;
+    string name = 2;
+    message Item {
+      string uid = 1;
+      string summary = 2;   // At most 120 bytes, cut on a UTF-8 character boundary
+      bool completed = 3;
+      string icon = 4;      // "toothbrush" when the item's description starts with "mdi:toothbrush", else empty
+      int64 due = 5;        // Unix time in seconds, 0 if none. A date-only due is local midnight of that date
+      bool due_is_date = 6; // The due date has no time of day
+    }
+    repeated Item items = 3; // In Home Assistant's list order, open and completed alike; at most 40
+    int32 open_count = 4;    // Items still to do (status needs_action), counting any past the 40 sent
+    bool available = 5;      // false: the list is unavailable in Home Assistant, or the manager can't follow it
+  }
+
   oneof entity {
     Light light = 1;
     Thermostat thermostat = 2;
     MediaPlayer media_player = 3;
     Cover cover = 4;
     Switch switch = 5;
+    Todo todo = 6;
   }
 }
