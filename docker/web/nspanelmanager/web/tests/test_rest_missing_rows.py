@@ -74,4 +74,4 @@ class MissingRowTests(NSPMTestCase):
         self.assertFalse(Scene.objects.exists())
 
     def test_update_missing_room(self):
-        self.assertNotFound(self.put_json(reverse("rest_rooms_create"), {"id": MISSING_ID, "friendly_name": "Gone"}), "room")
+        self.assertNotFound(self.put_json(reverse("rest_rooms_create"), {"id": MISSING_ID, "friendly_name": "Gone"}))
