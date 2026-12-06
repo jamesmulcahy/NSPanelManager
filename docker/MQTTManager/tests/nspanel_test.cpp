@@ -16,6 +16,7 @@
 #include <nspanel/nspanel.hpp>
 #include <protobuf_nspanel.pb.h>
 #include <room/room.hpp>
+#include <todo/todo.hpp>
 #include <unistd.h>
 #include <vector>
 
@@ -503,6 +504,86 @@ TEST_F(NSPanelTest, now_playing_card_is_dropped_when_the_panels_room_has_no_medi
   EXPECT_EQ(config->screensaver_media_player_topic(), "");
   auto errors = log.errors();
   EXPECT_TRUE(std::any_of(errors.begin(), errors.end(), [](auto &error) { return error.find("has no media player") != std::string::npos; }));
+}
+
+void load_todos_and_rooms() {
+  EntityManager::load_todos();
+  EntityManager::load_rooms();
+}
+
+TEST_F(NSPanelTest, todos_are_the_rooms_lists_in_room_order) {
+  OnExit unload{[] { load_todos_and_rooms(); }}; // Runs after the rows are removed.
+  auto room = EntityManager::get_room(panel_rooms().room_id);
+  ASSERT_TRUE(room);
+  EXPECT_TRUE((*room)->todos().empty());
+
+  nlohmann::json data = {{"controller", "home_assistant"}, {"home_assistant_name", "todo.a"}};
+  ScopedEntity second("todo", "Second list", data, panel_rooms().room_id, 1);
+  ScopedEntity first("todo", "First list", data, panel_rooms().room_id, 0);
+  ScopedEntity elsewhere("todo", "Other room", data, panel_rooms().other_room_id);
+  load_todos_and_rooms();
+  room = EntityManager::get_room(panel_rooms().room_id);
+  ASSERT_TRUE(room);
+
+  auto todos = (*room)->todos();
+  ASSERT_EQ(todos.size(), 2u);
+  EXPECT_EQ(todos[0]->get_id(), first.id);
+  EXPECT_EQ(todos[1]->get_id(), second.id);
+}
+
+TEST_F(NSPanelTest, todo_card_follows_the_lists_in_the_panels_room) {
+  OnExit unload{[] { load_todos_and_rooms(); }};
+  nlohmann::json data = {{"controller", "home_assistant"}, {"home_assistant_name", "todo.a"}};
+  ScopedEntity second("todo", "Second list", data, panel_rooms().room_id, 1);
+  ScopedEntity first("todo", "First list", data, panel_rooms().room_id, 0);
+  load_todos_and_rooms();
+  set_panel_setting("screensaver_cards", "calendar:10,todo:15");
+
+  load_panel();
+
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  auto list_a = EntityManager::get_entity_by_id<TodoEntity>(MQTT_MANAGER_ENTITY_TYPE::TODO, first.id);
+  auto list_b = EntityManager::get_entity_by_id<TodoEntity>(MQTT_MANAGER_ENTITY_TYPE::TODO, second.id);
+  ASSERT_TRUE(list_a);
+  ASSERT_TRUE(list_b);
+  ASSERT_EQ(config->screensaver_cards_size(), 2);
+  EXPECT_EQ(config->screensaver_cards(1).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_TODO);
+  EXPECT_EQ(config->screensaver_cards(1).seconds(), 15);
+  ASSERT_EQ(config->screensaver_todo_topics_size(), 2);
+  EXPECT_EQ(config->screensaver_todo_topics(0), (*list_a)->get_mqtt_state_topic());
+  EXPECT_EQ(config->screensaver_todo_topics(1), (*list_b)->get_mqtt_state_topic());
+}
+
+TEST_F(NSPanelTest, todo_card_is_dropped_without_a_warning_when_the_panels_room_has_no_lists) {
+  set_panel_setting("screensaver_cards", "todo:15,calendar:10");
+  ScopedErrorLog log(spdlog::level::warn);
+
+  load_panel();
+
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  ASSERT_EQ(config->screensaver_cards_size(), 1);
+  EXPECT_EQ(config->screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR);
+  EXPECT_EQ(config->screensaver_todo_topics_size(), 0);
+  auto errors = log.errors();
+  EXPECT_TRUE(std::none_of(errors.begin(), errors.end(), [](auto &error) { return error.find("to-do") != std::string::npos; }));
+}
+
+TEST_F(NSPanelTest, a_room_with_only_a_media_player_gets_no_todo_card_and_keeps_now_playing) {
+  OnExit unload{[] { load_media_players_and_rooms(); }};
+  ScopedEntity player("media_player", "Hall speaker", django_media_player_data("media_player.hall"), panel_rooms().room_id);
+  load_media_players_and_rooms();
+  set_panel_setting("screensaver_cards", "now_playing:10,todo:15");
+
+  load_panel();
+
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  ASSERT_EQ(config->screensaver_cards_size(), 1);
+  EXPECT_EQ(config->screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_NOW_PLAYING);
+  EXPECT_NE(config->screensaver_media_player_topic(), "");
+  EXPECT_EQ(config->screensaver_todo_topics_size(), 0);
 }
 
 TEST_F(NSPanelTest, open_media_player_button_ignores_media_players_in_other_rooms) {

@@ -10,6 +10,7 @@
 #include "openhab_manager/openhab_manager.hpp"
 #include "protobuf/protobuf_nspanel.pb.h"
 #include "scenes/scene.hpp"
+#include "todo/todo.hpp"
 #include <algorithm>
 #include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/erase.hpp>
@@ -219,6 +220,10 @@ std::vector<std::shared_ptr<MqttManagerEntity>> Room::get_all_entities() {
 std::shared_ptr<MediaPlayerEntity> Room::first_media_player() {
   auto media_players = this->get_all_entities_by_type<MediaPlayerEntity>(MQTT_MANAGER_ENTITY_TYPE::MEDIA_PLAYER);
   return media_players.empty() ? nullptr : media_players.front();
+}
+
+std::vector<std::shared_ptr<TodoEntity>> Room::todos() {
+  return this->get_all_entities_by_type<TodoEntity>(MQTT_MANAGER_ENTITY_TYPE::TODO);
 }
 
 void Room::_reload_layout(int tile_density, const std::string &light_group_a_name, const std::string &light_group_b_name) {
