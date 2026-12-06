@@ -18,6 +18,7 @@
 #include <vector>
 
 class MediaPlayerEntity;
+class TodoEntity;
 
 class Room {
 public:
@@ -81,6 +82,12 @@ public:
    * The button modes that open a media player and the screensaver's now-playing card both follow it.
    */
   std::shared_ptr<MediaPlayerEntity> first_media_player();
+
+  /**
+   * The room's to-do lists in room order (the order first_media_player uses). Empty when the room has none.
+   * The screensaver's to-do card shows one card per list.
+   */
+  std::vector<std::shared_ptr<TodoEntity>> todos();
 
   /*
    * Check if this room has a temperature sensor configured and loaded properly, if so, returns true, otherwise false.

@@ -65,7 +65,7 @@ TEST(ScreensaverCards, apply_to_config_fills_both_fields) {
   NSPanelConfig config;
   config.add_screensaver_cards()->set_seconds(99); // Replaced, not appended to
 
-  screensaver_cards::apply_to_config(config, "calendar:15", "20", "");
+  screensaver_cards::apply_to_config(config, "calendar:15", "20", "", {});
 
   ASSERT_EQ(config.screensaver_cards_size(), 1);
   EXPECT_EQ(config.screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR);
@@ -85,7 +85,7 @@ TEST(ScreensaverCards, now_playing_with_seconds) {
 TEST(ScreensaverCards, now_playing_card_carries_the_media_player_topic) {
   NSPanelConfig config;
 
-  screensaver_cards::apply_to_config(config, "calendar:15,now_playing:12", "20", "nspanel/mqttmanager_x/entities/media_players/7/state");
+  screensaver_cards::apply_to_config(config, "calendar:15,now_playing:12", "20", "nspanel/mqttmanager_x/entities/media_players/7/state", {});
 
   ASSERT_EQ(config.screensaver_cards_size(), 2);
   EXPECT_EQ(config.screensaver_cards(1).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_NOW_PLAYING);
@@ -97,7 +97,7 @@ TEST(ScreensaverCards, now_playing_card_is_dropped_when_there_is_no_media_player
   NSPanelConfig config;
   config.set_screensaver_media_player_topic("stale"); // Cleared, not kept
 
-  screensaver_cards::apply_to_config(config, "now_playing:12,calendar:15", "20", "");
+  screensaver_cards::apply_to_config(config, "now_playing:12,calendar:15", "20", "", {});
 
   ASSERT_EQ(config.screensaver_cards_size(), 1);
   EXPECT_EQ(config.screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR);
@@ -107,7 +107,70 @@ TEST(ScreensaverCards, now_playing_card_is_dropped_when_there_is_no_media_player
 TEST(ScreensaverCards, the_media_player_topic_is_left_empty_without_the_card) {
   NSPanelConfig config;
 
-  screensaver_cards::apply_to_config(config, "calendar:15", "20", "nspanel/mqttmanager_x/entities/media_players/7/state");
+  screensaver_cards::apply_to_config(config, "calendar:15", "20", "nspanel/mqttmanager_x/entities/media_players/7/state", {});
 
   EXPECT_EQ(config.screensaver_media_player_topic(), "");
+}
+
+TEST(ScreensaverCards, todo_with_seconds) {
+  auto cards = screensaver_cards::parse_cards("todo:15");
+
+  ASSERT_EQ(cards.size(), 1u);
+  EXPECT_EQ(cards[0].type, NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_TODO);
+  EXPECT_EQ(cards[0].seconds, 15);
+}
+
+TEST(ScreensaverCards, todo_card_carries_the_topics_in_room_order) {
+  NSPanelConfig config;
+
+  screensaver_cards::apply_to_config(config, "calendar:15,todo:12", "20", "", {"nspanel/mqttmanager_x/entities/todos/2/state", "nspanel/mqttmanager_x/entities/todos/1/state"});
+
+  ASSERT_EQ(config.screensaver_cards_size(), 2);
+  EXPECT_EQ(config.screensaver_cards(1).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_TODO);
+  EXPECT_EQ(config.screensaver_cards(1).seconds(), 12);
+  ASSERT_EQ(config.screensaver_todo_topics_size(), 2);
+  EXPECT_EQ(config.screensaver_todo_topics(0), "nspanel/mqttmanager_x/entities/todos/2/state");
+  EXPECT_EQ(config.screensaver_todo_topics(1), "nspanel/mqttmanager_x/entities/todos/1/state");
+}
+
+TEST(ScreensaverCards, todo_topics_are_capped_at_three) {
+  NSPanelConfig config;
+
+  screensaver_cards::apply_to_config(config, "todo:10", "20", "", {"a", "b", "c", "d", "e"});
+
+  ASSERT_EQ(config.screensaver_todo_topics_size(), 3);
+  EXPECT_EQ(config.screensaver_todo_topics(0), "a");
+  EXPECT_EQ(config.screensaver_todo_topics(2), "c");
+}
+
+TEST(ScreensaverCards, todo_card_is_dropped_when_there_are_no_lists) {
+  NSPanelConfig config;
+
+  screensaver_cards::apply_to_config(config, "todo:10,calendar:15", "20", "", {});
+
+  ASSERT_EQ(config.screensaver_cards_size(), 1);
+  EXPECT_EQ(config.screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_CALENDAR);
+  EXPECT_EQ(config.screensaver_todo_topics_size(), 0);
+}
+
+TEST(ScreensaverCards, the_todo_topics_are_cleared_when_the_card_is_removed) {
+  NSPanelConfig config;
+  screensaver_cards::apply_to_config(config, "todo:10", "20", "", {"a", "b"});
+  ASSERT_EQ(config.screensaver_todo_topics_size(), 2);
+
+  screensaver_cards::apply_to_config(config, "calendar:15", "20", "", {"a", "b"});
+
+  EXPECT_EQ(config.screensaver_todo_topics_size(), 0);
+  EXPECT_EQ(config.screensaver_cards_size(), 1);
+}
+
+TEST(ScreensaverCards, a_media_player_without_lists_keeps_now_playing_and_drops_the_todo_card) {
+  NSPanelConfig config;
+
+  screensaver_cards::apply_to_config(config, "now_playing:12,todo:10", "20", "nspanel/mqttmanager_x/entities/media_players/7/state", {});
+
+  ASSERT_EQ(config.screensaver_cards_size(), 1);
+  EXPECT_EQ(config.screensaver_cards(0).type(), NSPanelConfig_NSPanelScreensaverCardType_SCREENSAVER_CARD_NOW_PLAYING);
+  EXPECT_EQ(config.screensaver_media_player_topic(), "nspanel/mqttmanager_x/entities/media_players/7/state");
+  EXPECT_EQ(config.screensaver_todo_topics_size(), 0);
 }

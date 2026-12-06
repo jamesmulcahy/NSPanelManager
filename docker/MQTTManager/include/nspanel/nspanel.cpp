@@ -7,6 +7,7 @@
 #include "mqtt_manager/mqtt_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
 #include "protobuf_nspanel.pb.h"
+#include "todo/todo.hpp"
 #include "web_helper/WebHelper.hpp"
 #include <algorithm>
 #include <boost/algorithm/string.hpp>
@@ -411,10 +412,15 @@ void NSPanel::send_config(const char *reason) {
   if (auto media_player = (*default_room)->first_media_player()) {
     media_player_topic = media_player->get_mqtt_state_topic();
   }
+  // The to-do card follows the home room's to-do lists, in room order.
+  std::vector<std::string> todo_topics;
+  for (auto &todo : (*default_room)->todos()) {
+    todo_topics.push_back(todo->get_mqtt_state_topic());
+  }
   screensaver_cards::apply_to_config(config,
                                      this->_get_nspanel_setting_with_default("screensaver_cards", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::SCREENSAVER_CARDS)),
                                      this->_get_nspanel_setting_with_default("screensaver_base_card_seconds", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::SCREENSAVER_BASE_CARD_SECONDS)),
-                                     media_player_topic);
+                                     media_player_topic, todo_topics);
 
   std::string screensaver_mode = this->_get_nspanel_setting_with_default("screensaver_mode", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::SCREENSAVER_MODE));
   if (screensaver_mode.compare("with_background") == 0) {
