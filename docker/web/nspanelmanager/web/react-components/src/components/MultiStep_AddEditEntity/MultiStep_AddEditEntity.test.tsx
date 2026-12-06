@@ -55,6 +55,20 @@ describe("add or edit entity wizard", () => {
     expect(screen.getByText("OpenHAB")).toBeInTheDocument();
   });
 
+  it("offers a to-do list with Home Assistant as its only controller", async () => {
+    const user = userEvent.setup();
+    renderWizard();
+
+    await user.click(screen.getByText("To-do list"));
+
+    expect(await screen.findByText("Home Assistant")).toBeInTheDocument();
+    expect(screen.queryByText("OpenHAB")).not.toBeInTheDocument();
+    expect(screen.queryByText("NSPanel Manager")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("Home Assistant"));
+    expect(await screen.findByText("Home Assistant entity")).toBeInTheDocument();
+  });
+
   it("goes from the cover type to the cover form", async () => {
     const user = userEvent.setup();
     renderWizard();
