@@ -118,13 +118,16 @@
       box.classList.add("hidden");
       return;
     }
-    box.appendChild(node("div", "font-medium", `Staged ${result.tag || ""}${result.commit ? ` (${short(result.commit)})` : ""}`));
+    // daisyUI's alert is a grid that gives each child its own column, so everything goes in one child.
+    const content = node("div", "w-full min-w-0");
+    box.appendChild(content);
+    content.appendChild(node("div", "font-medium", `Staged ${result.tag || ""}${result.commit ? ` (${short(result.commit)})` : ""}`));
     for (const [board, label] of boards()) {
       const change = (result.boards || {})[board];
       if (!change) continue;
       const line = node("div", "text-xs font-mono break-all");
       line.textContent = change.changed ? `${label}: ${change.before_md5 || "none"} → ${change.after_md5}` : `${label}: already staged (${change.after_md5})`;
-      box.appendChild(line);
+      content.appendChild(line);
     }
     box.classList.remove("hidden");
   }
