@@ -232,7 +232,7 @@ class CompatibilityTests(RestV2TestCase):
 
     @needs_manager_source
     def test_round_trip_of_a_fresh_install(self):
-        # The table MQTTManager creates on first start (populate_default_and_clean) can be saved back as is.
+        # The table MQTTManager creates on first start (populate_defaults) can be saved back as is.
         seed(MANAGER_KEYS)
         before = rows()
 

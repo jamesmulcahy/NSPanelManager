@@ -2,8 +2,8 @@
 /rest/v2/settings: the global settings (web.models.Settings), typed.
 
 Storage is unchanged from the older /rest/settings and the settings page: one Settings row per key, its
-value a string. MQTTManager reads the same rows (MqttManagerConfig::get_setting_with_default<T>) and, at
-startup, deletes any key missing from its _setting_key_map and adds missing keys with their defaults. So:
+value a string. MQTTManager reads the same rows (MqttManagerConfig::get_setting_with_default<T>) and, on each
+config load, adds a row with its default for each _setting_key_map key that has none. So:
 
   * Values are written exactly as the legacy views write them: booleans as "True"/"False", integers as
     str(int), everything else as given.
@@ -48,7 +48,7 @@ SECRETS = ("home_assistant_token", "openhab_token", "mqtt_password")
 ADDON_MANAGED = ("home_assistant_address", "home_assistant_token")
 
 # What a GET reports for a key with no stored row yet (MQTTManager writes missing keys with the default of its
-# _setting_key_map at startup), so the UI and the panel agree before that has happened. Keep in sync with
+# _setting_key_map on each config load), so the UI and the panel agree before that has happened. Keep in sync with
 # the _setting_key_map entries; test_rest_v2_settings checks them. Only the keys whose default isn't blank.
 FIRMWARE_GITHUB_REPO_DEFAULT = "jamesmulcahy/NSPanelManager-firmware"
 FIRMWARE_GITHUB_RELEASE_DEFAULT = "latest"

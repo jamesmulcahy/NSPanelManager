@@ -20,18 +20,32 @@ void remove_setting(const std::string &name) {
   database_manager::database.remove_all<database_manager::SettingHolder>(sqlite_orm::where(sqlite_orm::c(&database_manager::SettingHolder::name) == name));
 }
 
+std::string setting_value(const std::string &name) {
+  auto rows = database_manager::database.get_all<database_manager::SettingHolder>(sqlite_orm::where(sqlite_orm::c(&database_manager::SettingHolder::name) == name));
+  return rows.empty() ? "<no row>" : rows[0].value;
+}
+
 } // namespace
 
-// The config load cleans unknown settings before EntityManager clears the retained state of each removed entities page.
-// Deleting the web interface's "removed_entity_page_<id>" markers there left those topics on the broker for good.
-TEST(MqttManagerConfigTest, cleanup_keeps_removed_entity_page_markers_and_drops_unknown_settings) {
+// The Settings table is shared with the web interface: rows MQTTManager doesn't know (web-only settings, the
+// "removed_entity_page_<id>" markers EntityManager consumes later, keys from a newer version) must survive a reload.
+TEST(MqttManagerConfigTest, populate_defaults_keeps_unknown_settings) {
   insert_setting("removed_entity_page_42");
   insert_setting("no_such_setting_for_this_test");
 
-  MqttManagerConfig::populate_default_and_clean();
+  MqttManagerConfig::populate_defaults();
 
   EXPECT_TRUE(setting_exists("removed_entity_page_42"));
-  EXPECT_FALSE(setting_exists("no_such_setting_for_this_test"));
+  EXPECT_TRUE(setting_exists("no_such_setting_for_this_test"));
 
   remove_setting("removed_entity_page_42");
+  remove_setting("no_such_setting_for_this_test");
+}
+
+TEST(MqttManagerConfigTest, populate_defaults_adds_missing_known_settings) {
+  remove_setting("calendar_max_events");
+
+  MqttManagerConfig::populate_defaults();
+
+  EXPECT_EQ(setting_value("calendar_max_events"), "5");
 }
