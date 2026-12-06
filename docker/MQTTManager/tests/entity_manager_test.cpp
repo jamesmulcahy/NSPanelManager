@@ -1,6 +1,7 @@
 #include "test_helpers.hpp"
 #include <button/button.hpp>
 #include <cover/cover.hpp>
+#include <entity/entity_load_error.hpp>
 #include <entity_manager/entity_manager.hpp>
 #include <gtest/gtest.h>
 #include <media_player/media_player.hpp>
@@ -447,4 +448,25 @@ TEST_F(EntityManagerSceneCommandTest, script_follows_a_renamed_room) {
   auto calls = home_assistant_service_calls();
   ASSERT_EQ(calls.size(), 1);
   EXPECT_EQ(calls[0]["service_data"]["variables"]["nspanelmanager"]["triggering_room_name"], "Renamed study");
+}
+
+TEST_F(EntityManagerTest, a_controller_that_is_not_a_string_is_reported_by_entity_and_skipped) {
+  nlohmann::json data = django_thermostat_data("");
+  data["controller"] = nlohmann::json::array({"home_assistant"});
+  ScopedEntity thermostat("thermostat", "Downstairs", data);
+  nspm_test::ScopedErrorLog log;
+
+  EntityManager::load_thermostats();
+
+  EXPECT_FALSE(EntityManager::get_entity_by_id<ThermostatEntity>(MQTT_MANAGER_ENTITY_TYPE::THERMOSTAT, thermostat.id).has_value());
+  EXPECT_EQ(log.errors(), std::vector<std::string>({fmt::format("Thermostat {}::Downstairs has controller [\"home_assistant\"], expected a string. Skipping it.\n", thermostat.id)}));
+}
+
+TEST_F(EntityManagerTest, load_failures_name_the_entity) {
+  nspm_test::ScopedErrorLog log;
+
+  entity_load_error::log_failure("thermostat", 22, "Downstairs", nlohmann::json::type_error::create(302, "type must be string, but is array", nullptr));
+  entity_load_error::log_failure("light", 7, "", std::runtime_error("no such row"));
+
+  EXPECT_EQ(log.errors(), std::vector<std::string>({"Failed to load thermostat 22::Downstairs: [json.exception.type_error.302] type must be string, but is array. Skipping it.\n", "Failed to load light 7: no such row. Skipping it.\n"}));
 }
