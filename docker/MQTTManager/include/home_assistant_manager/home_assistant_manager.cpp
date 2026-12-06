@@ -391,7 +391,7 @@ void HomeAssistantManager::_send_subscription(long handle) {
 HomeAssistantManager::SubscriptionRetryWorker::~SubscriptionRetryWorker() {
   {
     std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
-    this->stop = true;
+    HomeAssistantManager::_subscription_retry_stop = true;
   }
   HomeAssistantManager::_subscription_retry_cv.notify_all();
   if (this->thread.joinable()) {
@@ -401,7 +401,7 @@ HomeAssistantManager::SubscriptionRetryWorker::~SubscriptionRetryWorker() {
 
 void HomeAssistantManager::_subscription_retry_loop() {
   std::unique_lock<std::mutex> lock(HomeAssistantManager::_subscriptions_mutex);
-  while (!HomeAssistantManager::_subscription_retry_worker.stop) {
+  while (!HomeAssistantManager::_subscription_retry_stop) {
     auto now = std::chrono::steady_clock::now();
     std::optional<std::chrono::steady_clock::time_point> next;
     std::vector<long> due;

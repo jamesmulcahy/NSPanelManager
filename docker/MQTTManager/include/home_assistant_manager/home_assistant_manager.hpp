@@ -224,9 +224,9 @@ private:
   // One thread for all subscriptions, started with the first refusal. Declared after the mutex and cv it uses so it is destroyed before them.
   struct SubscriptionRetryWorker {
     std::thread thread;
-    bool stop = false;
     ~SubscriptionRetryWorker();
   };
+  static inline bool _subscription_retry_stop = false; // Guarded by _subscriptions_mutex
   static inline SubscriptionRetryWorker _subscription_retry_worker;
   static void _subscription_retry_loop();
   static void _send_subscription(long handle); // Sends it unless it is already active on this connection.
