@@ -16,8 +16,8 @@ from django.db import transaction
 
 from .models import Entity, Room, Scene
 
-# D2: lights, media, covers, climate, switches, buttons, scenes.
-DOMAIN_ORDER = ("light", "media_player", "cover", "thermostat", "switch", "button", "scene")
+# D2: lights, media, covers, climate, to-do lists, switches, buttons, scenes.
+DOMAIN_ORDER = ("light", "media_player", "cover", "thermostat", "todo", "switch", "button", "scene")
 # D15: the scenes of a room that also appear as chips on the overview.
 OVERVIEW_MAX_SCENE_CHIPS = 8
 DENSITIES = (4, 6, 8)

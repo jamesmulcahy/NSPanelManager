@@ -121,6 +121,7 @@ class Entity(models.Model):
         THERMOSTAT = "thermostat"
         MEDIA_PLAYER = "media_player"
         COVER = "cover"
+        TODO = "todo"
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE)
     friendly_name = models.CharField(max_length=255, default="")

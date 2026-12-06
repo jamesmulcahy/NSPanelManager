@@ -147,7 +147,7 @@ class NSPMTestCase(TestCase):
         self.assertEqual(self.mqttmanager.reloads, 0, "MQTTManager was told to reload although nothing should have changed")
 
     # MQTTManager reads entities straight from the SQLite database. These are the values its
-    # entity classes (docker/MQTTManager/include/{light,switch,button,thermostat,media_player,cover}/)
+    # entity classes (docker/MQTTManager/include/{light,switch,button,thermostat,media_player,cover,todo}/)
     # accept for entity_data["controller"]; anything else is logged as an error, and a non-string throws.
     MANAGER_CONTROLLERS: ClassVar = {
         Entity.EntityType.LIGHT: {"home_assistant", "openhab"},
@@ -156,6 +156,7 @@ class NSPMTestCase(TestCase):
         Entity.EntityType.THERMOSTAT: {"home_assistant", "openhab"},
         Entity.EntityType.MEDIA_PLAYER: {"home_assistant"},
         Entity.EntityType.COVER: {"home_assistant", "openhab"},
+        Entity.EntityType.TODO: {"home_assistant"},
     }
     MANAGER_SCENE_TYPES: ClassVar = {"home_assistant", "openhab", "nspm_scene"}
 

@@ -36,7 +36,7 @@ class OrderingTests(SimpleTestCase):
         self.assertEqual(group_insert_index([light, scene], odd), 2)
 
     def test_domain_order(self):
-        items = [scene(1, "A"), entity(2, "button", "A"), entity(3, "switch", "A"), entity(4, "thermostat", "A"), entity(5, "cover", "A"), entity(6, "media_player", "A"), entity(7, "light", "A")]
+        items = [scene(1, "A"), entity(2, "button", "A"), entity(3, "switch", "A"), entity(8, "todo", "A"), entity(4, "thermostat", "A"), entity(5, "cover", "A"), entity(6, "media_player", "A"), entity(7, "light", "A")]
         self.assertEqual([item.domain for item in automatic_order(items)], list(DOMAIN_ORDER))
 
     def test_names_ignore_case(self):
