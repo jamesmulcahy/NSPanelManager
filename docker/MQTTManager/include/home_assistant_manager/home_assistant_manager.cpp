@@ -12,6 +12,7 @@
 #include <boost/stacktrace.hpp>
 #include <boost/stacktrace/frame.hpp>
 #include <boost/stacktrace/stacktrace_fwd.hpp>
+#include <algorithm>
 #include <chrono>
 #include <exception>
 #include <ixwebsocket/IXNetSystem.h>
@@ -329,6 +330,9 @@ void HomeAssistantManager::_handle_connection_lost() {
     HomeAssistantManager::_subscription_handles.clear();
     for (auto &[handle, subscription] : HomeAssistantManager::_subscriptions) {
       subscription.id = 0;
+      // The reconnect sends them again, from the first delay if they are refused again.
+      subscription.failures = 0;
+      subscription.retry_at.reset();
     }
   }
 }
@@ -377,10 +381,58 @@ void HomeAssistantManager::_send_subscription(long handle) {
     }
     id = HomeAssistantManager::_next_message_id++;
     it->second.id = id;
+    it->second.retry_at.reset(); // Whatever sends it, a pending retry is not needed any more.
     HomeAssistantManager::_subscription_handles[id] = handle;
     message = nlohmann::json::parse(it->second.command);
   }
   HomeAssistantManager::_send_json_with_id(message, id);
+}
+
+HomeAssistantManager::SubscriptionRetryWorker::~SubscriptionRetryWorker() {
+  {
+    std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
+    HomeAssistantManager::_subscription_retry_stop = true;
+  }
+  HomeAssistantManager::_subscription_retry_cv.notify_all();
+  if (this->thread.joinable()) {
+    this->thread.join();
+  }
+}
+
+void HomeAssistantManager::_subscription_retry_loop() {
+  std::unique_lock<std::mutex> lock(HomeAssistantManager::_subscriptions_mutex);
+  while (!HomeAssistantManager::_subscription_retry_stop) {
+    auto now = std::chrono::steady_clock::now();
+    std::optional<std::chrono::steady_clock::time_point> next;
+    std::vector<long> due;
+    for (auto &[handle, subscription] : HomeAssistantManager::_subscriptions) {
+      if (!subscription.retry_at.has_value()) {
+        continue;
+      }
+      if (*subscription.retry_at <= now) {
+        subscription.retry_at.reset();
+        due.push_back(handle);
+      } else if (!next.has_value() || *subscription.retry_at < *next) {
+        next = subscription.retry_at;
+      }
+    }
+    if (!due.empty()) {
+      lock.unlock();
+      if (HomeAssistantManager::_authenticated) {
+        for (long handle : due) {
+          SPDLOG_DEBUG("[HA WS] Sending refused subscription {} again.", handle);
+          HomeAssistantManager::_send_subscription(handle);
+        }
+      }
+      lock.lock();
+      continue;
+    }
+    if (next.has_value()) {
+      HomeAssistantManager::_subscription_retry_cv.wait_until(lock, *next);
+    } else {
+      HomeAssistantManager::_subscription_retry_cv.wait(lock);
+    }
+  }
 }
 
 void HomeAssistantManager::_resubscribe_all() {
@@ -398,7 +450,11 @@ void HomeAssistantManager::_resubscribe_all() {
 
 bool HomeAssistantManager::_process_subscription_message(long id, const nlohmann::json &data) {
   SubscriptionCallback callback;
+  std::string command;
   bool success = data.value("type", "").compare("event") == 0;
+  bool recovered = false;
+  int failures = 0;
+  std::chrono::milliseconds retry_delay{0};
   {
     std::lock_guard<std::mutex> lock_guard(HomeAssistantManager::_subscriptions_mutex);
     auto handle = HomeAssistantManager::_subscription_handles.find(id);
@@ -410,11 +466,32 @@ bool HomeAssistantManager::_process_subscription_message(long id, const nlohmann
       return false;
     }
     callback = subscription->second.callback;
-    if (!success) {
-      // Refused: not active. It is tried again on the next connection.
+    command = subscription->second.command;
+    if (success) {
+      recovered = subscription->second.failures > 0;
+      subscription->second.failures = 0;
+    } else {
+      // Refused: not active. It is sent again after a delay, or on the next connection, whichever comes first.
       subscription->second.id = 0;
       HomeAssistantManager::_subscription_handles.erase(handle);
+      failures = ++subscription->second.failures;
+      const auto &delays = HomeAssistantManager::_subscription_retry_delays;
+      retry_delay = delays.empty() ? std::chrono::milliseconds(60000) : delays[std::min<size_t>(failures - 1, delays.size() - 1)];
+      subscription->second.retry_at = std::chrono::steady_clock::now() + retry_delay;
+      if (!HomeAssistantManager::_subscription_retry_worker.thread.joinable()) {
+        HomeAssistantManager::_subscription_retry_worker.thread = std::thread(HomeAssistantManager::_subscription_retry_loop);
+      }
     }
+  }
+  if (!success) {
+    HomeAssistantManager::_subscription_retry_cv.notify_all();
+    if (failures == 1) {
+      SPDLOG_WARN("[HA WS] Home Assistant refused subscription {}: {}. Trying again in {} ms, and then until it is accepted.", command, data.value("error", nlohmann::json()).dump(), retry_delay.count());
+    } else {
+      SPDLOG_DEBUG("[HA WS] Home Assistant refused subscription {} again ({} times): {}. Trying again in {} ms.", command, failures, data.value("error", nlohmann::json()).dump(), retry_delay.count());
+    }
+  } else if (recovered) {
+    SPDLOG_INFO("[HA WS] Home Assistant accepted subscription {} after it had been refused.", command);
   }
   try {
     callback(success, success ? data.value("event", nlohmann::json()) : data.value("error", nlohmann::json()));

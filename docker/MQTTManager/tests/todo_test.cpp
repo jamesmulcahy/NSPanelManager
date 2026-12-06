@@ -12,6 +12,7 @@
 #include <protobuf_nspanel_entity.pb.h>
 #include <room/room.hpp>
 #include <string>
+#include <thread>
 #include <todo/todo.hpp>
 #include <vector>
 
@@ -253,6 +254,131 @@ TEST_F(TodoTest, a_failed_subscription_makes_the_list_unavailable_with_no_items)
   EXPECT_FALSE(state->available());
   EXPECT_EQ(state->items_size(), 0);
   EXPECT_EQ(state->open_count(), 0);
+}
+
+namespace {
+size_t count_todo_subscribes(const std::vector<nlohmann::json> &messages) {
+  size_t count = 0;
+  for (const auto &message : messages) {
+    if (message.value("type", "") == "todo/item/subscribe") {
+      count++;
+    }
+  }
+  return count;
+}
+
+// Waits for the retry thread to send `count` subscribes in total, a little longer than that to catch extra ones.
+size_t wait_for_todo_subscribes(size_t count) {
+  size_t seen = 0;
+  for (int i = 0; i < 200 && seen < count; i++) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    seen += count_todo_subscribes(HomeAssistantManager::test_take_sent_messages());
+  }
+  return seen;
+}
+} // namespace
+
+class TodoRetryTest : public TodoTest {
+protected:
+  void SetUp() override {
+    TodoTest::SetUp();
+    HomeAssistantManager::test_set_subscription_retry_delays({std::chrono::milliseconds(20), std::chrono::milliseconds(40)});
+    HomeAssistantManager::test_take_sent_messages();
+  }
+
+  void TearDown() override {
+    TodoTest::TearDown();
+    HomeAssistantManager::test_set_subscription_retry_delays({std::chrono::seconds(10), std::chrono::seconds(30), std::chrono::seconds(60)});
+  }
+
+  void refuse_subscription() {
+    long id = HomeAssistantManager::test_subscription_id(todo->get_subscription_handle());
+    ASSERT_GT(id, 0);
+    HomeAssistantManager::test_deliver_result(id, {{"code", "unknown_command"}, {"message", "Unknown command."}}, false);
+  }
+};
+
+TEST_F(TodoRetryTest, a_refused_subscription_is_sent_again_until_home_assistant_accepts_it) {
+  refuse_subscription();
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_FALSE(state->available());
+  EXPECT_TRUE(HomeAssistantManager::test_subscription_retry_pending(todo->get_subscription_handle()));
+
+  ASSERT_EQ(wait_for_todo_subscribes(1), 1u);
+  refuse_subscription(); // Still refused: it is tried once more.
+  state = last_published_state();
+  EXPECT_FALSE(state->available());
+  ASSERT_EQ(wait_for_todo_subscribes(1), 1u);
+
+  receive_items({item("a", "Brush teeth"), item("b", "Get dressed")});
+  state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->available());
+  EXPECT_EQ(state->items_size(), 2);
+  EXPECT_FALSE(HomeAssistantManager::test_subscription_retry_pending(todo->get_subscription_handle()));
+
+  // Accepted: nothing more is sent.
+  EXPECT_EQ(wait_for_todo_subscribes(1), 0u);
+}
+
+TEST_F(TodoRetryTest, a_retry_does_not_duplicate_a_live_subscription) {
+  refuse_subscription();
+  ASSERT_EQ(wait_for_todo_subscribes(1), 1u);
+  long handle = todo->get_subscription_handle();
+  EXPECT_GT(HomeAssistantManager::test_subscription_id(handle), 0);
+  // A reconnect right after the retry sends nothing a second time.
+  HomeAssistantManager::test_authenticate();
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 0u);
+}
+
+TEST_F(TodoRetryTest, a_reconnect_sends_the_subscription_and_cancels_the_pending_retry) {
+  HomeAssistantManager::test_set_subscription_retry_delays({std::chrono::milliseconds(300)});
+  refuse_subscription();
+  long handle = todo->get_subscription_handle();
+  EXPECT_TRUE(HomeAssistantManager::test_subscription_retry_pending(handle));
+  HomeAssistantManager::test_disconnect();
+  HomeAssistantManager::test_authenticate();
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 1u);
+  EXPECT_FALSE(HomeAssistantManager::test_subscription_retry_pending(handle));
+  EXPECT_EQ(wait_for_todo_subscribes(1), 0u); // The retry delay passes without a second send.
+  std::this_thread::sleep_for(std::chrono::milliseconds(400));
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 0u);
+}
+
+TEST_F(TodoRetryTest, unsubscribing_cancels_a_pending_retry) {
+  HomeAssistantManager::test_set_subscription_retry_delays({std::chrono::milliseconds(100)});
+  refuse_subscription();
+  long handle = todo->get_subscription_handle();
+  EXPECT_TRUE(HomeAssistantManager::test_subscription_retry_pending(handle));
+  todo.reset(); // Destroying the entity unsubscribes.
+  EXPECT_FALSE(HomeAssistantManager::test_subscription_retry_pending(handle));
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 0u);
+}
+
+TEST_F(TodoRetryTest, reload_config_resubscribes_an_unavailable_list_at_once) {
+  HomeAssistantManager::test_set_subscription_retry_delays({std::chrono::seconds(60)});
+  refuse_subscription();
+  HomeAssistantManager::test_take_sent_messages();
+  todo->reload_config();
+
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 1u);
+  EXPECT_GT(HomeAssistantManager::test_subscription_id(todo->get_subscription_handle()), 0);
+  EXPECT_FALSE(HomeAssistantManager::test_subscription_retry_pending(todo->get_subscription_handle()));
+  receive_items({item("a", "One")});
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->available());
+}
+
+TEST_F(TodoTest, reload_config_of_an_available_list_keeps_its_subscription) {
+  receive_items({item("a", "One")});
+  long handle = todo->get_subscription_handle();
+  HomeAssistantManager::test_take_sent_messages();
+  todo->reload_config();
+  EXPECT_EQ(todo->get_subscription_handle(), handle);
+  EXPECT_EQ(count_todo_subscribes(HomeAssistantManager::test_take_sent_messages()), 0u);
 }
 
 TEST_F(TodoTest, destroying_the_entity_ends_the_subscription) {
