@@ -6,6 +6,7 @@ from pprint import pprint
 from re import A
 
 import requests
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
@@ -243,6 +244,16 @@ def rooms_get(request):
         return JsonResponse({"status": "error"}, status=500)
 
 
+def missing_row_response(ex, row_id=None):
+    """404 for a row that does not exist (a Model.DoesNotExist), instead of the 500 the catch-all would give."""
+    model = type(ex).__qualname__.split(".")[0].lower()
+    if row_id is None:
+        message = f"The referenced {model} does not exist."
+    else:
+        message = f"No {model} with id {row_id}."
+    return JsonResponse({"status": "error", "message": message}, status=404)
+
+
 ####################
 # NSPanel REST API #
 ####################
@@ -258,6 +269,8 @@ def nspanel_delete(request, nspanel_id):
             return response
         else:
             return JsonResponse({"status": "error"}, status=405)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex, nspanel_id)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -279,6 +292,8 @@ def nspanel_accept(request, nspanel_id):
             return response
         else:
             return JsonResponse({"status": "error"}, status=405)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex, nspanel_id)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -296,6 +311,8 @@ def nspanel_deny(request, nspanel_id):
             return response
         else:
             return JsonResponse({"status": "error"}, status=405)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex, nspanel_id)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -321,6 +338,8 @@ def room_delete(request, room_id):
             room.delete()
             send_mqttmanager_reload_command()
             return JsonResponse({"status": "ok", "room_id": room_id}, status=200)
+        except ObjectDoesNotExist as ex:
+            return missing_row_response(ex, room_id)
         except Exception as ex:
             logging.exception(ex)
             return JsonResponse({"status": "error"}, status=500)
@@ -358,6 +377,8 @@ def room_put(request):
             room.save()
             send_mqttmanager_reload_command()
             return JsonResponse({"status": "ok", "room_id": room.id}, status=200)
+        except ObjectDoesNotExist as ex:
+            return missing_row_response(ex)
         except Exception as ex:
             logging.exception(ex)
             return JsonResponse({"status": "error", "message": str(ex)}, status=500)
@@ -533,6 +554,8 @@ def get_scene(request, scene_id):
             scene.delete()
             send_mqttmanager_reload_command()
             return JsonResponse({"status": "success"})
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex, scene_id)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"error": "Internal server error"}, status=500)
@@ -602,6 +625,8 @@ def get_entity(request, entity_id):
                     "status": "success",
                 }
             )
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex, entity_id)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"error": "Internal server error"}, status=500)
@@ -691,6 +716,8 @@ def put_light_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -755,6 +782,8 @@ def put_switch_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -821,6 +850,8 @@ def put_button_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -919,6 +950,8 @@ def put_thermostat_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -1028,6 +1061,8 @@ def put_media_player_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -1138,6 +1173,8 @@ def put_cover_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -1213,6 +1250,8 @@ def put_todo_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
@@ -1274,6 +1313,8 @@ def put_scene_entity(request):
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)
+    except ObjectDoesNotExist as ex:
+        return missing_row_response(ex)
     except Exception as ex:
         logging.exception(ex)
         return JsonResponse({"status": "error"}, status=500)
