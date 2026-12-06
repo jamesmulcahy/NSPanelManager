@@ -91,6 +91,11 @@ public:
    */
   static void load_covers();
 
+  /**
+   * Load all to-do lists from the DB and remove any existing to-do list that no longer exist.
+   */
+  static void load_todos();
+
   /*
    * Load all switches from the DB and remove any existing switch that no longer exist.
    */
