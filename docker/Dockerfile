@@ -41,6 +41,10 @@ FROM python:3.12.16-trixie AS runtime-base
 WORKDIR /usr/src/app
 SHELL ["/bin/bash", "-c"]
 
+# run_uwsgi.sh and MQTTManager read the timezone from /etc/timezone when TZ is not set. Since trixie,
+# tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
+RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
+
 # Update container
 RUN apt-get update && apt-get -y upgrade
 
