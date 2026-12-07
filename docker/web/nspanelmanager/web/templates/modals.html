@@ -98,7 +98,7 @@
     </form>
 </dialog>
 {{ firmware_boards|json_script:"fwgh_boards" }}
-<script src="{{ ingress_path }}{% static 'firmware_github.js' %}"></script>
+<script src="{{ ingress_path }}{% static 'firmware_github.js' %}?version={{ version }}"></script>
 
 <!-- Data file upload modal -->
 <dialog id="upload_data_file_modal" class="modal">
