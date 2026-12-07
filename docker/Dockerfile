@@ -54,9 +54,10 @@ SHELL ["/bin/bash", "-c"]
 # tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
 RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
 
-# procps is for pgrep in kill_mqttmanager.sh. The libraries are the ones the uWSGI wheel can link.
+# procps is for pgrep in kill_mqttmanager.sh. The libraries are the ones the wheels can link: uWSGI's,
+# and libyaml for PyYAML's C extension, which is built from source where PyPI has no wheel (i386, armv7).
 RUN apt-get update && apt-get -y upgrade \
-    && apt-get install -y --no-install-recommends nginx procps libcap2 libpcre2-8-0 libssl3t64 libuuid1 zlib1g \
+    && apt-get install -y --no-install-recommends nginx procps libcap2 libpcre2-8-0 libssl3t64 libuuid1 zlib1g libyaml-0-2 \
     && rm -rf /var/lib/apt/lists/*
 COPY web/requirements.txt /tmp/requirements.txt
 RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
