@@ -56,16 +56,6 @@ elif [ "$TARGETPLATFORM" == "linux/amd64" ]; then
   deb_add_arch="amd64"
   conan_target_arch="x86_64"
   strip_bin="/usr/bin/strip"
-elif [ "$TARGETPLATFORM" == "linux/arm/v6" ]; then
-  deb_add_arch="armhf"
-  conan_target_arch="armv6"
-  strip_bin="/usr/bin/arm-linux-gnueabihf-strip"
-  apt -y install binutils-arm-linux-gnueabihf gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
-  echo "" >>/root/.conan2/profiles/host
-  echo "[buildenv]" >>/root/.conan2/profiles/host
-  echo "CC=arm-linux-gnueabihf-gcc-12" >>/root/.conan2/profiles/host
-  echo "CXX=arm-linux-gnueabihf-g++-12" >>/root/.conan2/profiles/host
-  echo "LD=arm-linux-gnueabihf-ld" >>/root/.conan2/profiles/host
 elif [ "$TARGETPLATFORM" == "linux/arm/v7" ]; then
   deb_add_arch="armhf"
   conan_target_arch="armv7"

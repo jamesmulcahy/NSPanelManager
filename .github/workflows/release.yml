@@ -106,55 +106,6 @@ jobs:
             --release ${{ github.ref_name }} \
             --docker-hub ${{ secrets.DOCKERHUB_USERNAME }}
 
-  publish-armhf:
-    if: ${{ !github.event.act }} # skip during local actions testing
-    name: Publish armhf
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    steps:
-      - name: Get image name
-        shell: bash
-        id: image_name
-        run: |
-          if [ "${{ github.event.release.prerelease }}" != "true" ]; then
-            echo "Image name: NSPanelManager-{arch}"
-            echo "image_name=NSPanelManager-{arch}" >> $GITHUB_OUTPUT
-            echo "branch=main" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.release.prerelease }}" == "true" ]; then
-            echo "Image name: NSPanelManager-beta-{arch}"
-            echo "image_name=NSPanelManager-beta-{arch}" >> $GITHUB_OUTPUT
-            echo "branch=beta" >> $GITHUB_OUTPUT
-          else
-            echo "Cannot determine image name!"
-            exit 1
-          fi
-      - name: Login to DockerHub
-        uses: docker/login-action@v2
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Checkout the repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.image_name.outputs.branch }}
-      - name: Update version
-        shell: bash
-        run: |
-          sed -i 's/%version%/${{ github.ref_name }}/g' docker/web/nspanelmanager/web/templates/about.html
-          sed -i 's/%version%/${{ github.ref_name }}/g' docker/web/nspanelmanager/web/templates/modals/initial_setup/welcome.html
-          sed -i 's/%version%/${{ github.ref_name }}/g' docker/web/nspanelmanager/web/views.py
-      - name: Publish
-        uses: home-assistant/builder@2025.03.0
-        with:
-          args: |
-            --armhf \
-            --target docker \
-            --image ${{ steps.image_name.outputs.image_name }} \
-            --version ${{ github.ref_name }} \
-            --release ${{ github.ref_name }} \
-            --docker-hub ${{ secrets.DOCKERHUB_USERNAME }}
-
   publish-armv7:
     if: ${{ !github.event.act }} # skip during local actions testing
     name: Publish ARMv7
@@ -259,7 +210,6 @@ jobs:
     needs: [
         publish-x86,
         publish-x86_64,
-        publish-armhf,
         publish-armv7,
         publish-aarch64,
       ] # Only tell Home Assistant that a new version exists if the build of all architectures succeeded

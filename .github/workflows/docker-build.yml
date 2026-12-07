@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         # Same architectures as release.yml and docker/config.yaml.
-        arch: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["amd64", "aarch64", "armv7", "armhf", "i386"]' || '["amd64", "aarch64"]') }}
+        arch: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["amd64", "aarch64", "armv7", "i386"]' || '["amd64", "aarch64"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +50,6 @@ jobs:
             amd64) echo "platform=linux/amd64" >> "$GITHUB_OUTPUT" ;;
             aarch64) echo "platform=linux/arm64" >> "$GITHUB_OUTPUT" ;;
             armv7) echo "platform=linux/arm/v7" >> "$GITHUB_OUTPUT" ;;
-            armhf) echo "platform=linux/arm/v6" >> "$GITHUB_OUTPUT" ;;
             i386) echo "platform=linux/386" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unknown architecture ${{ matrix.arch }}"; exit 1 ;;
           esac
