@@ -35,9 +35,18 @@ COPY MQTTManager/ /MQTTManager/
 RUN --mount=type=cache,id=nspm-conan,target=/MQTTManager/conan_cache,sharing=locked \
     /bin/bash /MQTTManager/compile_mqttmanager.sh --target-platform "$TARGETPLATFORM" --strip
 
-# What the devel and release images share. It contains no source, so editing the source
-# does not invalidate it.
-FROM python:3.12.16-trixie AS runtime-base
+# Wheels for every Python requirement, built in the full image because it has the compilers: uWSGI
+# is source-only on PyPI, and on the 32-bit platforms so are some others. The slim release image
+# installs from these, so it needs no compiler. uWSGI links every optional library it finds; XML
+# and JSON config files are not used here and their libraries are not in the slim image, so leave
+# them out. The libraries it does link (PCRE, OpenSSL, libcap, libuuid, zlib) are installed by name
+# in runtime-base.
+FROM python:3.12.16-trixie AS wheels
+COPY web/requirements.txt /tmp/requirements.txt
+RUN UWSGI_PROFILE_OVERRIDE="xml=false;json=false" pip wheel --no-cache-dir --wheel-dir /wheels -r /tmp/requirements.txt
+
+# The release image's base. It contains no source, so editing the source does not invalidate it.
+FROM python:3.12.16-slim-trixie AS runtime-base
 WORKDIR /usr/src/app
 SHELL ["/bin/bash", "-c"]
 
@@ -45,20 +54,31 @@ SHELL ["/bin/bash", "-c"]
 # tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
 RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
 
-# Update container
-RUN apt-get update && apt-get -y upgrade
-
-# Install ImageMagick to be able to process images and send them to the NSPanel
-RUN apt-get install -y nginx libmagick++-dev
+# procps is for pgrep in kill_mqttmanager.sh. The libraries are the ones the wheels can link: uWSGI's,
+# and libyaml for PyYAML's C extension, which is built from source where PyPI has no wheel (i386, armv7).
+RUN apt-get update && apt-get -y upgrade \
+    && apt-get install -y --no-install-recommends nginx procps libcap2 libpcre2-8-0 libssl3t64 libuuid1 zlib1g libyaml-0-2 \
+    && rm -rf /var/lib/apt/lists/*
 COPY web/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
+    pip install --no-cache-dir --no-index --find-links=/wheels -r /tmp/requirements.txt
+# Fail the build here, not at startup, if a wheel links a library the slim image lacks.
+RUN missing=$(find /usr/local/bin/uwsgi /usr/local/lib/python3.12/site-packages -name uwsgi -o -name '*.so' | xargs -r ldd 2>/dev/null | grep 'not found' | sort -u); \
+    if [ -n "$missing" ]; then echo "Missing shared libraries:"; echo "$missing"; exit 1; fi
 
 EXPOSE 8000
 
 # Development image, built with --target devel (see docker-build_and_run_dev.sh). It has the
 # tools to build MQTTManager but no source: web/, MQTTManager/, HMI_files/ and the nginx
-# files are mounted in at runtime.
-FROM runtime-base AS devel
+# files are mounted in at runtime. It starts from the full image, not runtime-base: building
+# the Conan dependencies needs its compilers, autotools and perl.
+FROM wheels AS devel
+WORKDIR /usr/src/app
+SHELL ["/bin/bash", "-c"]
+RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
+RUN apt-get update && apt-get -y upgrade && apt-get install -y nginx
+RUN pip install --no-cache-dir --no-index --find-links=/wheels -r /tmp/requirements.txt
+EXPOSE 8000
 # Install software needed to build the manager. This also runs npm install for the react
 # components, which only needs their package files.
 COPY build_scripts/ /build_scripts/

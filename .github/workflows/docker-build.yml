@@ -97,3 +97,37 @@ jobs:
           context: docker
           platforms: ${{ steps.platform.outputs.platform }}
           push: false
+          # amd64 and aarch64 run natively, so their image is loaded into Docker for the smoke test.
+          load: ${{ matrix.arch == 'amd64' || matrix.arch == 'aarch64' }}
+          tags: nspm-smoke:ci
+
+      # Starts the release image the way a plain Docker install does (no TZ, empty /data) and checks
+      # that nginx, uWSGI and Django answer, and that MQTTManager started and is still running.
+      - name: Smoke test
+        if: matrix.arch == 'amd64' || matrix.arch == 'aarch64'
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          docker run -d --name nspm -p 8000:8000 -v "$RUNNER_TEMP/data:/data" nspm-smoke:ci
+          ok=""
+          for _ in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ || true)
+            if [ "$code" = "200" ] || [ "$code" = "302" ]; then ok=1; break; fi
+            sleep 2
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::The web UI did not answer (last HTTP status: $code)"
+          else
+            echo "Web UI answered with HTTP $code"
+            # Give MQTTManager time to load its config and crash, if it is going to.
+            sleep 15
+            if ! docker exec nspm pgrep -f /MQTTManager/build/nspm_mqttmanager > /dev/null; then
+              echo "::error::MQTTManager is not running"
+              ok=""
+            fi
+          fi
+          docker logs nspm 2>&1 | tail -150
+          [ -n "$ok" ]
+
+      - name: Stop the smoke-test container
+        if: always() && (matrix.arch == 'amd64' || matrix.arch == 'aarch64')
+        run: docker rm -f nspm || true
