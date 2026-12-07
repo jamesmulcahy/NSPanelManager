@@ -23,11 +23,11 @@ jobs:
       # Host directory mounted as the container's Conan package cache (see run_tests.sh).
       NSPM_TEST_CONAN_CACHE: ${{ github.workspace }}/.conan-cache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Restore Conan packages
         id: conan-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.NSPM_TEST_CONAN_CACHE }}
           key: mqttmanager-conan-${{ hashFiles('docker/MQTTManager/conanfile.py', 'docker/MQTTManager/tests/docker/Dockerfile') }}
@@ -55,7 +55,7 @@ jobs:
       # Saved even when the tests fail, so a failing test does not cost another dependency build.
       - name: Save Conan packages
         if: always() && steps.conan-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.NSPM_TEST_CONAN_CACHE }}
           key: ${{ steps.conan-cache.outputs.cache-primary-key }}
