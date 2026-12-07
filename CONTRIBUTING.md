@@ -32,7 +32,7 @@ CI fails if you skip step 1:
 
 ### drf-spectacular is development-only
 
-drf-spectacular is in `requirements-dev.txt`, not `requirements.txt`, so it isn't in the release image. Its `jsonschema` → `rpds-py` dependency is built with Rust and has no wheel for every architecture the image is released for (armhf). So:
+drf-spectacular is in `requirements-dev.txt`, not `requirements.txt`, so it isn't in the release image: it only generates `openapi.yaml`, and the running app doesn't need it or its `jsonschema` → `rpds-py` dependencies. So:
 
 - Import `extend_schema` from `web/rest_v2/schema.py`, never from `drf_spectacular` directly. Without drf-spectacular installed, it does nothing.
 - drf-spectacular's settings live in `nspanelmanager/test_settings.py`, and only apply when it's installed.
