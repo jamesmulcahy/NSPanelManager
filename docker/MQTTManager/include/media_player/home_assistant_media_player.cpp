@@ -287,7 +287,10 @@ std::optional<int64_t> HomeAssistantMediaPlayer::parse_timestamp(const std::stri
   // ISO 8601 as Home Assistant writes it: "YYYY-MM-DDTHH:MM:SS", optional fraction, then "+HH:MM"/"-HH:MM".
   date::sys_time<std::chrono::microseconds> time_point;
   std::istringstream stream(timestamp);
-  stream >> date::parse("%FT%T%Ez", time_point);
+  // A qualified call, not `stream >> date::parse(...)`: parse's manipulator calls from_stream
+  // unqualified, and with gcc 14's C++20 <chrono> argument-dependent lookup then also finds
+  // std::chrono::from_stream for this std::chrono::time_point, which makes the call ambiguous.
+  date::from_stream(stream, "%FT%T%Ez", time_point);
   if (stream.fail() || stream.peek() != std::char_traits<char>::eof()) {
     return std::nullopt;
   }
