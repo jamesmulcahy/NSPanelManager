@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: conan-cache
-          key: docker-conan-amd64-${{ hashFiles('docker/MQTTManager/conanfile.py', 'docker/build_scripts/install_build_tools.sh') }}
+          key: docker-conan-amd64-${{ hashFiles('docker/MQTTManager/conanfile.py', 'docker/build_scripts/install_build_tools.sh', 'docker/Dockerfile') }}
           restore-keys: docker-conan-amd64-
 
       - name: Restore Conan cache mount

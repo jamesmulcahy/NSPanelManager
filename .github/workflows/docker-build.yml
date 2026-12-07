@@ -68,7 +68,9 @@ jobs:
         with:
           path: conan-cache
           # runner.arch is in the key because the build-context packages differ between a native and a cross build.
-          key: docker-conan-${{ matrix.arch }}-${{ runner.arch }}-${{ hashFiles('docker/MQTTManager/conanfile.py', 'docker/build_scripts/install_build_tools.sh') }}
+          # The Dockerfile is hashed because its base image sets the gcc version, which is part of every
+          # package ID: without it a compiler change restores an exact-match cache that is then never saved.
+          key: docker-conan-${{ matrix.arch }}-${{ runner.arch }}-${{ hashFiles('docker/MQTTManager/conanfile.py', 'docker/build_scripts/install_build_tools.sh', 'docker/Dockerfile') }}
           restore-keys: |
             docker-conan-${{ matrix.arch }}-${{ runner.arch }}-
             docker-conan-${{ matrix.arch }}-
