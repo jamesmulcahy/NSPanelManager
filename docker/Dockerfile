@@ -71,5 +71,8 @@ COPY --from=react-builder /ui/react-components/templates/ /usr/src/app/nspanelma
 COPY nginx/sites-enabled/ /etc/nginx/sites-enabled/
 COPY nginx/sites-templates/ /etc/nginx/sites-templates/
 COPY "HMI_files/terminal/" /usr/src/app/nspanelmanager/HMI_files/terminal/
-COPY --from=build /MQTTManager/build /MQTTManager/build
+# Only the binary: the rest of build/ is object files and a precompiled header (about 1.3 GB),
+# which .dockerignore cannot keep out of a copy between stages. A Release build links its
+# libraries statically, so there are no .so files to copy.
+COPY --from=build /MQTTManager/build/nspm_mqttmanager /MQTTManager/build/nspm_mqttmanager
 CMD ["/bin/bash", "./run_uwsgi.sh"]
