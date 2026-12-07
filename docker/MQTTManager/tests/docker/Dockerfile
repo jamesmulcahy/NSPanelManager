@@ -1,6 +1,6 @@
 # Build environment for the MQTTManager unit tests: the same base image and compiler as the
 # production build in docker/Dockerfile, without the web app and Node tooling.
-FROM python:3.12.5-bookworm
+FROM python:3.12.12-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends cmake build-essential libssl-dev libcurl4-openssl-dev \

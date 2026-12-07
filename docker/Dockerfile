@@ -16,7 +16,7 @@ RUN npm run build
 
 # Builds MQTTManager for the release image. The devel target does not use this stage, so
 # docker build --target devel skips it.
-FROM --platform=$BUILDPLATFORM python:3.12.5-bookworm AS build
+FROM --platform=$BUILDPLATFORM python:3.12.12-bookworm AS build
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
 WORKDIR /MQTTManager
@@ -37,7 +37,7 @@ RUN --mount=type=cache,id=nspm-conan,target=/MQTTManager/conan_cache,sharing=loc
 
 # What the devel and release images share. It contains no source, so editing the source
 # does not invalidate it.
-FROM python:3.12.5-bookworm AS runtime-base
+FROM python:3.12.12-bookworm AS runtime-base
 WORKDIR /usr/src/app
 SHELL ["/bin/bash", "-c"]
 
