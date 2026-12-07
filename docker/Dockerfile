@@ -16,7 +16,7 @@ RUN npm run build
 
 # Builds MQTTManager for the release image. The devel target does not use this stage, so
 # docker build --target devel skips it.
-FROM --platform=$BUILDPLATFORM python:3.12.12-bookworm AS build
+FROM --platform=$BUILDPLATFORM python:3.12.16-trixie AS build
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
 WORKDIR /MQTTManager
@@ -37,9 +37,13 @@ RUN --mount=type=cache,id=nspm-conan,target=/MQTTManager/conan_cache,sharing=loc
 
 # What the devel and release images share. It contains no source, so editing the source
 # does not invalidate it.
-FROM python:3.12.12-bookworm AS runtime-base
+FROM python:3.12.16-trixie AS runtime-base
 WORKDIR /usr/src/app
 SHELL ["/bin/bash", "-c"]
+
+# run_uwsgi.sh and MQTTManager read the timezone from /etc/timezone when TZ is not set. Since trixie,
+# tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
+RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
 
 # Update container
 RUN apt-get update && apt-get -y upgrade

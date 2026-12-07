@@ -63,23 +63,20 @@ elif [ "$TARGETPLATFORM" == "linux/arm/v7" ]; then
   apt -y install binutils-arm-linux-gnueabihf gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
   echo "" >>/root/.conan2/profiles/host
   echo "[buildenv]" >>/root/.conan2/profiles/host
-  echo "CC=arm-linux-gnueabihf-gcc-12" >>/root/.conan2/profiles/host
-  echo "CXX=arm-linux-gnueabihf-g++-12" >>/root/.conan2/profiles/host
+  echo "CC=arm-linux-gnueabihf-gcc" >>/root/.conan2/profiles/host
+  echo "CXX=arm-linux-gnueabihf-g++" >>/root/.conan2/profiles/host
   echo "LD=arm-linux-gnueabihf-ld" >>/root/.conan2/profiles/host
 elif [ "$TARGETPLATFORM" == "linux/arm64" ]; then
   deb_add_arch="arm64"
   conan_target_arch="armv8"
   strip_bin="/usr/bin/aarch64-linux-gnu-strip"
-  # Debian has no gcc-aarch64-linux-gnu on arm64; the native gcc-12 already provides aarch64-linux-gnu-gcc-12.
-  if [ "$(dpkg --print-architecture)" == "arm64" ]; then
-    apt -y install binutils-aarch64-linux-gnu
-  else
-    apt -y install binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-  fi
+  # On an arm64 builder these are the native compiler's own packages (gcc depends on
+  # gcc-aarch64-linux-gnu since trixie), so the same install works native and cross.
+  apt -y install binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
   echo "" >>/root/.conan2/profiles/host
   echo "[buildenv]" >>/root/.conan2/profiles/host
-  echo "CC=aarch64-linux-gnu-gcc-12" >>/root/.conan2/profiles/host
-  echo "CXX=aarch64-linux-gnu-g++-12" >>/root/.conan2/profiles/host
+  echo "CC=aarch64-linux-gnu-gcc" >>/root/.conan2/profiles/host
+  echo "CXX=aarch64-linux-gnu-g++" >>/root/.conan2/profiles/host
   echo "LD=aarch64-linux-gnu-ld" >>/root/.conan2/profiles/host
   #echo "CFLAGS=-march=armv8-a" >>/root/.conan2/profiles/host
   #echo "CXXFLAGS=-march=armv8-a" >>/root/.conan2/profiles/host
