@@ -2,10 +2,12 @@
 # drf-spectacular generates docker/web/openapi.yaml (see generate_api.sh and web/tests/test_openapi.py); the
 # running app doesn't need it or its jsonschema -> rpds-py dependencies. The app imports it only through
 # web/rest_v2/schema.py, which falls back to no-ops when it isn't installed.
+# PyYAML (needed by drf-spectacular) is pinned here because the release image does not use it.
 -r requirements.txt
 attrs==26.1.0
 drf-spectacular==0.30.0
 inflection==0.5.1
+PyYAML==6.0.2
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 referencing==0.37.0
