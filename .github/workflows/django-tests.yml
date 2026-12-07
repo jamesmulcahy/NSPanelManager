@@ -61,8 +61,7 @@ jobs:
           require_tests: true
 
   # The release image installs only requirements.txt (docker/Dockerfile). drf-spectacular is dev-only
-  # because its rpds-py dependency has no wheel for every release architecture (armhf), so check the
-  # app and its tests work without it.
+  # (it only generates openapi.yaml), so check the app and its tests work without it.
   prod-deps:
     runs-on: ubuntu-latest
     steps:
