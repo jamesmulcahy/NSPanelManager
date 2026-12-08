@@ -44,13 +44,28 @@
     }
   }
 
+  // The panel serves one screenshot at a time and answers an overlapping request with 503 + Retry-After. An <img> cannot see
+  // the status (and fetch() would need CORS headers on the panel), so any error is retried a couple of times before giving up.
+  var lvgl_screenshot_retries = 0;
+  var lvgl_screenshot_retry_timer = null;
+  const LVGL_SCREENSHOT_MAX_RETRIES = 2;
+  const LVGL_SCREENSHOT_RETRY_MS = 1500;
+
+  // Starts a fresh load (Refresh button, first address, panel type change): drops any pending retry and resets the count.
   function refresh_lvgl_screenshot() {
+    clearTimeout(lvgl_screenshot_retry_timer);
+    lvgl_screenshot_retries = 0;
     if (!lvgl_panel_ip) {
       $("#lvgl_screenshot_status").text("Waiting for the panel's address.");
       return;
     }
     $("#lvgl_screenshot_status").text("Loading...");
+    load_lvgl_screenshot();
+  }
+
+  function load_lvgl_screenshot() {
     // The panel renders the screen again for each request; the timestamp keeps the browser from reusing one.
+    // Assigning src abandons any request still in flight, so there is never more than one.
     $("#lvgl_screenshot").attr("src", "http://" + lvgl_panel_ip + "/screenshot?format=png&t=" + Date.now());
   }
 
@@ -81,10 +96,19 @@
     });
     $("#panel_type").on("change", update_display_fields);
     $("#lvgl_screenshot").on("load", function () {
+      clearTimeout(lvgl_screenshot_retry_timer);
+      lvgl_screenshot_retries = 0;
       $(this).removeClass("hidden");
       $("#lvgl_screenshot_status").text("Taken " + new Date().toLocaleTimeString() + ".");
     });
     $("#lvgl_screenshot").on("error", function () {
+      if (lvgl_screenshot_retries < LVGL_SCREENSHOT_MAX_RETRIES) {
+        lvgl_screenshot_retries++;
+        $("#lvgl_screenshot_status").text("Panel busy, retrying...");
+        clearTimeout(lvgl_screenshot_retry_timer);
+        lvgl_screenshot_retry_timer = setTimeout(load_lvgl_screenshot, LVGL_SCREENSHOT_RETRY_MS);
+        return;
+      }
       $(this).addClass("hidden");
       $("#lvgl_screenshot_status").text("Screenshot unavailable: the panel shows its legacy screen (until its GUI is updated), is busy, or cannot be reached from this browser at " + lvgl_panel_ip + ".");
     });
