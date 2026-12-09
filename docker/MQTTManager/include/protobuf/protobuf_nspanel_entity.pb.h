@@ -2087,9 +2087,13 @@ class NSPanelEntityState_Todo final : public ::google::protobuf::Message
   enum : int {
     kItemsFieldNumber = 3,
     kNameFieldNumber = 2,
+    kAddedSoundFieldNumber = 6,
+    kReminderSoundFieldNumber = 7,
     kTodoIdFieldNumber = 1,
     kOpenCountFieldNumber = 4,
     kAvailableFieldNumber = 5,
+    kReminderIntervalSecondsFieldNumber = 8,
+    kPinSecondsFieldNumber = 9,
   };
   // repeated .NSPanelEntityState.Todo.Item items = 3;
   int items_size() const;
@@ -2124,6 +2128,38 @@ class NSPanelEntityState_Todo final : public ::google::protobuf::Message
   std::string* _internal_mutable_name();
 
   public:
+  // string added_sound = 6;
+  void clear_added_sound() ;
+  const std::string& added_sound() const;
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void set_added_sound(Arg_&& arg, Args_... args);
+  std::string* mutable_added_sound();
+  PROTOBUF_NODISCARD std::string* release_added_sound();
+  void set_allocated_added_sound(std::string* value);
+
+  private:
+  const std::string& _internal_added_sound() const;
+  inline PROTOBUF_ALWAYS_INLINE void _internal_set_added_sound(
+      const std::string& value);
+  std::string* _internal_mutable_added_sound();
+
+  public:
+  // string reminder_sound = 7;
+  void clear_reminder_sound() ;
+  const std::string& reminder_sound() const;
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void set_reminder_sound(Arg_&& arg, Args_... args);
+  std::string* mutable_reminder_sound();
+  PROTOBUF_NODISCARD std::string* release_reminder_sound();
+  void set_allocated_reminder_sound(std::string* value);
+
+  private:
+  const std::string& _internal_reminder_sound() const;
+  inline PROTOBUF_ALWAYS_INLINE void _internal_set_reminder_sound(
+      const std::string& value);
+  std::string* _internal_mutable_reminder_sound();
+
+  public:
   // int32 todo_id = 1;
   void clear_todo_id() ;
   ::int32_t todo_id() const;
@@ -2154,13 +2190,33 @@ class NSPanelEntityState_Todo final : public ::google::protobuf::Message
   void _internal_set_available(bool value);
 
   public:
+  // int32 reminder_interval_seconds = 8;
+  void clear_reminder_interval_seconds() ;
+  ::int32_t reminder_interval_seconds() const;
+  void set_reminder_interval_seconds(::int32_t value);
+
+  private:
+  ::int32_t _internal_reminder_interval_seconds() const;
+  void _internal_set_reminder_interval_seconds(::int32_t value);
+
+  public:
+  // int32 pin_seconds = 9;
+  void clear_pin_seconds() ;
+  ::int32_t pin_seconds() const;
+  void set_pin_seconds(::int32_t value);
+
+  private:
+  ::int32_t _internal_pin_seconds() const;
+  void _internal_set_pin_seconds(::int32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:NSPanelEntityState.Todo)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      3, 5, 1,
-      36, 2>
+      4, 9, 1,
+      69, 2>
       _table_;
 
   friend class ::google::protobuf::MessageLite;
@@ -2179,9 +2235,13 @@ class NSPanelEntityState_Todo final : public ::google::protobuf::Message
                           const NSPanelEntityState_Todo& from_msg);
     ::google::protobuf::RepeatedPtrField< ::NSPanelEntityState_Todo_Item > items_;
     ::google::protobuf::internal::ArenaStringPtr name_;
+    ::google::protobuf::internal::ArenaStringPtr added_sound_;
+    ::google::protobuf::internal::ArenaStringPtr reminder_sound_;
     ::int32_t todo_id_;
     ::int32_t open_count_;
     bool available_;
+    ::int32_t reminder_interval_seconds_;
+    ::int32_t pin_seconds_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -6250,6 +6310,146 @@ inline bool NSPanelEntityState_Todo::_internal_available() const {
 inline void NSPanelEntityState_Todo::_internal_set_available(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.available_ = value;
+}
+
+// string added_sound = 6;
+inline void NSPanelEntityState_Todo::clear_added_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.added_sound_.ClearToEmpty();
+}
+inline const std::string& NSPanelEntityState_Todo::added_sound() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:NSPanelEntityState.Todo.added_sound)
+  return _internal_added_sound();
+}
+template <typename Arg_, typename... Args_>
+inline PROTOBUF_ALWAYS_INLINE void NSPanelEntityState_Todo::set_added_sound(Arg_&& arg,
+                                                     Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.added_sound_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:NSPanelEntityState.Todo.added_sound)
+}
+inline std::string* NSPanelEntityState_Todo::mutable_added_sound() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  std::string* _s = _internal_mutable_added_sound();
+  // @@protoc_insertion_point(field_mutable:NSPanelEntityState.Todo.added_sound)
+  return _s;
+}
+inline const std::string& NSPanelEntityState_Todo::_internal_added_sound() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.added_sound_.Get();
+}
+inline void NSPanelEntityState_Todo::_internal_set_added_sound(const std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.added_sound_.Set(value, GetArena());
+}
+inline std::string* NSPanelEntityState_Todo::_internal_mutable_added_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.added_sound_.Mutable( GetArena());
+}
+inline std::string* NSPanelEntityState_Todo::release_added_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:NSPanelEntityState.Todo.added_sound)
+  return _impl_.added_sound_.Release();
+}
+inline void NSPanelEntityState_Todo::set_allocated_added_sound(std::string* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.added_sound_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.added_sound_.IsDefault()) {
+    _impl_.added_sound_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:NSPanelEntityState.Todo.added_sound)
+}
+
+// string reminder_sound = 7;
+inline void NSPanelEntityState_Todo::clear_reminder_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_sound_.ClearToEmpty();
+}
+inline const std::string& NSPanelEntityState_Todo::reminder_sound() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:NSPanelEntityState.Todo.reminder_sound)
+  return _internal_reminder_sound();
+}
+template <typename Arg_, typename... Args_>
+inline PROTOBUF_ALWAYS_INLINE void NSPanelEntityState_Todo::set_reminder_sound(Arg_&& arg,
+                                                     Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_sound_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:NSPanelEntityState.Todo.reminder_sound)
+}
+inline std::string* NSPanelEntityState_Todo::mutable_reminder_sound() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  std::string* _s = _internal_mutable_reminder_sound();
+  // @@protoc_insertion_point(field_mutable:NSPanelEntityState.Todo.reminder_sound)
+  return _s;
+}
+inline const std::string& NSPanelEntityState_Todo::_internal_reminder_sound() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.reminder_sound_.Get();
+}
+inline void NSPanelEntityState_Todo::_internal_set_reminder_sound(const std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_sound_.Set(value, GetArena());
+}
+inline std::string* NSPanelEntityState_Todo::_internal_mutable_reminder_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.reminder_sound_.Mutable( GetArena());
+}
+inline std::string* NSPanelEntityState_Todo::release_reminder_sound() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:NSPanelEntityState.Todo.reminder_sound)
+  return _impl_.reminder_sound_.Release();
+}
+inline void NSPanelEntityState_Todo::set_allocated_reminder_sound(std::string* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_sound_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.reminder_sound_.IsDefault()) {
+    _impl_.reminder_sound_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:NSPanelEntityState.Todo.reminder_sound)
+}
+
+// int32 reminder_interval_seconds = 8;
+inline void NSPanelEntityState_Todo::clear_reminder_interval_seconds() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_interval_seconds_ = 0;
+}
+inline ::int32_t NSPanelEntityState_Todo::reminder_interval_seconds() const {
+  // @@protoc_insertion_point(field_get:NSPanelEntityState.Todo.reminder_interval_seconds)
+  return _internal_reminder_interval_seconds();
+}
+inline void NSPanelEntityState_Todo::set_reminder_interval_seconds(::int32_t value) {
+  _internal_set_reminder_interval_seconds(value);
+  // @@protoc_insertion_point(field_set:NSPanelEntityState.Todo.reminder_interval_seconds)
+}
+inline ::int32_t NSPanelEntityState_Todo::_internal_reminder_interval_seconds() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.reminder_interval_seconds_;
+}
+inline void NSPanelEntityState_Todo::_internal_set_reminder_interval_seconds(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reminder_interval_seconds_ = value;
+}
+
+// int32 pin_seconds = 9;
+inline void NSPanelEntityState_Todo::clear_pin_seconds() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.pin_seconds_ = 0;
+}
+inline ::int32_t NSPanelEntityState_Todo::pin_seconds() const {
+  // @@protoc_insertion_point(field_get:NSPanelEntityState.Todo.pin_seconds)
+  return _internal_pin_seconds();
+}
+inline void NSPanelEntityState_Todo::set_pin_seconds(::int32_t value) {
+  _internal_set_pin_seconds(value);
+  // @@protoc_insertion_point(field_set:NSPanelEntityState.Todo.pin_seconds)
+}
+inline ::int32_t NSPanelEntityState_Todo::_internal_pin_seconds() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.pin_seconds_;
+}
+inline void NSPanelEntityState_Todo::_internal_set_pin_seconds(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.pin_seconds_ = value;
 }
 
 // -------------------------------------------------------------------

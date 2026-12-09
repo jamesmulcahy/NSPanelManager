@@ -177,6 +177,11 @@ message NSPanelEntityState {
     repeated Item items = 3; // In Home Assistant's list order, open and completed alike; at most 40
     int32 open_count = 4;    // Items still to do (status needs_action), counting any past the 40 sent
     bool available = 5;      // false: the list is unavailable in Home Assistant, or the manager can't follow it
+    // Sounds the panels in the list's rooms play (an NSPM setting of the list, not from Home Assistant).
+    string added_sound = 6;              // RTTTL played when items are added. Empty: no sound
+    string reminder_sound = 7;           // RTTTL played after reminder_interval_seconds with no change while items are open. Empty: no reminder
+    int32 reminder_interval_seconds = 8; // <= 0: 900
+    int32 pin_seconds = 9;               // How long a panel's screensaver holds the list's card when its sound plays. 0: no hold
   }
 
   oneof entity {

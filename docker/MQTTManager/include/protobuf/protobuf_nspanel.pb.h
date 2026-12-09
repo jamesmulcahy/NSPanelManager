@@ -8248,6 +8248,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
     kSoundsFieldNumber = 45,
     kScreensaverCardsFieldNumber = 51,
     kScreensaverTodoTopicsFieldNumber = 54,
+    kTodoSoundTopicsFieldNumber = 56,
     kNameFieldNumber = 1,
     kInsideTemperatureSensorMqttTopicFieldNumber = 40,
     kTzPosixFieldNumber = 46,
@@ -8278,10 +8279,11 @@ class NSPanelConfig final : public ::google::protobuf::Message
     kButton2ModeFieldNumber = 25,
     kRaiseLightLevelTo100AboveFieldNumber = 32,
     kNspanelIdFieldNumber = 33,
-    kOptimisticModeFieldNumber = 31,
-    kLockedToDefaultRoomFieldNumber = 39,
     kDefaultLightBrightessFieldNumber = 38,
     kButton1LowerTemperatureFieldNumber = 41,
+    kOptimisticModeFieldNumber = 31,
+    kLockedToDefaultRoomFieldNumber = 39,
+    kBuzzerMutedFieldNumber = 55,
     kButton1UpperTemperatureFieldNumber = 42,
     kButton2LowerTemperatureFieldNumber = 43,
     kButton2UpperTemperatureFieldNumber = 44,
@@ -8394,6 +8396,28 @@ class NSPanelConfig final : public ::google::protobuf::Message
   private:
   const ::google::protobuf::RepeatedPtrField<std::string>& _internal_screensaver_todo_topics() const;
   ::google::protobuf::RepeatedPtrField<std::string>* _internal_mutable_screensaver_todo_topics();
+
+  public:
+  // repeated string todo_sound_topics = 56;
+  int todo_sound_topics_size() const;
+  private:
+  int _internal_todo_sound_topics_size() const;
+
+  public:
+  void clear_todo_sound_topics() ;
+  const std::string& todo_sound_topics(int index) const;
+  std::string* mutable_todo_sound_topics(int index);
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void set_todo_sound_topics(int index, Arg_&& value, Args_... args);
+  std::string* add_todo_sound_topics();
+  template <typename Arg_ = const std::string&, typename... Args_>
+  void add_todo_sound_topics(Arg_&& value, Args_... args);
+  const ::google::protobuf::RepeatedPtrField<std::string>& todo_sound_topics() const;
+  ::google::protobuf::RepeatedPtrField<std::string>* mutable_todo_sound_topics();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<std::string>& _internal_todo_sound_topics() const;
+  ::google::protobuf::RepeatedPtrField<std::string>* _internal_mutable_todo_sound_topics();
 
   public:
   // string name = 1;
@@ -8744,6 +8768,26 @@ class NSPanelConfig final : public ::google::protobuf::Message
   void _internal_set_nspanel_id(::int32_t value);
 
   public:
+  // int32 default_light_brightess = 38;
+  void clear_default_light_brightess() ;
+  ::int32_t default_light_brightess() const;
+  void set_default_light_brightess(::int32_t value);
+
+  private:
+  ::int32_t _internal_default_light_brightess() const;
+  void _internal_set_default_light_brightess(::int32_t value);
+
+  public:
+  // int32 button1_lower_temperature = 41;
+  void clear_button1_lower_temperature() ;
+  ::int32_t button1_lower_temperature() const;
+  void set_button1_lower_temperature(::int32_t value);
+
+  private:
+  ::int32_t _internal_button1_lower_temperature() const;
+  void _internal_set_button1_lower_temperature(::int32_t value);
+
+  public:
   // bool optimistic_mode = 31;
   void clear_optimistic_mode() ;
   bool optimistic_mode() const;
@@ -8764,24 +8808,14 @@ class NSPanelConfig final : public ::google::protobuf::Message
   void _internal_set_locked_to_default_room(bool value);
 
   public:
-  // int32 default_light_brightess = 38;
-  void clear_default_light_brightess() ;
-  ::int32_t default_light_brightess() const;
-  void set_default_light_brightess(::int32_t value);
+  // bool buzzer_muted = 55;
+  void clear_buzzer_muted() ;
+  bool buzzer_muted() const;
+  void set_buzzer_muted(bool value);
 
   private:
-  ::int32_t _internal_default_light_brightess() const;
-  void _internal_set_default_light_brightess(::int32_t value);
-
-  public:
-  // int32 button1_lower_temperature = 41;
-  void clear_button1_lower_temperature() ;
-  ::int32_t button1_lower_temperature() const;
-  void set_button1_lower_temperature(::int32_t value);
-
-  private:
-  ::int32_t _internal_button1_lower_temperature() const;
-  void _internal_set_button1_lower_temperature(::int32_t value);
+  bool _internal_buzzer_muted() const;
+  void _internal_set_buzzer_muted(bool value);
 
   public:
   // int32 button1_upper_temperature = 42;
@@ -8829,8 +8863,8 @@ class NSPanelConfig final : public ::google::protobuf::Message
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 44, 3,
-      238, 9>
+      5, 46, 3,
+      255, 9>
       _table_;
 
   friend class ::google::protobuf::MessageLite;
@@ -8855,6 +8889,7 @@ class NSPanelConfig final : public ::google::protobuf::Message
     ::google::protobuf::RepeatedPtrField< ::NSPanelConfig_Sound > sounds_;
     ::google::protobuf::RepeatedPtrField< ::NSPanelConfig_ScreensaverCard > screensaver_cards_;
     ::google::protobuf::RepeatedPtrField<std::string> screensaver_todo_topics_;
+    ::google::protobuf::RepeatedPtrField<std::string> todo_sound_topics_;
     ::google::protobuf::internal::ArenaStringPtr name_;
     ::google::protobuf::internal::ArenaStringPtr inside_temperature_sensor_mqtt_topic_;
     ::google::protobuf::internal::ArenaStringPtr tz_posix_;
@@ -8885,10 +8920,11 @@ class NSPanelConfig final : public ::google::protobuf::Message
     int button2_mode_;
     ::int32_t raise_light_level_to_100_above_;
     ::int32_t nspanel_id_;
-    bool optimistic_mode_;
-    bool locked_to_default_room_;
     ::int32_t default_light_brightess_;
     ::int32_t button1_lower_temperature_;
+    bool optimistic_mode_;
+    bool locked_to_default_room_;
+    bool buzzer_muted_;
     ::int32_t button1_upper_temperature_;
     ::int32_t button2_lower_temperature_;
     ::int32_t button2_upper_temperature_;
@@ -10629,6 +10665,92 @@ inline ::google::protobuf::RepeatedPtrField<std::string>*
 NSPanelConfig::_internal_mutable_screensaver_todo_topics() {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return &_impl_.screensaver_todo_topics_;
+}
+
+// bool buzzer_muted = 55;
+inline void NSPanelConfig::clear_buzzer_muted() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.buzzer_muted_ = false;
+}
+inline bool NSPanelConfig::buzzer_muted() const {
+  // @@protoc_insertion_point(field_get:NSPanelConfig.buzzer_muted)
+  return _internal_buzzer_muted();
+}
+inline void NSPanelConfig::set_buzzer_muted(bool value) {
+  _internal_set_buzzer_muted(value);
+  // @@protoc_insertion_point(field_set:NSPanelConfig.buzzer_muted)
+}
+inline bool NSPanelConfig::_internal_buzzer_muted() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.buzzer_muted_;
+}
+inline void NSPanelConfig::_internal_set_buzzer_muted(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.buzzer_muted_ = value;
+}
+
+// repeated string todo_sound_topics = 56;
+inline int NSPanelConfig::_internal_todo_sound_topics_size() const {
+  return _internal_todo_sound_topics().size();
+}
+inline int NSPanelConfig::todo_sound_topics_size() const {
+  return _internal_todo_sound_topics_size();
+}
+inline void NSPanelConfig::clear_todo_sound_topics() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.todo_sound_topics_.Clear();
+}
+inline std::string* NSPanelConfig::add_todo_sound_topics() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  std::string* _s = _internal_mutable_todo_sound_topics()->Add();
+  // @@protoc_insertion_point(field_add_mutable:NSPanelConfig.todo_sound_topics)
+  return _s;
+}
+inline const std::string& NSPanelConfig::todo_sound_topics(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:NSPanelConfig.todo_sound_topics)
+  return _internal_todo_sound_topics().Get(index);
+}
+inline std::string* NSPanelConfig::mutable_todo_sound_topics(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:NSPanelConfig.todo_sound_topics)
+  return _internal_mutable_todo_sound_topics()->Mutable(index);
+}
+template <typename Arg_, typename... Args_>
+inline void NSPanelConfig::set_todo_sound_topics(int index, Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::AssignToString(
+      *_internal_mutable_todo_sound_topics()->Mutable(index),
+      std::forward<Arg_>(value), args... );
+  // @@protoc_insertion_point(field_set:NSPanelConfig.todo_sound_topics)
+}
+template <typename Arg_, typename... Args_>
+inline void NSPanelConfig::add_todo_sound_topics(Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::google::protobuf::internal::AddToRepeatedPtrField(*_internal_mutable_todo_sound_topics(),
+                               std::forward<Arg_>(value),
+                               args... );
+  // @@protoc_insertion_point(field_add:NSPanelConfig.todo_sound_topics)
+}
+inline const ::google::protobuf::RepeatedPtrField<std::string>&
+NSPanelConfig::todo_sound_topics() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:NSPanelConfig.todo_sound_topics)
+  return _internal_todo_sound_topics();
+}
+inline ::google::protobuf::RepeatedPtrField<std::string>*
+NSPanelConfig::mutable_todo_sound_topics() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable_list:NSPanelConfig.todo_sound_topics)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_todo_sound_topics();
+}
+inline const ::google::protobuf::RepeatedPtrField<std::string>&
+NSPanelConfig::_internal_todo_sound_topics() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.todo_sound_topics_;
+}
+inline ::google::protobuf::RepeatedPtrField<std::string>*
+NSPanelConfig::_internal_mutable_todo_sound_topics() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.todo_sound_topics_;
 }
 
 // -------------------------------------------------------------------

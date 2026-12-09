@@ -241,9 +241,17 @@ inline constexpr NSPanelEntityState_Todo::Impl_::Impl_(
         name_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
+        added_sound_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        reminder_sound_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
         todo_id_{0},
         open_count_{0},
         available_{false},
+        reminder_interval_seconds_{0},
+        pin_seconds_{0},
         _cached_size_{0} {}
 
 template <typename>
@@ -607,6 +615,10 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.items_),
         PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.open_count_),
         PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.available_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.added_sound_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.reminder_sound_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.reminder_interval_seconds_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelEntityState_Todo, _impl_.pin_seconds_),
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::NSPanelEntityState, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -636,7 +648,7 @@ static const ::_pbi::MigrationSchema
         {150, -1, -1, sizeof(::NSPanelEntityState_Switch)},
         {161, -1, -1, sizeof(::NSPanelEntityState_Todo_Item)},
         {175, -1, -1, sizeof(::NSPanelEntityState_Todo)},
-        {188, -1, -1, sizeof(::NSPanelEntityState)},
+        {192, -1, -1, sizeof(::NSPanelEntityState)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::_NSPanelEntityState_Light_default_instance_._instance,
@@ -653,7 +665,7 @@ static const ::_pb::Message* const file_default_instances[] = {
 };
 const char descriptor_table_protodef_protobuf_5fnspanel_5fentity_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
-    "\n\035protobuf_nspanel_entity.proto\"\374\025\n\022NSPa"
+    "\n\035protobuf_nspanel_entity.proto\"\341\026\n\022NSPa"
     "nelEntityState\022*\n\005light\030\001 \001(\0132\031.NSPanelE"
     "ntityState.LightH\000\0224\n\nthermostat\030\002 \001(\0132\036"
     ".NSPanelEntityState.ThermostatH\000\0227\n\014medi"
@@ -718,19 +730,21 @@ const char descriptor_table_protodef_protobuf_5fnspanel_5fentity_2eproto[] ABSL_
     "N\020\000\022\010\n\004OPEN\020\001\022\n\n\006CLOSED\020\002\022\013\n\007OPENING\020\003\022\013"
     "\n\007CLOSING\020\004\022\017\n\013UNAVAILABLE\020\005\0328\n\006Switch\022\021"
     "\n\tswitch_id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\r\n\005state"
-    "\030\003 \001(\010\032\343\001\n\004Todo\022\017\n\007todo_id\030\001 \001(\005\022\014\n\004name"
+    "\030\003 \001(\010\032\310\002\n\004Todo\022\017\n\007todo_id\030\001 \001(\005\022\014\n\004name"
     "\030\002 \001(\t\022,\n\005items\030\003 \003(\0132\035.NSPanelEntitySta"
     "te.Todo.Item\022\022\n\nopen_count\030\004 \001(\005\022\021\n\tavai"
-    "lable\030\005 \001(\010\032g\n\004Item\022\013\n\003uid\030\001 \001(\t\022\017\n\007summ"
-    "ary\030\002 \001(\t\022\021\n\tcompleted\030\003 \001(\010\022\014\n\004icon\030\004 \001"
-    "(\t\022\013\n\003due\030\005 \001(\003\022\023\n\013due_is_date\030\006 \001(\010B\010\n\006"
-    "entityb\006proto3"
+    "lable\030\005 \001(\010\022\023\n\013added_sound\030\006 \001(\t\022\026\n\016remi"
+    "nder_sound\030\007 \001(\t\022!\n\031reminder_interval_se"
+    "conds\030\010 \001(\005\022\023\n\013pin_seconds\030\t \001(\005\032g\n\004Item"
+    "\022\013\n\003uid\030\001 \001(\t\022\017\n\007summary\030\002 \001(\t\022\021\n\tcomple"
+    "ted\030\003 \001(\010\022\014\n\004icon\030\004 \001(\t\022\013\n\003due\030\005 \001(\003\022\023\n\013"
+    "due_is_date\030\006 \001(\010B\010\n\006entityb\006proto3"
 };
 static ::absl::once_flag descriptor_table_protobuf_5fnspanel_5fentity_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_protobuf_5fnspanel_5fentity_2eproto = {
     false,
     false,
-    2854,
+    2955,
     descriptor_table_protodef_protobuf_5fnspanel_5fentity_2eproto,
     "protobuf_nspanel_entity.proto",
     &descriptor_table_protobuf_5fnspanel_5fentity_2eproto_once,
@@ -4729,6 +4743,8 @@ inline PROTOBUF_NDEBUG_INLINE NSPanelEntityState_Todo::Impl_::Impl_(
     const Impl_& from, const ::NSPanelEntityState_Todo& from_msg)
       : items_{visibility, arena, from.items_},
         name_(arena, from.name_),
+        added_sound_(arena, from.added_sound_),
+        reminder_sound_(arena, from.reminder_sound_),
         _cached_size_{0} {}
 
 NSPanelEntityState_Todo::NSPanelEntityState_Todo(
@@ -4748,9 +4764,9 @@ NSPanelEntityState_Todo::NSPanelEntityState_Todo(
                offsetof(Impl_, todo_id_),
            reinterpret_cast<const char *>(&from._impl_) +
                offsetof(Impl_, todo_id_),
-           offsetof(Impl_, available_) -
+           offsetof(Impl_, pin_seconds_) -
                offsetof(Impl_, todo_id_) +
-               sizeof(Impl_::available_));
+               sizeof(Impl_::pin_seconds_));
 
   // @@protoc_insertion_point(copy_constructor:NSPanelEntityState.Todo)
 }
@@ -4759,6 +4775,8 @@ inline PROTOBUF_NDEBUG_INLINE NSPanelEntityState_Todo::Impl_::Impl_(
     ::google::protobuf::Arena* arena)
       : items_{visibility, arena},
         name_(arena),
+        added_sound_(arena),
+        reminder_sound_(arena),
         _cached_size_{0} {}
 
 inline void NSPanelEntityState_Todo::SharedCtor(::_pb::Arena* arena) {
@@ -4766,9 +4784,9 @@ inline void NSPanelEntityState_Todo::SharedCtor(::_pb::Arena* arena) {
   ::memset(reinterpret_cast<char *>(&_impl_) +
                offsetof(Impl_, todo_id_),
            0,
-           offsetof(Impl_, available_) -
+           offsetof(Impl_, pin_seconds_) -
                offsetof(Impl_, todo_id_) +
-               sizeof(Impl_::available_));
+               sizeof(Impl_::pin_seconds_));
 }
 NSPanelEntityState_Todo::~NSPanelEntityState_Todo() {
   // @@protoc_insertion_point(destructor:NSPanelEntityState.Todo)
@@ -4779,6 +4797,8 @@ inline void NSPanelEntityState_Todo::SharedDtor(MessageLite& self) {
   this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
   ABSL_DCHECK(this_.GetArena() == nullptr);
   this_._impl_.name_.Destroy();
+  this_._impl_.added_sound_.Destroy();
+  this_._impl_.reminder_sound_.Destroy();
   this_._impl_.~Impl_();
 }
 
@@ -4830,15 +4850,15 @@ const ::google::protobuf::internal::ClassData* NSPanelEntityState_Todo::GetClass
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<3, 5, 1, 36, 2> NSPanelEntityState_Todo::_table_ = {
+const ::_pbi::TcParseTable<4, 9, 1, 69, 2> NSPanelEntityState_Todo::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    5, 56,  // max_field_number, fast_idx_mask
+    9, 120,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294967264,  // skipmap
+    4294966784,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    5,  // num_field_entries
+    9,  // num_field_entries
     1,  // num_aux_entries
     offsetof(decltype(_table_), aux_entries),
     _class_data_.base(),
@@ -4864,6 +4884,22 @@ const ::_pbi::TcParseTable<3, 5, 1, 36, 2> NSPanelEntityState_Todo::_table_ = {
     // bool available = 5;
     {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(NSPanelEntityState_Todo, _impl_.available_), 63>(),
      {40, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.available_)}},
+    // string added_sound = 6;
+    {::_pbi::TcParser::FastUS1,
+     {50, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.added_sound_)}},
+    // string reminder_sound = 7;
+    {::_pbi::TcParser::FastUS1,
+     {58, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.reminder_sound_)}},
+    // int32 reminder_interval_seconds = 8;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelEntityState_Todo, _impl_.reminder_interval_seconds_), 63>(),
+     {64, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.reminder_interval_seconds_)}},
+    // int32 pin_seconds = 9;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(NSPanelEntityState_Todo, _impl_.pin_seconds_), 63>(),
+     {72, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.pin_seconds_)}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
     {::_pbi::TcParser::MiniParse, {}},
     {::_pbi::TcParser::MiniParse, {}},
   }}, {{
@@ -4884,12 +4920,26 @@ const ::_pbi::TcParseTable<3, 5, 1, 36, 2> NSPanelEntityState_Todo::_table_ = {
     // bool available = 5;
     {PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.available_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kBool)},
+    // string added_sound = 6;
+    {PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.added_sound_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // string reminder_sound = 7;
+    {PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.reminder_sound_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // int32 reminder_interval_seconds = 8;
+    {PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.reminder_interval_seconds_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 pin_seconds = 9;
+    {PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.pin_seconds_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
   }}, {{
     {::_pbi::TcParser::GetTable<::NSPanelEntityState_Todo_Item>()},
   }}, {{
-    "\27\0\4\0\0\0\0\0"
+    "\27\0\4\0\0\0\13\16\0\0\0\0\0\0\0\0"
     "NSPanelEntityState.Todo"
     "name"
+    "added_sound"
+    "reminder_sound"
   }},
 };
 
@@ -4902,9 +4952,11 @@ PROTOBUF_NOINLINE void NSPanelEntityState_Todo::Clear() {
 
   _impl_.items_.Clear();
   _impl_.name_.ClearToEmpty();
+  _impl_.added_sound_.ClearToEmpty();
+  _impl_.reminder_sound_.ClearToEmpty();
   ::memset(&_impl_.todo_id_, 0, static_cast<::size_t>(
-      reinterpret_cast<char*>(&_impl_.available_) -
-      reinterpret_cast<char*>(&_impl_.todo_id_)) + sizeof(_impl_.available_));
+      reinterpret_cast<char*>(&_impl_.pin_seconds_) -
+      reinterpret_cast<char*>(&_impl_.todo_id_)) + sizeof(_impl_.pin_seconds_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -4963,6 +5015,36 @@ PROTOBUF_NOINLINE void NSPanelEntityState_Todo::Clear() {
                 5, this_._internal_available(), target);
           }
 
+          // string added_sound = 6;
+          if (!this_._internal_added_sound().empty()) {
+            const std::string& _s = this_._internal_added_sound();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelEntityState.Todo.added_sound");
+            target = stream->WriteStringMaybeAliased(6, _s, target);
+          }
+
+          // string reminder_sound = 7;
+          if (!this_._internal_reminder_sound().empty()) {
+            const std::string& _s = this_._internal_reminder_sound();
+            ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+                _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "NSPanelEntityState.Todo.reminder_sound");
+            target = stream->WriteStringMaybeAliased(7, _s, target);
+          }
+
+          // int32 reminder_interval_seconds = 8;
+          if (this_._internal_reminder_interval_seconds() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<8>(
+                    stream, this_._internal_reminder_interval_seconds(), target);
+          }
+
+          // int32 pin_seconds = 9;
+          if (this_._internal_pin_seconds() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<9>(
+                    stream, this_._internal_pin_seconds(), target);
+          }
+
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
             target =
                 ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -5002,6 +5084,16 @@ PROTOBUF_NOINLINE void NSPanelEntityState_Todo::Clear() {
               total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                               this_._internal_name());
             }
+            // string added_sound = 6;
+            if (!this_._internal_added_sound().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_added_sound());
+            }
+            // string reminder_sound = 7;
+            if (!this_._internal_reminder_sound().empty()) {
+              total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                              this_._internal_reminder_sound());
+            }
             // int32 todo_id = 1;
             if (this_._internal_todo_id() != 0) {
               total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
@@ -5015,6 +5107,16 @@ PROTOBUF_NOINLINE void NSPanelEntityState_Todo::Clear() {
             // bool available = 5;
             if (this_._internal_available() != 0) {
               total_size += 2;
+            }
+            // int32 reminder_interval_seconds = 8;
+            if (this_._internal_reminder_interval_seconds() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_reminder_interval_seconds());
+            }
+            // int32 pin_seconds = 9;
+            if (this_._internal_pin_seconds() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_pin_seconds());
             }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
@@ -5034,6 +5136,12 @@ void NSPanelEntityState_Todo::MergeImpl(::google::protobuf::MessageLite& to_msg,
   if (!from._internal_name().empty()) {
     _this->_internal_set_name(from._internal_name());
   }
+  if (!from._internal_added_sound().empty()) {
+    _this->_internal_set_added_sound(from._internal_added_sound());
+  }
+  if (!from._internal_reminder_sound().empty()) {
+    _this->_internal_set_reminder_sound(from._internal_reminder_sound());
+  }
   if (from._internal_todo_id() != 0) {
     _this->_impl_.todo_id_ = from._impl_.todo_id_;
   }
@@ -5042,6 +5150,12 @@ void NSPanelEntityState_Todo::MergeImpl(::google::protobuf::MessageLite& to_msg,
   }
   if (from._internal_available() != 0) {
     _this->_impl_.available_ = from._impl_.available_;
+  }
+  if (from._internal_reminder_interval_seconds() != 0) {
+    _this->_impl_.reminder_interval_seconds_ = from._impl_.reminder_interval_seconds_;
+  }
+  if (from._internal_pin_seconds() != 0) {
+    _this->_impl_.pin_seconds_ = from._impl_.pin_seconds_;
   }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
@@ -5061,9 +5175,11 @@ void NSPanelEntityState_Todo::InternalSwap(NSPanelEntityState_Todo* PROTOBUF_RES
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   _impl_.items_.InternalSwap(&other->_impl_.items_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.name_, &other->_impl_.name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.added_sound_, &other->_impl_.added_sound_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.reminder_sound_, &other->_impl_.reminder_sound_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.available_)
-      + sizeof(NSPanelEntityState_Todo::_impl_.available_)
+      PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.pin_seconds_)
+      + sizeof(NSPanelEntityState_Todo::_impl_.pin_seconds_)
       - PROTOBUF_FIELD_OFFSET(NSPanelEntityState_Todo, _impl_.todo_id_)>(
           reinterpret_cast<char*>(&_impl_.todo_id_),
           reinterpret_cast<char*>(&other->_impl_.todo_id_));
