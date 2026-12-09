@@ -9,6 +9,7 @@
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
 #include "nspanel/nspanel.hpp"
 #include "room/room.hpp"
+#include <algorithm>
 #include <boost/bind.hpp>
 #include <cctype>
 #include <utility>
@@ -61,6 +62,7 @@ TodoEntity::TodoEntity(uint32_t todo_id) {
   this->_name = row.friendly_name;
   this->_room_id = row.room_id;
   this->_controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
+  this->_load_sound_settings();
 
   CommandManager::attach_callback(boost::bind(&TodoEntity::command_callback, this, _1));
 
@@ -76,6 +78,53 @@ TodoEntity::~TodoEntity() {
   this->_unsubscribe();
   this->_signal_entity_destroyed();
   CommandManager::detach_callback(boost::bind(&TodoEntity::command_callback, this, _1));
+}
+
+void TodoEntity::_load_sound_settings() {
+  nlohmann::json entity_data;
+  try {
+    entity_data = database_manager::database.get<database_manager::Entity>(this->_id).get_entity_data_json();
+  } catch (const std::exception &e) {
+    SPDLOG_WARN("To-do list {}::{} has unreadable entity data, using default sounds: {}", this->_id, this->_name, e.what());
+    entity_data = nlohmann::json::object();
+  }
+  auto read_string = [&](const char *key) -> std::string {
+    if (!entity_data.is_object() || !entity_data.contains(key)) {
+      return "";
+    }
+    if (!entity_data[key].is_string()) {
+      SPDLOG_WARN("To-do list {}::{} has a '{}' that is not a string. Using no sound.", this->_id, this->_name, key);
+      return "";
+    }
+    return entity_data[key].get<std::string>();
+  };
+  auto read_int = [&](const char *key, int32_t default_value, int32_t min, int32_t max) -> int32_t {
+    if (!entity_data.is_object() || !entity_data.contains(key)) {
+      return default_value;
+    }
+    const auto &value = entity_data[key];
+    if (!value.is_number_integer()) {
+      SPDLOG_WARN("To-do list {}::{} has a '{}' that is not an integer. Using {}.", this->_id, this->_name, key, default_value);
+      return default_value;
+    }
+    int64_t number = value.get<int64_t>();
+    if (number < min || number > max) {
+      int32_t clamped = static_cast<int32_t>(std::clamp<int64_t>(number, min, max));
+      SPDLOG_WARN("To-do list {}::{} has a '{}' of {}, outside {}-{}. Using {}.", this->_id, this->_name, key, number, min, max, clamped);
+      return clamped;
+    }
+    return static_cast<int32_t>(number);
+  };
+  std::string added_sound = read_string("added_sound");
+  std::string reminder_sound = read_string("reminder_sound");
+  int32_t interval = read_int("reminder_interval_minutes", 15, 1, 240);
+  int32_t pin = read_int("pin_seconds", 60, 0, 600);
+
+  std::lock_guard<std::mutex> lock_guard(this->_mutex);
+  this->_added_sound = std::move(added_sound);
+  this->_reminder_sound = std::move(reminder_sound);
+  this->_reminder_interval_minutes = interval;
+  this->_pin_seconds = pin;
 }
 
 bool TodoEntity::_load_home_assistant_config() {
@@ -128,6 +177,7 @@ void TodoEntity::reload_config() {
   auto row = database_manager::database.get<database_manager::Entity>(this->_id);
   this->_name = row.friendly_name;
   this->_room_id = row.room_id;
+  this->_load_sound_settings();
 
   std::string previous_name = this->_home_assistant_name;
   bool loaded = this->_load_home_assistant_config();
@@ -339,6 +389,10 @@ void TodoEntity::send_state_update_to_nspanel() {
     todo->set_name(this->_name);
     todo->set_available(this->_available);
     todo->set_open_count(this->_open_count);
+    todo->set_added_sound(this->_added_sound);
+    todo->set_reminder_sound(this->_reminder_sound);
+    todo->set_reminder_interval_seconds(static_cast<uint32_t>(this->_reminder_interval_minutes) * 60);
+    todo->set_pin_seconds(static_cast<uint32_t>(this->_pin_seconds));
     for (const Item &item : this->_items) {
       NSPanelEntityState_Todo_Item *proto_item = todo->add_items();
       proto_item->set_uid(item.uid);

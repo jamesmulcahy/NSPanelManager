@@ -69,6 +69,7 @@ private:
   };
 
   bool _load_home_assistant_config();
+  void _load_sound_settings();
   void _subscribe();
   void _unsubscribe();
   void _on_subscription_event(bool success, const nlohmann::json &event);
@@ -78,6 +79,12 @@ private:
   uint16_t _room_id = 0;
   MQTT_MANAGER_ENTITY_CONTROLLER _controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
   std::string _home_assistant_name;
+
+  // Sound settings from entity_data, guarded by _mutex. Defaults apply when a key is absent.
+  std::string _added_sound;
+  std::string _reminder_sound;
+  int32_t _reminder_interval_minutes = 15;
+  int32_t _pin_seconds = 60;
 
   std::mutex _mutex; // Guards everything below, the subscription callback runs on the websocket thread.
   long _subscription_handle = 0;

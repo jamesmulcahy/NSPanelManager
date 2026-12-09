@@ -417,6 +417,11 @@ void NSPanel::send_config(const char *reason) {
   for (auto &todo : (*default_room)->todos()) {
     todo_topics.push_back(todo->get_mqtt_state_topic());
   }
+  // The to-do sounds follow the same lists whether or not the screensaver has a to-do card.
+  for (size_t i = 0; i < todo_topics.size() && i < screensaver_cards::MAX_TODO_CARDS; i++) {
+    config.add_todo_sound_topics(todo_topics[i]);
+  }
+  config.set_buzzer_muted(this->_buzzer_muted);
   screensaver_cards::apply_to_config(config,
                                      this->_get_nspanel_setting_with_default("screensaver_cards", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::SCREENSAVER_CARDS)),
                                      this->_get_nspanel_setting_with_default("screensaver_base_card_seconds", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::SCREENSAVER_BASE_CARD_SECONDS)),
