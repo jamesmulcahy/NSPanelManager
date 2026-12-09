@@ -35,6 +35,56 @@ class TodoTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertLoadableByManager(todo)
         self.assertManagerReloaded(times=1)
 
+    def test_sounds_are_stored_under_the_plan_keys(self):
+        sounds = {"added_sound": "tick:d=64,o=7,b=625:b", "reminder_sound": "", "reminder_interval_minutes": 30, "pin_seconds": 0}
+        self.assertEqual(self.save(self.payload(**sounds)).status_code, 200)
+
+        todo = Entity.objects.get()
+        self.assertEqual(todo.entity_data, {"controller": "home_assistant", "home_assistant_name": "todo.alex_routine", **sounds})
+        self.assertLoadableByManager(todo)
+
+    def test_edit_keeps_sounds_that_are_not_sent(self):
+        sounds = {"added_sound": "tick:d=64,o=7,b=625:b", "reminder_interval_minutes": 20}
+        self.save(self.payload(**sounds))
+        todo = Entity.objects.get()
+
+        self.assertEqual(self.save(self.payload(id=todo.id, friendly_name="Renamed", pin_seconds=90)).status_code, 200)
+
+        todo.refresh_from_db()
+        self.assertEqual(todo.entity_data["added_sound"], "tick:d=64,o=7,b=625:b")
+        self.assertEqual(todo.entity_data["reminder_interval_minutes"], 20)
+        self.assertEqual(todo.entity_data["pin_seconds"], 90)
+        self.assertEqual(todo.entity_data["home_assistant_name"], "todo.alex_routine")
+
+    def test_existing_list_without_sounds_still_saves_and_loads(self):
+        self.save(self.payload())
+        todo = Entity.objects.get()
+        self.assertNotIn("added_sound", todo.entity_data)
+        self.assertEqual(self.save(self.payload(id=todo.id)).status_code, 200)
+
+    def test_invalid_sounds_are_rejected(self):
+        for overrides in (
+            {"added_sound": "beep"},
+            {"reminder_sound": "x:b=999:c"},
+            {"added_sound": 5},
+            {"reminder_interval_minutes": 0},
+            {"reminder_interval_minutes": 241},
+            {"reminder_interval_minutes": "15"},
+            {"reminder_interval_minutes": True},
+            {"reminder_interval_minutes": 1.5},
+            {"pin_seconds": -1},
+            {"pin_seconds": 601},
+            {"pin_seconds": None},
+        ):
+            with self.subTest(overrides=overrides):
+                self.assertEqual(self.save(self.payload(**overrides)).status_code, 400)
+        self.assertFalse(Entity.objects.exists())
+
+    def test_limits_are_inclusive(self):
+        for overrides in ({"reminder_interval_minutes": 1, "pin_seconds": 0}, {"reminder_interval_minutes": 240, "pin_seconds": 600}):
+            with self.subTest(overrides=overrides):
+                self.assertEqual(self.save(self.payload(id=None, **overrides)).status_code, 200)
+
     def test_only_home_assistant(self):
         for controller in ("openhab", "nspm", ""):
             with self.subTest(controller=controller):
