@@ -28,6 +28,7 @@ from .entity_data import (
     build_thermostat_entity_data,
 )
 from . import room_layout
+from .rest_v2 import rtttl
 from .apps import send_mqttmanager_reload_command
 from .models import Entity, LightState, NSPanel, RelayGroup, Room, Scene, Settings
 
@@ -1195,6 +1196,41 @@ def entities_todos(request):
     return JsonResponse({"status": "error", "error": "Unsupported method"}, status=405)
 
 
+# The to-do sounds (TODO_SOUNDS_PLAN.md 3.1): key -> (kind, minimum, maximum). Optional in the payload; a key that
+# isn't sent keeps its stored value (or stays absent, which the manager reads as the default).
+TODO_SOUND_SETTINGS = {
+    "added_sound": ("rtttl", None, None),
+    "reminder_sound": ("rtttl", None, None),
+    "reminder_interval_minutes": ("int", 1, 240),
+    "pin_seconds": ("int", 0, 600),
+}
+
+
+def get_todo_sound_settings(data):
+    """The to-do sound settings sent in data, validated. Returns (settings, error message or None)."""
+    settings = {}
+    for key, (kind, minimum, maximum) in TODO_SOUND_SETTINGS.items():
+        if key not in data:
+            continue
+        value = data[key]
+        if kind == "rtttl":
+            if not isinstance(value, str):
+                return {}, f"{key} must be a string."
+            value = value.strip()
+            try:
+                if value:
+                    rtttl.parse(value)
+            except rtttl.RtttlError as error:
+                return {}, f"{key}: {error}"
+        else:
+            if isinstance(value, bool) or not isinstance(value, int):
+                return {}, f"{key} must be a whole number."
+            if not minimum <= value <= maximum:
+                return {}, f"{key} must be {minimum} to {maximum}."
+        settings[key] = value
+    return settings, None
+
+
 def put_todo_entity(request):
     try:
         required_fields = ["room_id", "controller", "friendly_name", "home_assistant_name"]
@@ -1219,6 +1255,10 @@ def put_todo_entity(request):
         if not friendly_name:
             return JsonResponse({"status": "error", "message": "friendly_name must not be empty."}, status=400)
 
+        sound_settings, sound_error = get_todo_sound_settings(data)
+        if sound_error:
+            return JsonResponse({"status": "error", "message": sound_error}, status=400)
+
         try:
             room_id = int(data["room_id"])
             todo_id = int(data["id"]) if data.get("id") else None
@@ -1242,8 +1282,10 @@ def put_todo_entity(request):
         new_todo.friendly_name = friendly_name
         new_todo.room = room
         new_todo.entity_data = {
+            **(new_todo.entity_data or {}),
             "controller": data["controller"],
             "home_assistant_name": home_assistant_name,
+            **sound_settings,
         }
         place_new_row(new_todo, room, data)
         new_todo.save()

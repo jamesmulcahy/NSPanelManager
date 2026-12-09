@@ -5,9 +5,11 @@
 //   * Blank: no sound. Except "scene activated": a scene press then plays the touch sound, like any press.
 //   * RTTTL the panel can't parse: no sound (the API rejects it, see web/rest_v2/rtttl.py).
 
+import { BLANK, CUSTOM, choiceForPresets, type Preset } from "../common/RtttlSoundField";
+
 export type BuzzerSetting = "buzzer_sound_touch" | "buzzer_sound_scene_activated" | "buzzer_sound_scene_saved" | "buzzer_sound_timer_fired";
 
-export type Preset = { id: string; name: string; rtttl: string };
+export type { Preset };
 
 export const PRESETS = {
   tick: { id: "tick", name: "Tick", rtttl: "tick:d=64,o=7,b=625:b" },
@@ -68,13 +70,9 @@ export const BUZZER_EVENTS: readonly BuzzerEvent[] = [
   },
 ];
 
-export const BLANK = "blank";
-export const CUSTOM = "custom";
+export { BLANK, CUSTOM };
 
 /** The dropdown choice for a stored value: BLANK, CUSTOM or a preset id. */
 export function choiceFor(event: BuzzerEvent, rtttl: string): string {
-  if (rtttl === "") {
-    return BLANK;
-  }
-  return event.presets.find((preset) => preset.rtttl === rtttl)?.id ?? CUSTOM;
+  return choiceForPresets(event.presets, rtttl);
 }

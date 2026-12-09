@@ -2,12 +2,29 @@ import Select, { type OptionProps } from "react-select";
 import { type ClassNamesConfig, type GroupBase } from "react-select";
 import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStore";
 import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { parseRtttl } from "../../../lib/rtttl";
+import { useRtttlPlayer } from "../../../lib/rtttlPlayer";
+import { PiezoToggle, RtttlSoundField, type Preset } from "../../common/RtttlSoundField";
+import { PRESETS } from "../../SettingsPage/buzzer";
 import { Notify } from "../..//NSPanelToastContainer";
+
+// The to-do sounds (TODO_SOUNDS_PLAN.md 3.1). Blank sound = silent. The server checks the same limits.
+export const TODO_SOUND_DEFAULTS = { added_sound: "", reminder_sound: "", reminder_interval_minutes: 15, pin_seconds: 60 };
+
+const rtttlSound = z.string().superRefine((value, context) => {
+  const result = value === "" ? null : parseRtttl(value);
+  if (result && !result.ok) {
+    context.addIssue({ code: "custom", message: result.error });
+  }
+});
+
+const ADDED_PRESETS: readonly Preset[] = [PRESETS.chime, PRESETS.confirm, PRESETS.rising, PRESETS.saved, PRESETS.tick, PRESETS.pip];
+const REMINDER_PRESETS: readonly Preset[] = [PRESETS.rising, PRESETS.chime, PRESETS.confirm, PRESETS.saved, PRESETS.tick, PRESETS.pip];
 
 const schema = z.object({
   id: z.number().nullable(),
@@ -17,6 +34,10 @@ const schema = z.object({
   friendly_name: z.string().min(1),
   controller: z.string(),
   home_assistant_name: z.string().min(1),
+  added_sound: rtttlSound,
+  reminder_sound: rtttlSound,
+  reminder_interval_minutes: z.number().int().min(1).max(240),
+  pin_seconds: z.number().int().min(0).max(600),
 });
 export type TodoFormData = z.infer<typeof schema>;
 
@@ -52,14 +73,7 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
   /** Where a new entity goes in a custom-ordered room (D13). Only sent when the room asks. */
   placement?: "group" | "end";
 }) => {
-  const {
-    handleSubmit,
-    register,
-    reset,
-    getValues,
-    setValue,
-    formState: { isValid },
-  } = useForm<TodoFormData>({
+  const form = useForm<TodoFormData>({
     resolver: zodResolver(schema),
     mode: "onChange",
     defaultValues: {
@@ -69,8 +83,19 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
       entity_type: "todo",
       room_id: room_id,
       home_assistant_name: "",
+      ...TODO_SOUND_DEFAULTS,
     },
   });
+  const player = useRtttlPlayer();
+  const [piezo, setPiezo] = useState(true);
+  const {
+    handleSubmit,
+    register,
+    reset,
+    getValues,
+    setValue,
+    formState: { isValid },
+  } = form;
 
   function getCookie(name: string) {
     let cookieValue = "";
@@ -90,7 +115,8 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
   useEffect(() => {
     if (id != null) {
       const entityData = useRoomEntitiesStore.getState().entities.find((entity) => entity.id == id);
-      reset(entityData);
+      // Lists saved before the sounds existed have none of these keys.
+      reset(entityData ? { ...TODO_SOUND_DEFAULTS, ...entityData } : entityData);
     }
   }, [id, useRoomEntitiesStore.getState().entities]);
 
@@ -190,6 +216,30 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
           </>
         )}
       </div>
+
+      <FormProvider {...form}>
+        <fieldset className="mt-4">
+          <legend className="block mb-1 text-sm font-medium">Sounds</legend>
+          <p className="mb-2 text-sm opacity-80">Sounds play on the panels of the rooms this list is in. Leave a sound empty for silence.</p>
+          <RtttlSoundField name="added_sound" label="When items are added" hint="Played when new items appear on the list." blankLabel="Off" presets={ADDED_PRESETS} player={player} piezo={piezo} />
+          <RtttlSoundField name="reminder_sound" label="Reminder" hint="Played when the list has open items and nothing has changed for a while." blankLabel="Off" presets={REMINDER_PRESETS} player={player} piezo={piezo} />
+          <PiezoToggle piezo={piezo} onChange={setPiezo} />
+          <div className="flex flex-wrap gap-4 mt-2">
+            <div>
+              <label htmlFor="todo_reminder_interval_minutes" className="block mb-1 text-sm font-medium">
+                Remind after (minutes without progress)
+              </label>
+              <input id="todo_reminder_interval_minutes" type="number" min={1} max={240} step={1} className="input" {...register("reminder_interval_minutes", { valueAsNumber: true })} />
+            </div>
+            <div>
+              <label htmlFor="todo_pin_seconds" className="block mb-1 text-sm font-medium">
+                Hold the list's screensaver card for (seconds, 0 = don't)
+              </label>
+              <input id="todo_pin_seconds" type="number" min={0} max={600} step={1} className="input" {...register("pin_seconds", { valueAsNumber: true })} />
+            </div>
+          </div>
+        </fieldset>
+      </FormProvider>
 
       <div className="flex mt-4 justify-end items-center">
         <button type="submit" className="btn btn-info" disabled={!isValid}>
