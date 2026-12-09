@@ -555,6 +555,56 @@ TEST_F(NSPanelTest, todo_card_follows_the_lists_in_the_panels_room) {
   EXPECT_EQ(config->screensaver_todo_topics(1), (*list_b)->get_mqtt_state_topic());
 }
 
+TEST_F(NSPanelTest, todo_sound_topics_follow_the_rooms_lists_without_a_todo_card) {
+  OnExit unload{[] { load_todos_and_rooms(); }};
+  nlohmann::json data = {{"controller", "home_assistant"}, {"home_assistant_name", "todo.a"}};
+  ScopedEntity second("todo", "Second list", data, panel_rooms().room_id, 1);
+  ScopedEntity first("todo", "First list", data, panel_rooms().room_id, 0);
+  ScopedEntity fourth("todo", "Fourth list", data, panel_rooms().room_id, 3);
+  ScopedEntity third("todo", "Third list", data, panel_rooms().room_id, 2);
+  ScopedEntity elsewhere("todo", "Other room", data, panel_rooms().other_room_id);
+  load_todos_and_rooms();
+
+  for (const char *cards : {"", "calendar:10", "calendar:10,todo:15"}) {
+    set_panel_setting("screensaver_cards", cards);
+    load_panel();
+    auto config = last_published_config();
+    ASSERT_TRUE(config.has_value());
+    ASSERT_EQ(config->todo_sound_topics_size(), 3) << cards; // The first three, in room order.
+    int expected[] = {first.id, second.id, third.id};
+    for (int i = 0; i < 3; i++) {
+      auto list = EntityManager::get_entity_by_id<TodoEntity>(MQTT_MANAGER_ENTITY_TYPE::TODO, expected[i]);
+      ASSERT_TRUE(list);
+      EXPECT_EQ(config->todo_sound_topics(i), (*list)->get_mqtt_state_topic()) << cards;
+    }
+  }
+}
+
+TEST_F(NSPanelTest, no_todo_sound_topics_when_the_panels_room_has_no_lists) {
+  load_panel();
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_EQ(config->todo_sound_topics_size(), 0);
+}
+
+TEST_F(NSPanelTest, buzzer_muted_in_the_config_follows_the_mute_switch) {
+  load_panel();
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_FALSE(config->buzzer_muted());
+
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/buzzer_mute_cmd", "1");
+  config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_TRUE(config->buzzer_muted());
+  EXPECT_EQ(config->sounds_size(), 0);
+
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/buzzer_mute_cmd", "0");
+  config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_FALSE(config->buzzer_muted());
+}
+
 TEST_F(NSPanelTest, todo_card_is_dropped_without_a_warning_when_the_panels_room_has_no_lists) {
   set_panel_setting("screensaver_cards", "todo:15,calendar:10");
   ScopedErrorLog log(spdlog::level::warn);

@@ -115,6 +115,119 @@ TEST_F(TodoTest, loads_config_and_publishes_an_unavailable_state_until_home_assi
   EXPECT_EQ(state->items_size(), 0);
 }
 
+namespace {
+void set_entity_data(int id, const nlohmann::json &data) {
+  auto entity = database_manager::database.get<database_manager::Entity>(id);
+  entity.entity_data = data.dump();
+  database_manager::database.update(entity);
+}
+} // namespace
+
+TEST_F(TodoTest, sound_settings_default_when_the_keys_are_absent) {
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->added_sound(), "");
+  EXPECT_EQ(state->reminder_sound(), "");
+  EXPECT_EQ(state->reminder_interval_seconds(), 15u * 60);
+  EXPECT_EQ(state->pin_seconds(), 60u);
+}
+
+TEST_F(TodoTest, sound_settings_are_on_every_published_state) {
+  nlohmann::json data = django_todo_data("todo.alex_routine");
+  data["added_sound"] = "add:d=8,o=6,b=200:c,e";
+  data["reminder_sound"] = "rem:d=4,o=5,b=100:g";
+  data["reminder_interval_minutes"] = 30;
+  data["pin_seconds"] = 0;
+  set_entity_data(row->id, data);
+  todo->reload_config(); // As saving the entity in the web UI does.
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_FALSE(state->available());
+  EXPECT_EQ(state->added_sound(), "add:d=8,o=6,b=200:c,e");
+  EXPECT_EQ(state->reminder_sound(), "rem:d=4,o=5,b=100:g");
+  EXPECT_EQ(state->reminder_interval_seconds(), 1800u);
+  EXPECT_EQ(state->pin_seconds(), 0u);
+
+  receive_items({item("a", "One")});
+  state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->available());
+  EXPECT_EQ(state->added_sound(), "add:d=8,o=6,b=200:c,e");
+  EXPECT_EQ(state->reminder_interval_seconds(), 1800u);
+  EXPECT_EQ(state->pin_seconds(), 0u);
+}
+
+TEST_F(TodoTest, saving_new_sound_settings_republishes_an_available_list_without_resubscribing) {
+  receive_items({item("a", "One")});
+  long handle = todo->get_subscription_handle();
+  nlohmann::json data = django_todo_data("todo.alex_routine");
+  data["reminder_interval_minutes"] = 5;
+  set_entity_data(row->id, data);
+  nspm_test::mqtt_published_to(todo->get_mqtt_state_topic());
+  todo->reload_config();
+
+  EXPECT_EQ(todo->get_subscription_handle(), handle);
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->available());
+  ASSERT_EQ(state->items_size(), 1);
+  EXPECT_EQ(state->reminder_interval_seconds(), 300u);
+}
+
+TEST_F(TodoTest, sound_settings_of_the_wrong_type_fall_back_to_the_defaults) {
+  nlohmann::json data = django_todo_data("todo.alex_routine");
+  data["added_sound"] = 5;
+  data["reminder_sound"] = nlohmann::json::array();
+  data["reminder_interval_minutes"] = "ten";
+  data["pin_seconds"] = 1.5;
+  set_entity_data(row->id, data);
+  todo->reload_config();
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->added_sound(), "");
+  EXPECT_EQ(state->reminder_sound(), "");
+  EXPECT_EQ(state->reminder_interval_seconds(), 15u * 60);
+  EXPECT_EQ(state->pin_seconds(), 60u);
+}
+
+TEST_F(TodoTest, out_of_range_sound_settings_are_clamped) {
+  nlohmann::json data = django_todo_data("todo.alex_routine");
+  data["reminder_interval_minutes"] = 0;
+  data["pin_seconds"] = 100000;
+  set_entity_data(row->id, data);
+  todo->reload_config();
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->reminder_interval_seconds(), 60u);
+  EXPECT_EQ(state->pin_seconds(), 600u);
+
+  data["reminder_interval_minutes"] = 9999;
+  data["pin_seconds"] = -3;
+  set_entity_data(row->id, data);
+  todo->reload_config();
+  state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->reminder_interval_seconds(), 240u * 60);
+  EXPECT_EQ(state->pin_seconds(), 0u);
+}
+
+TEST_F(TodoTest, an_available_state_always_has_the_items_home_assistant_sent) {
+  // The panel takes the first state it sees as its baseline, so no state may say available with a partial list.
+  for (const auto &message : nspm_test::mqtt_published_to(todo->get_mqtt_state_topic())) {
+    NSPanelEntityState state;
+    ASSERT_TRUE(state.ParseFromString(message.payload));
+    EXPECT_FALSE(state.todo().available());
+  }
+  receive_items({item("a", "One"), item("b", "Two")});
+  todo->reload_config(); // Saving the list in the web UI.
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->available());
+  EXPECT_EQ(state->items_size(), 2);
+}
+
 TEST_F(TodoTest, subscribes_to_the_list) {
   auto sent = HomeAssistantManager::test_take_sent_messages();
   bool found = false;
