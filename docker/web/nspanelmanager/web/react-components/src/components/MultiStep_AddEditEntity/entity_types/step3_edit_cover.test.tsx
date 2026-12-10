@@ -7,6 +7,8 @@ import { useRoomEntitiesStore, type IEntityOrSceneData } from "../../../stores/R
 import { Notify } from "../../NSPanelToastContainer";
 
 vi.mock("../../NSPanelToastContainer", () => ({ Notify: vi.fn() }));
+// The room lookup behind the name suggestion is covered in useNameSuggestion.test.tsx; these tests count every fetch.
+vi.mock("../useNameSuggestion", () => ({ useNameSuggestion: () => () => {} }));
 
 const home_assistant_entities = [
   {

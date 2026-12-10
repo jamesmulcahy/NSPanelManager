@@ -8,6 +8,7 @@ import z from "zod";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect } from "react";
 import { Notify } from "../../NSPanelToastContainer";
+import { useNameSuggestion } from "../useNameSuggestion";
 
 const schema = z
   .object({
@@ -115,6 +116,7 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
     handleSubmit,
     register,
     reset,
+    getValues,
     setValue,
     watch,
     formState: { isValid, errors },
@@ -122,6 +124,13 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
     resolver: zodResolver(schema),
     mode: "onChange",
     defaultValues: defaultValues,
+  });
+  const suggestName = useNameSuggestion({
+    room_id,
+    controller,
+    id,
+    getName: () => getValues("friendly_name"),
+    setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
   });
 
   const home_assistant_name = watch("home_assistant_name");
@@ -206,24 +215,14 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
       <input type="hidden" {...register("room_id")} />
 
       <div className="w-full">
-        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
-          <div className="w-full">
-            <label htmlFor="add_new_cover_name" className="block mb-2 text-sm font-medium">
-              Name
-            </label>
-            <div className="flex flex-row-reverse">
-              <input className={text_input_class} type="text" id="add_new_cover_name" {...register("friendly_name")} required />
-            </div>
-          </div>
-        </div>
-
         {controller == "home_assistant" && (
-          <>
+          <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
             <Select<IOptionType>
               options={useAvailableEntitiesStore.getState().home_assistant_options.filter((option) => option.value.startsWith("cover."))}
               classNames={classNames}
               onChange={(newValue) => {
+                suggestName(newValue);
                 setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true });
               }}
               unstyled
@@ -238,8 +237,19 @@ const MultiStep_AddEditEntity_Step3_Cover = ({
               </span>
             )}
             {errors.home_assistant_name && <span className="block mt-1 text-xs text-error">Select a Home Assistant cover entity.</span>}
-          </>
+          </div>
         )}
+
+        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
+          <div className="w-full">
+            <label htmlFor="add_new_cover_name" className="block mb-2 text-sm font-medium">
+              Name
+            </label>
+            <div className="flex flex-row-reverse">
+              <input className={text_input_class} type="text" id="add_new_cover_name" {...register("friendly_name")} required />
+            </div>
+          </div>
+        </div>
 
         {controller == "openhab" && (
           <>
