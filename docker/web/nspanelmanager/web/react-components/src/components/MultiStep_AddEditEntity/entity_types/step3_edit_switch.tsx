@@ -8,6 +8,7 @@ import z from "zod";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect } from "react";
 import { Notify } from "../..//NSPanelToastContainer";
+import { useNameSuggestion } from "../useNameSuggestion";
 
 const schema = z.object({
   id: z.number().nullable(),
@@ -71,6 +72,13 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
       openhab_item_switch: "",
       home_assistant_name: "",
     },
+  });
+  const suggestName = useNameSuggestion({
+    room_id,
+    controller,
+    id,
+    getName: () => getValues("friendly_name"),
+    setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
   });
 
   function getCookie(name: string) {
@@ -136,26 +144,8 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
       <input type="hidden" {...register("room_id")} />
 
       <div className="w-full">
-        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
-          {/* Name */}
-          <div className="w-full">
-            <label htmlFor="add_new_switch_name" className="block mb-2 text-sm font-medium">
-              Name
-            </label>
-            <div className="flex flex-row-reverse">
-              <input
-                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
-                type="text"
-                id="add_new_switch_name"
-                {...register("friendly_name")}
-                required
-              />
-            </div>
-          </div>
-        </div>
-
         {controller == "home_assistant" && (
-          <>
+          <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
             <Select<IOptionType>
               options={useAvailableEntitiesStore
@@ -163,6 +153,7 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
                 .home_assistant_options.filter((option) => option.value.startsWith("switch.") || option.value.startsWith("input_boolean."))}
               classNames={classNames}
               onChange={(newValue) => {
+                suggestName(newValue);
                 setValue("home_assistant_name", newValue ? newValue.value : "");
               }}
               unstyled
@@ -188,8 +179,26 @@ const MultiStep_AddEditEntity_Step3_Switch = ({
                 }),
               }}
             />
-          </>
+          </div>
         )}
+
+        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
+          {/* Name */}
+          <div className="w-full">
+            <label htmlFor="add_new_switch_name" className="block mb-2 text-sm font-medium">
+              Name
+            </label>
+            <div className="flex flex-row-reverse">
+              <input
+                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
+                type="text"
+                id="add_new_switch_name"
+                {...register("friendly_name")}
+                required
+              />
+            </div>
+          </div>
+        </div>
 
         {controller == "openhab" && (
           <>

@@ -8,6 +8,7 @@ import z from "zod";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { useEffect, useState, useRef } from "react";
 import { Notify } from "../../NSPanelToastContainer";
+import { useNameSuggestion } from "../useNameSuggestion";
 
 const schema = z.object({
   id: z.number().nullable(),
@@ -296,6 +297,13 @@ const MultiStep_AddEditEntity_Step3_Thermostat = ({
       swingh_modes: [],
     },
   });
+  const suggestName = useNameSuggestion({
+    room_id,
+    controller,
+    id,
+    getName: () => getValues("friendly_name"),
+    setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
+  });
   const { entities } = useRoomEntitiesStore.getState();
   void watch("use_current_temperature");
 
@@ -470,6 +478,49 @@ const MultiStep_AddEditEntity_Step3_Thermostat = ({
       <input type="hidden" {...register("room_id")} />
 
       <div className="w-full">
+        {controller == "home_assistant" && (
+          <div className="mb-4">
+            <div>
+              <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
+              <Select<IOptionType>
+                options={useAvailableEntitiesStore.getState().home_assistant_options.filter((option) => option.value.startsWith("climate."))}
+                classNames={classNames}
+                onChange={(newValue) => {
+                  suggestName(newValue);
+                  setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true, shouldDirty: true });
+                }}
+                unstyled
+                components={select_components}
+                value={useAvailableEntitiesStore.getState().home_assistant_options.find((option) => option.value === getValues("home_assistant_name"))}
+                styles={{
+                  input: (base) => ({
+                    ...base,
+                    "input:focus": {
+                      boxShadow: "none",
+                    },
+                  }),
+                  // On mobile, the label will truncate automatically, so we want to
+                  // override that behaviour.
+                  multiValueLabel: (base) => ({
+                    ...base,
+                    whiteSpace: "normal",
+                    overflow: "visible",
+                  }),
+                  control: (base) => ({
+                    ...base,
+                    transition: "none",
+                  }),
+                }}
+              />
+            </div>
+            <div className="mt-1">
+              <button type="button" onClick={loadHaEntitySettings} className="btn btn-xs w-full btn-info">
+                Load settings from HA entity
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
           {/* Name */}
           <div className="w-full">
@@ -531,48 +582,6 @@ const MultiStep_AddEditEntity_Step3_Thermostat = ({
             </button>
           </div>
         </div>
-
-        {controller == "home_assistant" && (
-          <div className="mb-4">
-            <div>
-              <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
-              <Select<IOptionType>
-                options={useAvailableEntitiesStore.getState().home_assistant_options.filter((option) => option.value.startsWith("climate."))}
-                classNames={classNames}
-                onChange={(newValue) => {
-                  setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true, shouldDirty: true });
-                }}
-                unstyled
-                components={select_components}
-                value={useAvailableEntitiesStore.getState().home_assistant_options.find((option) => option.value === getValues("home_assistant_name"))}
-                styles={{
-                  input: (base) => ({
-                    ...base,
-                    "input:focus": {
-                      boxShadow: "none",
-                    },
-                  }),
-                  // On mobile, the label will truncate automatically, so we want to
-                  // override that behaviour.
-                  multiValueLabel: (base) => ({
-                    ...base,
-                    whiteSpace: "normal",
-                    overflow: "visible",
-                  }),
-                  control: (base) => ({
-                    ...base,
-                    transition: "none",
-                  }),
-                }}
-              />
-            </div>
-            <div className="mt-1">
-              <button type="button" onClick={loadHaEntitySettings} className="btn btn-xs w-full btn-info">
-                Load settings from HA entity
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Temperature */}
         {controller == "openhab" && (

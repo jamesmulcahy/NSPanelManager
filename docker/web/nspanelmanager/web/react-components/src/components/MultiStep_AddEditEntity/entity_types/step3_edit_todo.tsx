@@ -12,6 +12,7 @@ import { useRtttlPlayer } from "../../../lib/rtttlPlayer";
 import { PiezoToggle, RtttlSoundField, type Preset } from "../../common/RtttlSoundField";
 import { PRESETS } from "../../SettingsPage/buzzer";
 import { Notify } from "../..//NSPanelToastContainer";
+import { useNameSuggestion } from "../useNameSuggestion";
 
 // The to-do sounds (TODO_SOUNDS_PLAN.md 3.1). Blank sound = silent. The server checks the same limits.
 export const TODO_SOUND_DEFAULTS = { added_sound: "", reminder_sound: "", reminder_interval_minutes: 15, pin_seconds: 60 };
@@ -96,6 +97,13 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
     setValue,
     formState: { isValid },
   } = form;
+  const suggestName = useNameSuggestion({
+    room_id,
+    controller,
+    id,
+    getName: () => getValues("friendly_name"),
+    setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
+  });
 
   function getCookie(name: string) {
     let cookieValue = "";
@@ -161,26 +169,8 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
       <input type="hidden" {...register("room_id")} />
 
       <div className="w-full">
-        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
-          {/* Name */}
-          <div className="w-full">
-            <label htmlFor="add_new_todo_name" className="block mb-2 text-sm font-medium">
-              Name
-            </label>
-            <div className="flex flex-row-reverse">
-              <input
-                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
-                type="text"
-                id="add_new_todo_name"
-                {...register("friendly_name")}
-                required
-              />
-            </div>
-          </div>
-        </div>
-
         {controller == "home_assistant" && (
-          <>
+          <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
             <Select<IOptionType>
               options={useAvailableEntitiesStore
@@ -188,6 +178,7 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
                 .home_assistant_options.filter((option) => option.value.startsWith("todo."))}
               classNames={classNames}
               onChange={(newValue) => {
+                suggestName(newValue);
                 setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true });
               }}
               unstyled
@@ -213,8 +204,27 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
                 }),
               }}
             />
-          </>
+          </div>
         )}
+
+        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
+          {/* Name */}
+          <div className="w-full">
+            <label htmlFor="add_new_todo_name" className="block mb-2 text-sm font-medium">
+              Name
+            </label>
+            <div className="flex flex-row-reverse">
+              <input
+                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
+                type="text"
+                id="add_new_todo_name"
+                {...register("friendly_name")}
+                required
+              />
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <FormProvider {...form}>

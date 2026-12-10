@@ -9,6 +9,7 @@ import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
 import { Notify } from "../../NSPanelToastContainer";
 import { useRoomLayout } from "../../RoomPage/roomLayout";
+import { useNameSuggestion } from "../useNameSuggestion";
 
 const schema = z.object({
   id: z.number().nullable(),
@@ -89,6 +90,13 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       openhab_item_switch: "",
       openhab_item_rgb: "",
     },
+  });
+  const suggestName = useNameSuggestion({
+    room_id,
+    controller,
+    id,
+    getName: () => getValues("friendly_name"),
+    setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
   });
 
   const light_group = watch("light_group") ?? "";
@@ -179,33 +187,18 @@ const MultiStep_AddEditEntity_Step3_Light = ({
       <input type="hidden" {...register("room_id")} />
 
       <div className="w-full">
-        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
-          {/* Name */}
-          <div className="w-full">
-            <label htmlFor="add_new_light_name" className="block mb-2 text-sm font-medium">
-              Name
-            </label>
-            <div className="flex flex-row-reverse">
-              <input
-                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
-                type="text"
-                id="add_new_light_name"
-                {...register("friendly_name")}
-                required
-              />
-            </div>
-          </div>
-        </div>
-
         {controller == "home_assistant" && (
-          <>
+          <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Home Assistant entity</label>
             <Select<IOptionType>
               options={useAvailableEntitiesStore
                 .getState()
                 .home_assistant_options.filter((option) => option.value.startsWith("light.") || option.value.startsWith("switch."))}
               classNames={classNames}
-              onChange={(newValue) => setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true, shouldDirty: true })}
+              onChange={(newValue) => {
+                setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true, shouldDirty: true });
+                suggestName(newValue);
+              }}
               unstyled
               components={select_components}
               value={useAvailableEntitiesStore.getState().home_assistant_options.find((option) => option.value === getValues("home_assistant_name"))}
@@ -229,8 +222,26 @@ const MultiStep_AddEditEntity_Step3_Light = ({
                 }),
               }}
             />
-          </>
+          </div>
         )}
+
+        <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
+          {/* Name */}
+          <div className="w-full">
+            <label htmlFor="add_new_light_name" className="block mb-2 text-sm font-medium">
+              Name
+            </label>
+            <div className="flex flex-row-reverse">
+              <input
+                className="outline-none bg-base-300 border-neutral rounded-md border focus:ring-0 focus:border-accent block flex-1 min-w-0 w-full text-sm p-2.5 peer/search_text"
+                type="text"
+                id="add_new_light_name"
+                {...register("friendly_name")}
+                required
+              />
+            </div>
+          </div>
+        </div>
 
         <fieldset className="fieldset mt-4">
           <input type="hidden" {...register("controlled_by_nspanel_main_page")} />
