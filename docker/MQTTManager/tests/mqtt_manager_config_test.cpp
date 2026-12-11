@@ -49,3 +49,49 @@ TEST(MqttManagerConfigTest, populate_defaults_adds_missing_known_settings) {
 
   EXPECT_EQ(setting_value("calendar_max_events"), "5");
 }
+
+TEST(MqttManagerConfigTest, parse_log_level_knows_every_level) {
+  EXPECT_EQ(MqttManagerConfig::parse_log_level("error"), spdlog::level::err);
+  EXPECT_EQ(MqttManagerConfig::parse_log_level("warning"), spdlog::level::warn);
+  EXPECT_EQ(MqttManagerConfig::parse_log_level("info"), spdlog::level::info);
+  EXPECT_EQ(MqttManagerConfig::parse_log_level("debug"), spdlog::level::debug);
+  EXPECT_EQ(MqttManagerConfig::parse_log_level("trace"), spdlog::level::trace);
+}
+
+TEST(MqttManagerConfigTest, parse_log_level_rejects_unknown_values) {
+  EXPECT_FALSE(MqttManagerConfig::parse_log_level("").has_value());
+  EXPECT_FALSE(MqttManagerConfig::parse_log_level("verbose").has_value());
+  EXPECT_FALSE(MqttManagerConfig::parse_log_level("INFO").has_value());
+}
+
+TEST(MqttManagerConfigTest, resolve_log_level_uses_db_without_env) {
+  auto resolved = MqttManagerConfig::resolve_log_level(nullptr, "info");
+  EXPECT_EQ(resolved.level, spdlog::level::info);
+  EXPECT_STREQ(resolved.source, "db");
+  EXPECT_FALSE(resolved.value_was_unknown);
+}
+
+TEST(MqttManagerConfigTest, resolve_log_level_env_wins_over_db) {
+  auto resolved = MqttManagerConfig::resolve_log_level("error", "trace");
+  EXPECT_EQ(resolved.level, spdlog::level::err);
+  EXPECT_STREQ(resolved.source, "env");
+  EXPECT_FALSE(resolved.value_was_unknown);
+}
+
+TEST(MqttManagerConfigTest, resolve_log_level_empty_env_is_ignored) {
+  auto resolved = MqttManagerConfig::resolve_log_level("", "warning");
+  EXPECT_EQ(resolved.level, spdlog::level::warn);
+  EXPECT_STREQ(resolved.source, "db");
+}
+
+TEST(MqttManagerConfigTest, resolve_log_level_unknown_falls_back_to_debug) {
+  auto from_db = MqttManagerConfig::resolve_log_level(nullptr, "loud");
+  EXPECT_EQ(from_db.level, spdlog::level::debug);
+  EXPECT_TRUE(from_db.value_was_unknown);
+
+  // An unknown env value is not rescued by a valid DB value: the env var is what was asked for.
+  auto from_env = MqttManagerConfig::resolve_log_level("loud", "error");
+  EXPECT_EQ(from_env.level, spdlog::level::debug);
+  EXPECT_STREQ(from_env.source, "env");
+  EXPECT_TRUE(from_env.value_was_unknown);
+}

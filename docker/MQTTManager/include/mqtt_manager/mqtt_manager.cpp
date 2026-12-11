@@ -9,6 +9,7 @@
 #include <cstring>
 #include <exception>
 #include <fstream>
+#include <future>
 #include <google/protobuf/message.h>
 #include <iostream>
 #include <metrics/drop_log_limiter.hpp>
@@ -118,6 +119,29 @@ void MQTT_Manager::connect() {
   } catch (const mqtt::exception &exc) {
     std::cerr << exc.what() << std::endl;
   }
+}
+
+bool MQTT_Manager::shutdown(std::chrono::milliseconds timeout) {
+  // Done on its own thread, as the client calls block while the broker is unreachable.
+  auto done = std::make_shared<std::promise<void>>();
+  auto done_future = done->get_future();
+  std::thread([done]() {
+    try {
+      // Don't let the connect thread bring the connection back up while we are leaving.
+      MQTT_Manager::_reconnect_on_disconnect = false;
+      std::lock_guard<std::mutex> lock_guard(MQTT_Manager::_mqtt_client_mutex);
+      if (MQTT_Manager::_mqtt_client != nullptr && MQTT_Manager::_mqtt_client->is_connected()) {
+        // A clean disconnect does not trigger the last will, so say that we are going away.
+        MQTT_Manager::_mqtt_client->publish(mqtt::make_message(
+            fmt::format("nspanel/mqttmanager_{}/status/status", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS)), "offline", 1, true));
+        MQTT_Manager::_mqtt_client->disconnect();
+      }
+    } catch (const std::exception &ex) {
+      SPDLOG_WARN("Exception while disconnecting from MQTT: {}", ex.what());
+    }
+    done->set_value();
+  }).detach();
+  return done_future.wait_for(timeout) == std::future_status::ready;
 }
 
 void MQTT_Manager::reload_config() {

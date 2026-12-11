@@ -41,6 +41,13 @@ public:
    */
   static void reload_config();
 
+  /**
+   * Publish the retained offline status and disconnect from the MQTT server, for a clean exit. Gives up
+   * after the timeout so an unreachable broker can't hold up shutting down.
+   * @return true if the disconnect finished within the timeout.
+   */
+  static bool shutdown(std::chrono::milliseconds timeout);
+
   /*
    * Whether messages are sent to the MQTT server as they are published. False from losing the
    * connection until, after reconnecting, the messages buffered meanwhile have been sent: until then

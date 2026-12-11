@@ -105,6 +105,31 @@ public:
   // Add a row with its default value for each known setting that has none. Rows for other keys are left alone.
   static void populate_defaults();
 
+  struct ResolvedLogLevel {
+    spdlog::level::level_enum level;
+    const char *source;       // "env" or "db"
+    bool value_was_unknown;   // The value that was used for the source was not a known level, so debug was assumed.
+  };
+
+  /**
+   * Parse a log level name: error, warning, info, debug or trace.
+   * @return The level, or std::nullopt if the name is not known.
+   */
+  static std::optional<spdlog::level::level_enum> parse_log_level(const std::string &name);
+
+  /**
+   * Decide which log level to use. A set (non-empty) LOG_LEVEL environment value wins over the value
+   * stored in the DB. An unknown value falls back to debug.
+   * @param env_value: Value of the LOG_LEVEL environment variable, or nullptr if unset.
+   * @param db_value: Value of the mqttmanager_log_level setting.
+   */
+  static ResolvedLogLevel resolve_log_level(const char *env_value, const std::string &db_value);
+
+  /**
+   * Apply the log level from the LOG_LEVEL environment variable or the DB to spdlog and log the result.
+   */
+  static void apply_log_level();
+
   static inline std::string timezone;
   // POSIX TZ rule for timezone, read from its tzdata file. Empty if it could not be read.
   static inline std::string timezone_posix_rule;
