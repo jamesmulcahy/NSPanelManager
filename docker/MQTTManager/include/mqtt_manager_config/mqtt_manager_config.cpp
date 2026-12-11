@@ -79,6 +79,8 @@ void MqttManagerConfig::load() {
     }
   }
 
+  MqttManagerConfig::apply_log_level();
+
   MqttManagerConfig::update_firmware_checksum();
   MqttManagerConfig::update_tft_checksums();
 
@@ -86,6 +88,43 @@ void MqttManagerConfig::load() {
 
   // Notify all listeners that the config has been loaded
   MqttManagerConfig::_config_loaded_listeners();
+}
+
+std::optional<spdlog::level::level_enum> MqttManagerConfig::parse_log_level(const std::string &name) {
+  if (name == "error") {
+    return spdlog::level::err;
+  } else if (name == "warning") {
+    return spdlog::level::warn;
+  } else if (name == "info") {
+    return spdlog::level::info;
+  } else if (name == "debug") {
+    return spdlog::level::debug;
+  } else if (name == "trace") {
+    return spdlog::level::trace;
+  }
+  return std::nullopt;
+}
+
+MqttManagerConfig::ResolvedLogLevel MqttManagerConfig::resolve_log_level(const char *env_value, const std::string &db_value) {
+  const bool use_env = env_value != nullptr && env_value[0] != '\0';
+  const char *source = use_env ? "env" : "db";
+  const std::string value = use_env ? std::string(env_value) : db_value;
+  auto level = MqttManagerConfig::parse_log_level(value);
+  return ResolvedLogLevel{.level = level.value_or(spdlog::level::debug), .source = source, .value_was_unknown = !level.has_value()};
+}
+
+void MqttManagerConfig::apply_log_level() {
+  const char *env_value = std::getenv("LOG_LEVEL");
+  auto resolved = MqttManagerConfig::resolve_log_level(env_value, MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MQTTMANAGER_LOG_LEVEL));
+  const auto previous_level = spdlog::get_level();
+  spdlog::set_level(resolved.level);
+  if (resolved.value_was_unknown) {
+    SPDLOG_WARN("Unknown log level in {} setting. Will assume level debug.", resolved.source);
+  }
+  if (resolved.level != previous_level) {
+    auto level_name = spdlog::level::to_string_view(resolved.level);
+    SPDLOG_INFO("Log level set to {} (source: {})", std::string(level_name.data(), level_name.size()), resolved.source);
+  }
 }
 
 void MqttManagerConfig::populate_defaults() {

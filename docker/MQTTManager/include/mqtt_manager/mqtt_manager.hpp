@@ -41,6 +41,13 @@ public:
    */
   static void reload_config();
 
+  /**
+   * Publish the retained offline status and disconnect from the MQTT server, for a clean exit. Gives up
+   * after the timeout so an unreachable broker can't hold up shutting down.
+   * @return true if the disconnect finished within the timeout.
+   */
+  static bool shutdown(std::chrono::milliseconds timeout);
+
   /*
    * Whether messages are sent to the MQTT server as they are published. False from losing the
    * connection until, after reconnecting, the messages buffered meanwhile have been sent: until then
@@ -287,6 +294,7 @@ private:
   static void _notify_mqtt_message_queued();
   static void _process_mqtt_command(nlohmann::json &data);
 
+  // Cleared by shutdown() so the connect loop no longer reconnects.
   static inline std::atomic<bool> _reconnect_on_disconnect = true;
   static inline std::mutex _settings_mutex;
   static inline std::string _mqtt_address;

@@ -32,6 +32,7 @@
 #include <string.h>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #if defined(TEST_MODE) && TEST_MODE == 1
@@ -49,6 +50,27 @@ void sigusr1_handler(int signal) {
   if (signal == SIGUSR1) {
     sem_post(&reload_requests); // async-signal-safe
   }
+}
+
+// SIGTERM/SIGINT are handled like SIGUSR1: the handler only posts, the work runs on its own thread.
+static sem_t shutdown_requests;
+
+void shutdown_handler(int signal) {
+  sem_post(&shutdown_requests); // async-signal-safe
+}
+
+static void shutdown_thread() {
+  while (sem_wait(&shutdown_requests) != 0) {
+    // Interrupted by a signal, wait again.
+  }
+  SPDLOG_INFO("Shutdown requested. Disconnecting from MQTT.");
+  // supervisord waits 3 seconds before killing us, so give up on an unreachable broker after 2.
+  if (!MQTT_Manager::shutdown(std::chrono::milliseconds(2000))) {
+    SPDLOG_WARN("Timed out disconnecting from MQTT. Exiting anyway.");
+  }
+  SPDLOG_INFO("MQTTManager stopped.");
+  spdlog::shutdown(); // Flushes and drops all sinks.
+  _exit(0);           // Skip static destructors, other threads are still running.
 }
 
 static void reload_config_thread() {
@@ -92,6 +114,15 @@ int main(int argc, char *argv[]) {
   sigUsr1Handler.sa_flags = 0;
   sigaction(SIGUSR1, &sigUsr1Handler, NULL);
 
+  sem_init(&shutdown_requests, 0, 0);
+  struct sigaction shutdownHandler;
+  shutdownHandler.sa_handler = shutdown_handler;
+  sigemptyset(&shutdownHandler.sa_mask);
+  shutdownHandler.sa_flags = 0;
+  sigaction(SIGTERM, &shutdownHandler, NULL);
+  sigaction(SIGINT, &shutdownHandler, NULL);
+  std::thread(shutdown_thread).detach();
+
   SPDLOG_INFO("Starting MQTTManager.");
 
   std::filesystem::path log_partition_path = "/dev/shm/";
@@ -121,27 +152,8 @@ int main(int argc, char *argv[]) {
   spdlog::set_default_logger(combined_logger);
   spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%s:%#] [%t] %v");
 
-  char *log_level = std::getenv("LOG_LEVEL");
-  if (log_level != NULL) {
-    std::string log_level_str = log_level;
-    if (log_level_str.compare("error") == 0) {
-      spdlog::set_level(spdlog::level::err);
-    } else if (log_level_str.compare("warning") == 0) {
-      spdlog::set_level(spdlog::level::warn);
-    } else if (log_level_str.compare("info") == 0) {
-      spdlog::set_level(spdlog::level::info);
-    } else if (log_level_str.compare("debug") == 0) {
-      spdlog::set_level(spdlog::level::debug);
-    } else if (log_level_str.compare("trace") == 0) {
-      spdlog::set_level(spdlog::level::trace);
-    } else {
-      SPDLOG_INFO("No log level was set by 'LOG_LEVEL' environment variable. Will assume level debug.");
-      spdlog::set_level(spdlog::level::debug);
-    }
-  } else {
-    SPDLOG_INFO("No log level was set by 'LOG_LEVEL' environment variable. Will assume level debug.");
-    spdlog::set_level(spdlog::level::debug);
-  }
+  // The log level comes from LOG_LEVEL or the mqttmanager_log_level setting and is applied by MqttManagerConfig::load().
+  spdlog::set_level(spdlog::level::debug);
 
   // Ignore SIGPIPE signals to prevent crashes when writing/reading to a closed socket.
   signal(SIGPIPE, SIG_IGN);
