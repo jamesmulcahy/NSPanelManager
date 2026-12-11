@@ -34,7 +34,16 @@ docker/dev/nspm-dev watch           # rebuild on every save
 ```
 
 The web app (`docker/web`) is mounted in and served by Django's dev server, so Python and
-template changes apply without a rebuild.
+template changes apply without a rebuild. Saving a `.py` file reloads the dev server and leaves
+MQTTManager running.
+
+supervisord is PID 1 in the container ([`supervisord-dev.conf`](../web/supervisord-dev.conf)) and runs
+nginx, the dev server and MQTTManager. MQTTManager is started once its build exists, and restarted by
+`rebuild` and the web UI's Restart button. See what is running with:
+
+```bash
+docker/dev/nspm-dev shell    # then: supervisorctl -c "$NSPM_SUPERVISOR_CONF" status
+```
 
 Other commands:
 

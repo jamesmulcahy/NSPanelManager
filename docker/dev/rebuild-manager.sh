@@ -16,10 +16,20 @@ build() {
   fi
 }
 
+# supervisorctl restart on a stopped program is not reliable across versions, so start it in that case.
+restart_manager() {
+  local ctl=(supervisorctl -c "${NSPM_SUPERVISOR_CONF:-/usr/src/app/supervisord-dev.conf}")
+  if "${ctl[@]}" status mqttmanager | grep -q RUNNING; then
+    "${ctl[@]}" restart mqttmanager
+  else
+    "${ctl[@]}" start mqttmanager
+  fi
+}
+
 rebuild_and_restart() {
   local started=$SECONDS
   if build "$1"; then
-    curl -fsS -o /dev/null http://localhost:8000/api/restart_mqtt_manager &&
+    restart_manager &&
       echo "--> MQTTManager rebuilt and restarted in $((SECONDS - started))s."
   else
     echo "--> MQTTManager build FAILED; the previous build is still running."

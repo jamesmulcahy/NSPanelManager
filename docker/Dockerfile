@@ -54,7 +54,7 @@ SHELL ["/bin/bash", "-c"]
 # tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
 RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
 
-# procps is for pgrep in kill_mqttmanager.sh and the debug scripts. The libraries are the ones the wheels can link (uWSGI's).
+# procps is for pgrep in the debug scripts. The libraries are the ones the wheels can link (uWSGI's).
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y --no-install-recommends nginx procps libcap2 libpcre2-8-0 libssl3t64 libuuid1 zlib1g \
     && rm -rf /var/lib/apt/lists/*
@@ -83,6 +83,8 @@ EXPOSE 8000
 COPY build_scripts/ /build_scripts/
 COPY web/nspanelmanager/web/react-components/package.json web/nspanelmanager/web/react-components/package-lock.json /usr/src/app/nspanelmanager/web/react-components/
 RUN bash /build_scripts/install_build_tools.sh yes
+# Django and kill_mqttmanager.sh reach supervisord (supervisord-dev.conf, started by runserver_devel.sh) through this.
+ENV NSPM_SUPERVISOR_CONF=/usr/src/app/supervisord-dev.conf
 CMD ["/bin/bash", "./runserver_devel.sh"]
 
 # Release image. This must stay the last stage: it is what a plain docker build, and the

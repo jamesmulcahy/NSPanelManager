@@ -1,10 +1,10 @@
 #!/bin/bash
 # Starts NSPanelManager in the dev stack (see compose.yaml). Seeds a fresh database, then
-# runs the devel web server, which starts MQTTManager.
+# runs runserver_devel.sh, which ends in supervisord as PID 1 (nginx, runserver, MQTTManager).
 #
 # The build volume is shared by every checkout that runs the stack, so the binary in it may
 # have been built from other sources. An existing build is therefore brought up to date
-# before the web server starts it; with nothing changed that takes seconds. With no build
+# before supervisord starts it; with nothing changed that takes seconds. With no build
 # yet, or one the incremental build can't update, the full build (slow the first time, as it
 # also builds all dependencies without a shared Conan cache) runs in the background so the
 # web UI is up meanwhile, and starts MQTTManager when it finishes.
@@ -33,7 +33,8 @@ if [ ! -x "$BUILD_DIR/nspm_mqttmanager" ]; then
   echo "--> Building MQTTManager in the background."
   (
     if /MQTTManager/compile_mqttmanager.sh; then
-      until curl -fs -o /dev/null http://localhost:8000/api/restart_mqtt_manager; do sleep 2; done
+      until supervisorctl -c "$NSPM_SUPERVISOR_CONF" pid >/dev/null 2>&1; do sleep 2; done
+      supervisorctl -c "$NSPM_SUPERVISOR_CONF" start mqttmanager
       echo "--> MQTTManager built and started."
     else
       echo "--> MQTTManager build FAILED. Fix the error and run: nspm-dev rebuild"
