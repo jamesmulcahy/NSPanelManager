@@ -48,8 +48,8 @@ API_HOST = "api.github.com"
 DOWNLOAD_HOSTS = frozenset({"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"})
 
 API_CACHE_SECONDS = 300
-# uwsgi kills a request after 20 s (--harakiri in supervisord.conf), and a kill skips every cleanup below. So a
-# whole request, API calls and both downloads, shares one deadline well inside that. Harakiri stays the final
+# gunicorn aborts a worker after 20 s (timeout in gunicorn.conf.py) and kills it on the next pass if it has not exited, which
+# skips the cleanup below. So a whole request, API calls and both downloads, shares one deadline well inside that. That timeout stays the final
 # backstop: a blocked syscall cannot be interrupted by the deadline checks between chunks.
 OVERALL_DEADLINE_SECONDS = 15
 REQUEST_TIMEOUT = (10, 15)  # Connect, read: each is further limited to the time left on the deadline.
@@ -443,7 +443,7 @@ def _sweep_stale(directory):
 class StageLock:
     """An exclusive lock across every worker process, on firmware/.stage.lock. The kernel drops it if the holder
     dies, so a killed request cannot leave it held. Waiting for it is bounded by deadline (a monotonic time):
-    a request that waits must not outlive uwsgi's harakiri, so it gives up and touches nothing."""
+    a request that waits must not outlive gunicorn's worker timeout, so it gives up and touches nothing."""
 
     def __init__(self, deadline):
         self.deadline = deadline

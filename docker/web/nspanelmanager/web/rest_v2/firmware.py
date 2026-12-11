@@ -172,7 +172,7 @@ class FirmwareView(APIView):
             return _error_response(_bad_release())
 
         body = {"repo": repo, "release": release, "resolved": None, "staged": _staged(), "up_to_date": None, "error": None}
-        deadline = github_firmware.new_deadline()  # Resolving and listing share it: uwsgi kills a request after 20 s
+        deadline = github_firmware.new_deadline()  # Resolving and listing share it: gunicorn aborts a request after 20 s
         try:
             resolved = github_firmware.resolve_release(repo, release, deadline=deadline)
         except github_firmware.FirmwareError as error:
