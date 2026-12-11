@@ -48,7 +48,7 @@ API_HOST = "api.github.com"
 DOWNLOAD_HOSTS = frozenset({"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"})
 
 API_CACHE_SECONDS = 300
-# uwsgi kills a request after 20 s (--harakiri in run_uwsgi.sh), and a kill skips every cleanup below. So a
+# uwsgi kills a request after 20 s (--harakiri in supervisord.conf), and a kill skips every cleanup below. So a
 # whole request, API calls and both downloads, shares one deadline well inside that. Harakiri stays the final
 # backstop: a blocked syscall cannot be interrupted by the deadline checks between chunks.
 OVERALL_DEADLINE_SECONDS = 15

@@ -1,9 +1,12 @@
 #!/bin/bash
+# Container entrypoint: the one-off start-up steps, then supervisord as PID 1. supervisord runs nginx,
+# the web server and MQTTManager (see supervisord.conf).
 
 if [ "$TZ" != "" ]; then
 	echo "Setting /etc/timezone to $TZ"
 	echo "$TZ" >/etc/timezone
 fi
+# Exported before supervisord starts so that every program, MQTTManager included, inherits it.
 export TZ="$(cat /etc/timezone)"
 echo "Will use timezone: $TZ"
 
@@ -15,17 +18,10 @@ ls -t /data/nspanelmanager_db.sqlite3.backup_* | sed -e '1,5d' | xargs -d '\n' r
 echo "Running migrations..."
 cd nspanelmanager
 /usr/local/bin/python manage.py migrate
+/usr/local/bin/python manage.py sync_addon_settings || echo "Warning: failed to sync the Home Assistant add-on settings."
 cd ..
 
 cp /etc/nginx/sites-templates/nspanelmanager_prod.template /etc/nginx/sites-enabled/nspanelmanager.conf
-echo "Starting Nginx"
-/etc/init.d/nginx restart
 
-echo "Starting NSPanelManager web interface server"
-uwsgi --chdir=/usr/src/app/nspanelmanager/ \
-	--module=nspanelmanager.wsgi:application \
-	--env DJANGO_SETTINGS_MODULE=nspanelmanager.settings \
-	--master --pidfile=/tmp/project-master.pid \
-	--buffer-size 16384 \
-	--socket=127.0.0.1:8001 --processes=5 --harakiri=20 --max-requests=5000 --vacuum \
-	--touch-reload ./web/templates/index.html
+echo "Starting supervisord"
+exec supervisord -n -c /usr/src/app/supervisord.conf

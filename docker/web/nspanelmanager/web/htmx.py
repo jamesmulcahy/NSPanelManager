@@ -8,7 +8,6 @@ import subprocess
 from time import sleep
 
 import environ
-import psutil
 from django.core.files.storage import FileSystemStorage
 from django.http import JsonResponse
 from django.shortcuts import HttpResponse, redirect, render
@@ -30,7 +29,7 @@ from web.settings_helper import (
 from web.views import get_base_data, get_file_md5sum, relay_groups
 
 from .api import get_all_available_entities
-from .apps import send_mqttmanager_reload_command, start_mqtt_manager
+from .apps import send_mqttmanager_reload_command
 from .models import (
     Message,
     NSPanel,

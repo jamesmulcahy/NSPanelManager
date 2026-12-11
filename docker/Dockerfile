@@ -50,11 +50,11 @@ FROM python:3.12.16-slim-trixie AS runtime-base
 WORKDIR /usr/src/app
 SHELL ["/bin/bash", "-c"]
 
-# run_uwsgi.sh and MQTTManager read the timezone from /etc/timezone when TZ is not set. Since trixie,
+# start.sh and MQTTManager read the timezone from /etc/timezone when TZ is not set. Since trixie,
 # tzdata only updates that file and no longer creates it, so start it at the image's own timezone.
 RUN [ -e /etc/timezone ] || echo "Etc/UTC" > /etc/timezone
 
-# procps is for pgrep in kill_mqttmanager.sh. The libraries are the ones the wheels can link (uWSGI's).
+# procps is for pgrep in kill_mqttmanager.sh and the debug scripts. The libraries are the ones the wheels can link (uWSGI's).
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y --no-install-recommends nginx procps libcap2 libpcre2-8-0 libssl3t64 libuuid1 zlib1g \
     && rm -rf /var/lib/apt/lists/*
@@ -98,4 +98,4 @@ COPY "HMI_files/terminal/" /usr/src/app/nspanelmanager/HMI_files/terminal/
 # which .dockerignore cannot keep out of a copy between stages. A Release build links its
 # libraries statically, so there are no .so files to copy.
 COPY --from=build /MQTTManager/build/nspm_mqttmanager /MQTTManager/build/nspm_mqttmanager
-CMD ["/bin/bash", "./run_uwsgi.sh"]
+CMD ["/bin/bash", "./start.sh"]

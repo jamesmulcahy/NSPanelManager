@@ -102,10 +102,32 @@ jobs:
           tags: nspm-smoke:ci
 
       # Starts the release image the way a plain Docker install does (no TZ, empty /data) and checks
-      # that nginx, uWSGI and Django answer, and that MQTTManager started and is still running.
+      # that nginx, uWSGI and Django answer and that MQTTManager started and is still running. Then
+      # that supervisord restarts MQTTManager after a crash and on request from Django, that
+      # MQTTManager gets TZ, and that `docker stop` finishes within Home Assistant's budget.
       - name: Smoke test
         if: matrix.arch == 'amd64' || matrix.arch == 'aarch64'
         run: |
+          set -u
+          fail() {
+            echo "::error::$1"
+            echo "---- supervisorctl status"
+            docker exec nspm supervisorctl -c /usr/src/app/supervisord.conf status || true
+            echo "---- docker logs"
+            docker logs nspm 2>&1 | tail -150
+            exit 1
+          }
+          mm_pid() { docker exec nspm pgrep -f /MQTTManager/build/nspm_mqttmanager | head -n 1; }
+          # Waits up to 15 s for a MQTTManager pid that is not $1.
+          wait_new_pid() {
+            for _ in $(seq 1 30); do
+              new=$(mm_pid || true)
+              if [ -n "$new" ] && [ "$new" != "$1" ]; then echo "$new"; return 0; fi
+              sleep 0.5
+            done
+            return 1
+          }
+
           mkdir -p "$RUNNER_TEMP/data"
           docker run -d --name nspm -p 8000:8000 -v "$RUNNER_TEMP/data:/data" nspm-smoke:ci
           ok=""
@@ -114,19 +136,49 @@ jobs:
             if [ "$code" = "200" ] || [ "$code" = "302" ]; then ok=1; break; fi
             sleep 2
           done
-          if [ -z "$ok" ]; then
-            echo "::error::The web UI did not answer (last HTTP status: $code)"
-          else
-            echo "Web UI answered with HTTP $code"
-            # Give MQTTManager time to load its config and crash, if it is going to.
-            sleep 15
-            if ! docker exec nspm pgrep -f /MQTTManager/build/nspm_mqttmanager > /dev/null; then
-              echo "::error::MQTTManager is not running"
-              ok=""
-            fi
+          [ -n "$ok" ] || fail "The web UI did not answer (last HTTP status: $code)"
+          echo "Web UI answered with HTTP $code"
+
+          # Give MQTTManager time to load its config and crash, if it is going to.
+          sleep 15
+          pid=$(mm_pid || true)
+          [ -n "$pid" ] || fail "MQTTManager is not running"
+          echo "MQTTManager is running (pid $pid)"
+
+          # MQTTManager must get the timezone start.sh exports before supervisord starts.
+          docker exec nspm cat "/proc/$pid/environ" | tr '\0' '\n' | grep -q '^TZ=' || fail "TZ is not in MQTTManager's environment"
+          echo "TZ is in MQTTManager's environment"
+
+          # A crash is restarted by supervisord.
+          docker exec nspm pkill -KILL -f nspm_mqttmanager
+          new=$(wait_new_pid "$pid") || fail "MQTTManager was not restarted within 15 s of being killed"
+          echo "MQTTManager restarted after a crash (pid $pid -> $new)"
+          pid=$new
+          sleep 4 # Past supervisord's startsecs, so the next restart is a plain one.
+
+          # The restart endpoint goes through supervisord, which becomes the parent.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/api/restart_mqtt_manager || true)
+          [ "$code" = "200" ] || fail "POST /api/restart_mqtt_manager returned HTTP $code"
+          new=$(wait_new_pid "$pid") || fail "MQTTManager was not restarted by api/restart_mqtt_manager"
+          # supervisord starts MQTTManager through run_mqttmanager.sh, which exec's it.
+          ppid=$(docker exec nspm ps -o ppid= -p "$new" | tr -d ' ')
+          parent=$(docker exec nspm cat "/proc/$ppid/comm")
+          echo "MQTTManager restarted via the API (pid $pid -> $new), parent $ppid ($parent)"
+          [ "$parent" = "supervisord" ] || fail "MQTTManager's parent is $parent, expected supervisord"
+          sleep 4
+          docker exec nspm pgrep -f /MQTTManager/build/nspm_mqttmanager > /dev/null || fail "MQTTManager is not running after the API restart"
+
+          # docker stop must finish well inside Home Assistant's add-on timeout (20 s) and Docker's default (10 s).
+          start=$(date +%s.%N)
+          docker stop nspm > /dev/null
+          elapsed=$(echo "$(date +%s.%N) - $start" | bc)
+          echo "docker stop took ${elapsed} s"
+          echo "---- docker logs (tail)"
+          docker logs nspm 2>&1 | tail -40
+          if [ "$(echo "$elapsed >= 10" | bc)" = 1 ]; then
+            echo "::error::docker stop took ${elapsed} s, expected less than 10 s"
+            exit 1
           fi
-          docker logs nspm 2>&1 | tail -150
-          [ -n "$ok" ]
 
       - name: Stop the smoke-test container
         if: always() && (matrix.arch == 'amd64' || matrix.arch == 'aarch64')

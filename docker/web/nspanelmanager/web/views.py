@@ -5,7 +5,6 @@ import signal
 import time
 
 import environ
-import psutil
 from django.core.files.storage import FileSystemStorage
 from django.forms.models import model_to_dict
 from django.http import JsonResponse
@@ -24,7 +23,7 @@ from web.settings_helper import (
 )
 
 from . import board_models, display_mode
-from .apps import send_mqttmanager_reload_command, start_mqtt_manager
+from .apps import send_mqttmanager_reload_command
 from .github_firmware import FirmwareError, StageLock
 from .models import (
     Entity,

@@ -3,9 +3,12 @@ Panel lifecycle (accept, deny, delete, unblock), the per-panel settings form, an
 legacy panel-facing api/ endpoints.
 """
 
+from unittest import mock
+
 from django.urls import reverse
 
 from web import room_layout
+from web.apps import MQTTManagerRestartError
 from web.models import Entity, NSPanel
 from web.settings_helper import get_nspanel_setting_with_default, set_nspanel_setting_value
 
@@ -345,6 +348,14 @@ class LegacyPanelAPITests(NSPMTestCase):
 
         self.assertEqual(response.json(), {"result": "OK"})
         self.assertEqual(self.mqttmanager.restarts, 1)
+
+    def test_restart_mqtt_manager_reports_a_failed_restart(self):
+        with mock.patch("web.api.restart_mqtt_manager_process", side_effect=MQTTManagerRestartError("supervisorctl failed")):
+            response = self.client.post(reverse("restart_mqtt_manager"))
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()["result"], "error")
+        self.assertIn("supervisorctl failed", response.json()["message"])
 
 
 class FirstMediaPlayerTests(NSPMTestCase):

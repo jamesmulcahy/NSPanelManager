@@ -8,7 +8,6 @@ import traceback
 from datetime import datetime
 
 import environ
-import psutil
 import requests
 from django.core.files.storage import FileSystemStorage
 from django.http import HttpResponse, JsonResponse
@@ -21,7 +20,7 @@ from web.settings_helper import (
     set_setting_value,
 )
 
-from .apps import restart_mqtt_manager_process
+from .apps import MQTTManagerRestartError, restart_mqtt_manager_process
 from .models import LightState, NSPanel, RelayGroup, Room, Scene
 
 
@@ -331,7 +330,12 @@ def get_scenes(request):
 
 @csrf_exempt
 def restart_mqtt_manager(request):
-    restart_mqtt_manager_process()
+    # Takes a few seconds: supervisord stops MQTTManager, starts it and waits until it stays up.
+    try:
+        restart_mqtt_manager_process()
+    except MQTTManagerRestartError as e:
+        logging.error(f"Failed to restart MQTTManager: {e}")
+        return JsonResponse({"result": "error", "message": str(e)}, status=500)
     return JsonResponse({"result": "OK"})
 
 

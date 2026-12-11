@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEntityStatesStore } from "../../stores/EntityStore.ts";
 import NSPanelBox from "./NSPanelBox.tsx";
 import { useStompStore } from "../../stores/StompStore.tsx";
@@ -9,6 +9,8 @@ import { mdiMenuDownOutline, mdiRestart, mdiTableArrowUp, mdiUpload } from "@mdi
 const NSPanelsIndexView = () => {
   const { nspanels, status, fetchData } = useEntityStatesStore();
   const popoverRef = useRef<HTMLUListElement>(null);
+  // The restart request returns once supervisord has stopped and started MQTTManager, which takes a few seconds.
+  const [restartingMqttManager, setRestartingMqttManager] = useState(false);
 
   useEffect(() => {
     if (status === "none") {
@@ -91,22 +93,26 @@ const NSPanelsIndexView = () => {
             <li>
               <button
                 onClick={() => {
+                  setRestartingMqttManager(true);
+                  Notify({ message: `Restarting MQTTManager...`, level: "info", duration: 3000 });
                   fetch("/api/restart_mqtt_manager", { method: "POST" })
                     .then((response) => {
                       if (response.ok) {
                         Notify({ message: `MQTTManager restarted successfully.`, level: "success", duration: 2000 });
                       } else {
-                        Notify({ message: `Failed to restart MQTTManager.`, level: "error", duration: 2000 });
+                        Notify({ message: `Failed to restart MQTTManager.`, level: "error", duration: 4000 });
                       }
                     })
                     .catch((error) => {
-                      Notify({ message: `Failed to restart MQTTManager.`, level: "error", duration: 2000 });
+                      Notify({ message: `Failed to restart MQTTManager.`, level: "error", duration: 4000 });
                       console.error("Got error while trying to restart MQTTManager process. Error:", error);
-                    });
+                    })
+                    .finally(() => setRestartingMqttManager(false));
                   popoverRef.current?.hidePopover();
                 }}
                 id="restart-mqtt-manager"
-                className="block px-4 py-2 cursor-pointer group"
+                disabled={restartingMqttManager}
+                className="block px-4 py-2 cursor-pointer group disabled:cursor-wait disabled:opacity-50"
               >
                 <Icon path={mdiRestart} className="w-6 h-6 inline-block pr-2 group-hover:text-warning"></Icon>Restart MQTTManager
               </button>
