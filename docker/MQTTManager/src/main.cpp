@@ -69,8 +69,10 @@ static void shutdown_thread() {
     SPDLOG_WARN("Timed out disconnecting from MQTT. Exiting anyway.");
   }
   SPDLOG_INFO("MQTTManager stopped.");
-  spdlog::shutdown(); // Flushes and drops all sinks.
-  _exit(0);           // Skip static destructors, other threads are still running.
+  // Flush explicitly: spdlog::shutdown() only drops the registry's references, and main() still holds
+  // the logger, so its sinks would not be destroyed (and flushed) before _exit() discards their buffers.
+  spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+  _exit(0); // Skip static destructors, other threads are still running.
 }
 
 static void reload_config_thread() {
