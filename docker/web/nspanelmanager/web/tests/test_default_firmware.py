@@ -54,8 +54,8 @@ class DefaultFirmwareTests(NSPMTestCase):
                 self.assertEqual(header[0], 0xE9, "not an ESP app image")
                 self.assertEqual(int.from_bytes(header[12:14], "little"), chip_id)
 
-    # Production leaves MEDIA_ROOT unset, so FileSystemStorage resolves firmware/ against uwsgi's
-    # --chdir, which is BASE_DIR.
+    # Production leaves MEDIA_ROOT unset, so FileSystemStorage resolves firmware/ against gunicorn's
+    # chdir, which is BASE_DIR.
     @override_settings(MEDIA_ROOT=settings.BASE_DIR)
     def test_views_serve_the_shipped_files(self):
         md5s = recorded_md5s()

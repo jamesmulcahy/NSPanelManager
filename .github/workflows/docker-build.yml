@@ -102,7 +102,7 @@ jobs:
           tags: nspm-smoke:ci
 
       # Starts the release image the way a plain Docker install does (no TZ, empty /data) and checks
-      # that nginx, uWSGI and Django answer and that MQTTManager started and is still running. Then
+      # that nginx, gunicorn and Django answer and that MQTTManager started and is still running. Then
       # that supervisord restarts MQTTManager after a crash and on request from Django, that
       # MQTTManager gets TZ, and that `docker stop` finishes within Home Assistant's budget.
       - name: Smoke test
@@ -138,6 +138,40 @@ jobs:
           done
           [ -n "$ok" ] || fail "The web UI did not answer (last HTTP status: $code)"
           echo "Web UI answered with HTTP $code"
+
+          # A ~6 KB query string must get through nginx and gunicorn's header limits.
+          long_query=$(head -c 6000 /dev/zero | tr '\0' 'a')
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000/?q=$long_query" || true)
+          { [ "$code" = "200" ] || [ "$code" = "302" ]; } || fail "A GET with a 6 KB query string returned HTTP $code"
+          echo "A GET with a 6 KB query string returned HTTP $code"
+
+          # The request is in the container log (accesslog = "-").
+          curl -s -o /dev/null "http://127.0.0.1:8000/?smoke=access-log-check" || true
+          ok=""
+          for _ in $(seq 1 10); do
+            if docker logs nspm 2>&1 | grep -q 'GET /?smoke=access-log-check'; then ok=1; break; fi
+            sleep 1
+          done
+          [ -n "$ok" ] || fail "gunicorn's access log line is not in docker logs"
+          echo "gunicorn's access log line is in docker logs"
+
+          # CSRF through nginx: the Host header must reach Django with its port, or the Origin check fails.
+          # A made-up host name keeps this from passing through CSRF_TRUSTED_ORIGINS (which lists 127.0.0.1:8000).
+          # The weather & time form is CSRF-protected; with no fields posted the view fails after the CSRF
+          # check, so anything but 403 means the check passed.
+          rm -f "$RUNNER_TEMP/cookies.txt"
+          page=$(curl -s -c "$RUNNER_TEMP/cookies.txt" -H 'Host: nspm.example:8000' http://127.0.0.1:8000/entities/weather_and_time)
+          token=$(printf '%s' "$page" | grep -o 'name="csrfmiddlewaretoken" value="[^"]*"' | head -n 1 | sed 's/.*value="//; s/"$//')
+          [ -n "$token" ] || fail "The weather & time page has no CSRF token"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b "$RUNNER_TEMP/cookies.txt" -H 'Host: nspm.example:8000' -H 'Origin: http://nspm.example:8000' \
+            --data-urlencode "csrfmiddlewaretoken=$token" http://127.0.0.1:8000/entities/weather_and_time || true)
+          [ "$code" != "403" ] && [ "$code" != "000" ] || fail "A CSRF-protected POST through nginx returned HTTP $code"
+          echo "A CSRF-protected POST through nginx returned HTTP $code (not 403)"
+          # Control: the same POST from another origin is refused, so the check above can fail.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b "$RUNNER_TEMP/cookies.txt" -H 'Host: nspm.example:8000' -H 'Origin: http://evil.example' \
+            --data-urlencode "csrfmiddlewaretoken=$token" http://127.0.0.1:8000/entities/weather_and_time || true)
+          [ "$code" = "403" ] || fail "A POST from a foreign Origin returned HTTP $code, expected 403"
+          echo "A POST from a foreign Origin returned HTTP 403"
 
           # Give MQTTManager time to load its config and crash, if it is going to.
           sleep 15

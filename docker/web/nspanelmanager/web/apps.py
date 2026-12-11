@@ -59,7 +59,7 @@ class WebConfig(AppConfig):
     name = "web"
 
     def ready(self):
-        # Keep room_order current whatever starts Django (uwsgi, runserver, manage.py, tests).
+        # Keep room_order current whatever starts Django (gunicorn, runserver, manage.py, tests).
         # MQTTManager is started and supervised by supervisord, not by Django.
         from . import signals
 
