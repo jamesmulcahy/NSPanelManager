@@ -11,6 +11,7 @@ ports:
 environment:
   IS_HOME_ASSISTANT_ADDON: "true"
 init: false
+timeout: 20
 homeassistant_api: true
 arch:
   - aarch64

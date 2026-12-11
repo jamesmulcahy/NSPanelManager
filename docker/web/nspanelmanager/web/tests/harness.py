@@ -37,7 +37,7 @@ from web.settings_helper import get_setting_with_default, set_setting_value
 # MQTTManager process-control helpers in web.apps. Modules import these by name
 # (`from .apps import x`), which binds a separate reference, so every web.* module holding
 # one is patched -- found at runtime so that adding or removing an import needs no change here.
-_MANAGER_HOOKS = ("send_mqttmanager_reload_command", "restart_mqtt_manager_process", "start_mqtt_manager")
+_MANAGER_HOOKS = ("send_mqttmanager_reload_command", "restart_mqtt_manager_process")
 
 
 def _modules_holding(name):
@@ -99,7 +99,6 @@ class NSPMTestCase(TestCase):
         hooks = {
             "send_mqttmanager_reload_command": self.mqttmanager._reload,
             "restart_mqtt_manager_process": self.mqttmanager._restart,
-            "start_mqtt_manager": self.mqttmanager._restart,
         }
         for name in _MANAGER_HOOKS:
             for module in _modules_holding(name):

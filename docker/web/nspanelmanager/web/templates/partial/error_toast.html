@@ -51,7 +51,7 @@
             <span class="loading loading-spinner text-neutral"></span>
             <!-- <span class="mdi mdi-information-outline text-2xl me-2"></span> -->
             <span class="toast-text w-full">Connecting to MQTTManager...</span>
-            <button class="btn btn-sm btn-circle cursor-pointer" title="Restart MQTTManager" hx-post="{{ ingress_path }}{% url 'restart_mqtt_manager' %}" hx-swap="none" data-toast-id="" data-toast-text="">
+            <button class="btn btn-sm btn-circle cursor-pointer" title="Restart MQTTManager" hx-disabled-elt="this" hx-post="{{ ingress_path }}{% url 'restart_mqtt_manager' %}" hx-swap="none" data-toast-id="" data-toast-text="">
                 <span class="mdi mdi-restart text-xl mx-2"></span>
             </button>
         </div>
