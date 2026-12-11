@@ -294,6 +294,7 @@ private:
   static void _notify_mqtt_message_queued();
   static void _process_mqtt_command(nlohmann::json &data);
 
+  // Cleared by shutdown() so the connect loop no longer reconnects.
   static inline std::atomic<bool> _reconnect_on_disconnect = true;
   static inline std::mutex _settings_mutex;
   static inline std::string _mqtt_address;

@@ -247,6 +247,10 @@ void MQTT_Manager::_send_buffered_messages() {
 void MQTT_Manager::_reconnect_mqtt_client() {
   // Whatever asked for this reconnect is served by it, including an empty address that aborts it.
   MQTT_Manager::_reconnect_requested = false;
+  if (!MQTT_Manager::_reconnect_on_disconnect) {
+    // shutdown() disconnected on purpose; reconnecting would publish a retained "online" again.
+    return;
+  }
   WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, "MQTT not connected.");
 
   std::stringstream mac_address_str_stream;
