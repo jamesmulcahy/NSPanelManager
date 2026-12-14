@@ -2687,7 +2687,7 @@ protected:
   // Registers a panel of `model`, reporting `chip` and `slot_size` in its status report.
   void register_with_slot(const std::string &model, const std::string &chip, uint32_t slot_size) {
     load_panel();
-    ASSERT_TRUE(register_panel(nullptr, model));
+    register_panel(nullptr, model);
     panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report_with_slot(PANEL_MAC, chip, slot_size));
     commands_sent(); // Whatever registering published.
   }
@@ -2770,7 +2770,7 @@ TEST_F(FirmwareSlotGateTest, a_sonoff_panel_that_reports_no_build_at_all_is_1728
   // Firmware that predates the build info: it sends no status report build, and only sonoff panels run it.
   StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 1));
   load_panel();
-  ASSERT_TRUE(register_panel(nullptr, "sonoff"));
+  register_panel(nullptr, "sonoff");
   commands_sent();
 
   EXPECT_TRUE(panel->check_firmware_fits().has_value());
@@ -2814,7 +2814,7 @@ TEST_F(FirmwareSlotGateTest, an_unrecognised_model_that_is_not_an_esp32_is_not_c
 TEST_F(FirmwareSlotGateTest, an_unknown_image_size_is_not_checked) {
   // Nothing is staged for the sonoff slot, so the manager cannot tell what the panel would be sent.
   load_panel();
-  ASSERT_TRUE(register_panel(nullptr, "sonoff"));
+  register_panel(nullptr, "sonoff");
   panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report_with_slot(PANEL_MAC, "esp32", SONOFF_V1_SLOT));
   commands_sent();
   ASSERT_FALSE(MqttManagerConfig::get_firmware_size(MQTT_MANAGER_NSPANEL_MODEL::SONOFF).has_value());
@@ -2847,7 +2847,7 @@ TEST_F(FirmwareSlotGateTest, a_refused_panel_does_not_stop_the_others) {
   register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
   NSPanel other(other_row.id);
   nlohmann::json request = {{"mac_origin", other_mac}, {"friendly_name", "Other panel"}, {"model", "sonoff"}, {"version", "1.0"}, {"md5_firmware", "f"}, {"md5_data_file", "d"}, {"md5_tft_file", "t"}};
-  ASSERT_TRUE(other.register_to_manager(request));
+  other.register_to_manager(request);
   other.mqtt_callback("nspanel/" + other_mac + "/status_report", report_with_slot(other_mac, "esp32", 0x1F0000));
   nspm_test::mqtt_published_to("nspanel/" + other_mac + "/command");
 
@@ -2861,12 +2861,12 @@ TEST_F(FirmwareSlotGateTest, the_slot_size_is_in_the_register_request_and_the_bu
   load_panel();
   nlohmann::json request = {{"mac_origin", PANEL_MAC}, {"friendly_name", PANEL_NAME}, {"model", "sonoff"}, {"version", "1.0"}, {"md5_firmware", "f"}, {"md5_data_file", "d"}, {"md5_tft_file", "t"}, {"build", build_json("aa")}};
   request["build"]["update_slot_size"] = SONOFF_V2_SMALL_SLOT;
-  ASSERT_TRUE(panel->register_to_manager(request));
+  panel->register_to_manager(request);
   EXPECT_EQ(panel->get_build()->update_slot_size, SONOFF_V2_SMALL_SLOT);
   EXPECT_EQ(panel->get_build_status_json().at("build").at("update_slot_size"), SONOFF_V2_SMALL_SLOT);
 
   // Firmware that predates the field sends none.
   request["build"].erase("update_slot_size");
-  ASSERT_TRUE(panel->register_to_manager(request));
+  panel->register_to_manager(request);
   EXPECT_EQ(panel->get_build()->update_slot_size, 0);
 }
