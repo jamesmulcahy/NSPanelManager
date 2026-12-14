@@ -138,9 +138,6 @@ public:
   void reboot();
 
   /**
-   * Sends a command to start firmware update.
-   */
-  /**
    * Send the firmware update command, unless the staged firmware does not fit the panel's update slot (see
    * check_firmware_fits): then nothing is sent, and the log and the web UI say why.
    * @param force: Send firmware_update_force (update even if the panel already runs the staged image).

@@ -1115,15 +1115,16 @@ void NSPanel::send_websocket_status_update() {
   // Check if NSPanel has firmware, littlefs or tft file updates available and set appropriate warning.
   // Every known model has firmware and littlefs; the TFT warnings below are skipped for panels without a Nextion display.
   // A panel that was flashed over USB reports no firmware md5, but its image sha-256 identifies the firmware as well.
+  const std::optional<std::string> firmware_refusal = this->check_firmware_fits();
   if (!this->has_firmware_identity() || this->_current_littlefs_md5_checksum.empty()) {
     status_data["warnings"].push_back(nlohmann::json{
         {"level", "warning"},
         {"text", "Manager has no checksum for installed firmware on panel. If this doesn't go away within 5 minutes, try performing a firmware update."}});
-  } else if (this->has_firmware_update() && this->check_firmware_fits()) {
+  } else if (this->has_firmware_update() && firmware_refusal) {
     // Shown on the panel itself for as long as it holds, so the user does not need to press Update to find out.
     status_data["warnings"].push_back(nlohmann::json{
         {"level", "error"},
-        {"text", *this->check_firmware_fits()}});
+        {"text", *firmware_refusal}});
   } else if (this->has_firmware_update() || this->has_littlefs_update()) {
     status_data["warnings"].push_back(nlohmann::json{
         {"level", "info"},
