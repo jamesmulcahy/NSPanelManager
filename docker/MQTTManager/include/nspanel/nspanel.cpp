@@ -6,6 +6,7 @@
 #include "media_player/media_player.hpp"
 #include "mqtt_manager/mqtt_manager.hpp"
 #include "mqtt_manager_config/mqtt_manager_config.hpp"
+#include "nspanel/firmware_slot_check.hpp"
 #include "protobuf_nspanel.pb.h"
 #include "todo/todo.hpp"
 #include "web_helper/WebHelper.hpp"
@@ -776,6 +777,7 @@ void NSPanel::mqtt_callback(std::string topic, std::string payload) {
               .image_sha256 = boost::algorithm::to_lower_copy(build_message.image_sha256()),
               .chip = build_message.chip(),
               .ota_partition = build_message.ota_partition(),
+              .update_slot_size = build_message.update_slot_size(),
           };
         }
         {
@@ -1113,10 +1115,16 @@ void NSPanel::send_websocket_status_update() {
   // Check if NSPanel has firmware, littlefs or tft file updates available and set appropriate warning.
   // Every known model has firmware and littlefs; the TFT warnings below are skipped for panels without a Nextion display.
   // A panel that was flashed over USB reports no firmware md5, but its image sha-256 identifies the firmware as well.
+  const std::optional<std::string> firmware_refusal = this->check_firmware_fits();
   if (!this->has_firmware_identity() || this->_current_littlefs_md5_checksum.empty()) {
     status_data["warnings"].push_back(nlohmann::json{
         {"level", "warning"},
         {"text", "Manager has no checksum for installed firmware on panel. If this doesn't go away within 5 minutes, try performing a firmware update."}});
+  } else if (this->has_firmware_update() && firmware_refusal) {
+    // Shown on the panel itself for as long as it holds, so the user does not need to press Update to find out.
+    status_data["warnings"].push_back(nlohmann::json{
+        {"level", "error"},
+        {"text", *firmware_refusal}});
   } else if (this->has_firmware_update() || this->has_littlefs_update()) {
     status_data["warnings"].push_back(nlohmann::json{
         {"level", "info"},
@@ -1407,7 +1415,40 @@ void NSPanel::reboot() {
   }
 }
 
-void NSPanel::firmware_update(bool force) {
+std::optional<std::string> NSPanel::check_firmware_fits() {
+  auto image_size = MqttManagerConfig::get_firmware_size(this->_model);
+  if (!image_size) {
+    return std::nullopt;
+  }
+  const std::optional<FirmwareBuildInfo> build = this->get_build();
+  const uint32_t reported = build ? build->update_slot_size : 0;
+  const std::optional<uint64_t> slot_size = firmware_slot::update_slot_size(this->_model, build ? build->chip : std::string(), reported);
+  if (firmware_slot::fits(*image_size, slot_size)) {
+    return std::nullopt;
+  }
+  return firmware_slot::too_large_message(this->_name, *image_size, *slot_size, reported != 0);
+}
+
+bool NSPanel::firmware_update(bool force) {
+  // Show the refusal in the web UI (a toast for every open page, which the user can dismiss). The text is the same for
+  // every refusal of this panel while the sizes are, so a repeated click does not stack toasts. A refusal that no longer
+  // applies (a smaller image was staged) is withdrawn by the next update that passes.
+  std::optional<std::string> refusal = this->check_firmware_fits();
+  {
+    std::lock_guard<std::mutex> lock(this->_firmware_refusal_mutex);
+    if (!this->_firmware_refusal.empty() && (!refusal || *refusal != this->_firmware_refusal)) {
+      WebsocketServer::remove_warning(this->_firmware_refusal);
+      this->_firmware_refusal.clear();
+    }
+    if (refusal) {
+      this->_firmware_refusal = *refusal;
+    }
+  }
+  if (refusal) {
+    SPDLOG_ERROR("{}", *refusal);
+    WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, *refusal);
+    return false;
+  }
   SPDLOG_INFO("Sending firmware update command to nspanel {}::{}.", this->_id, this->_name);
   nlohmann::json cmd;
   if (force) {
@@ -1421,6 +1462,7 @@ void NSPanel::firmware_update(bool force) {
   if (this->_state != MQTT_MANAGER_NSPANEL_STATE::AWAITING_ACCEPT) {
     this->_state = MQTT_MANAGER_NSPANEL_STATE::WAITING;
   }
+  return true;
 }
 
 bool NSPanel::gui_update_needs_firmware_first() {
@@ -1680,6 +1722,7 @@ bool NSPanel::register_to_manager(const nlohmann::json &register_request_payload
             .image_sha256 = boost::algorithm::to_lower_copy(text("image_sha256")),
             .chip = text("chip"),
             .ota_partition = text("ota_partition"),
+            .update_slot_size = build_json.contains("update_slot_size") && build_json.at("update_slot_size").is_number_unsigned() ? build_json.at("update_slot_size").get<uint32_t>() : 0,
         };
       }
       std::lock_guard<std::mutex> build_lock(this->_build_mutex);

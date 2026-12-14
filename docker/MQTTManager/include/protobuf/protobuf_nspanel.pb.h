@@ -6127,6 +6127,7 @@ class BuildInfo final : public ::google::protobuf::Message
     kImageSha256FieldNumber = 6,
     kChipFieldNumber = 7,
     kOtaPartitionFieldNumber = 8,
+    kUpdateSlotSizeFieldNumber = 9,
   };
   // string version = 1;
   void clear_version() ;
@@ -6256,12 +6257,22 @@ class BuildInfo final : public ::google::protobuf::Message
   std::string* _internal_mutable_ota_partition();
 
   public:
+  // uint32 update_slot_size = 9;
+  void clear_update_slot_size() ;
+  ::uint32_t update_slot_size() const;
+  void set_update_slot_size(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_update_slot_size() const;
+  void _internal_set_update_slot_size(::uint32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:BuildInfo)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      3, 8, 0,
+      4, 9, 0,
       100, 2>
       _table_;
 
@@ -6287,6 +6298,7 @@ class BuildInfo final : public ::google::protobuf::Message
     ::google::protobuf::internal::ArenaStringPtr image_sha256_;
     ::google::protobuf::internal::ArenaStringPtr chip_;
     ::google::protobuf::internal::ArenaStringPtr ota_partition_;
+    ::uint32_t update_slot_size_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -12006,6 +12018,28 @@ inline void BuildInfo::set_allocated_ota_partition(std::string* value) {
     _impl_.ota_partition_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:BuildInfo.ota_partition)
+}
+
+// uint32 update_slot_size = 9;
+inline void BuildInfo::clear_update_slot_size() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.update_slot_size_ = 0u;
+}
+inline ::uint32_t BuildInfo::update_slot_size() const {
+  // @@protoc_insertion_point(field_get:BuildInfo.update_slot_size)
+  return _internal_update_slot_size();
+}
+inline void BuildInfo::set_update_slot_size(::uint32_t value) {
+  _internal_set_update_slot_size(value);
+  // @@protoc_insertion_point(field_set:BuildInfo.update_slot_size)
+}
+inline ::uint32_t BuildInfo::_internal_update_slot_size() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.update_slot_size_;
+}
+inline void BuildInfo::_internal_set_update_slot_size(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.update_slot_size_ = value;
 }
 
 // -------------------------------------------------------------------
