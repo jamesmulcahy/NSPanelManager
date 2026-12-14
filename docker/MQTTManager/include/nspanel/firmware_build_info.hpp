@@ -1,5 +1,6 @@
 #ifndef MQTT_MANAGER_FIRMWARE_BUILD_INFO
 #define MQTT_MANAGER_FIRMWARE_BUILD_INFO
+#include <cstdint>
 #include <nlohmann/json.hpp>
 #include <string>
 
@@ -16,6 +17,7 @@ struct FirmwareBuildInfo {
   std::string image_sha256;  // The image's appended SHA-256, 64 lowercase hex characters
   std::string chip;          // "esp32", "esp32s3" or "esp32p4"
   std::string ota_partition; // Panels only: the running partition's label
+  uint32_t update_slot_size = 0; // Panels only: bytes in the slot the next update goes to; 0 when not reported
 
   bool operator==(const FirmwareBuildInfo &other) const = default;
   nlohmann::json to_json() const {
@@ -28,6 +30,7 @@ struct FirmwareBuildInfo {
         {"image_sha256", this->image_sha256},
         {"chip", this->chip},
         {"ota_partition", this->ota_partition},
+        {"update_slot_size", this->update_slot_size},
     };
   }
 };

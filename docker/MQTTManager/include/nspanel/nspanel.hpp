@@ -140,7 +140,20 @@ public:
   /**
    * Sends a command to start firmware update.
    */
-  void firmware_update(bool force);
+  /**
+   * Send the firmware update command, unless the staged firmware does not fit the panel's update slot (see
+   * check_firmware_fits): then nothing is sent, and the log and the web UI say why.
+   * @param force: Send firmware_update_force (update even if the panel already runs the staged image).
+   * @return Whether the command was sent.
+   */
+  bool firmware_update(bool force);
+
+  /**
+   * Whether the staged firmware fits in the slot the panel would write it to. A size that is unknown on either side
+   * (nothing staged, a model whose slot is not reported) passes.
+   * @return The reason an update would be refused, or nullopt if it fits.
+   */
+  std::optional<std::string> check_firmware_fits();
 
   /**
    * Sends a command to start TFT screen update.
@@ -263,6 +276,8 @@ private:
   database_manager::NSPanel _settings; // Settings loaded from database
   std::mutex _settings_mutex;          // Mutex to only allow access to _settings for one thread at the time
   std::string _mac;                    // MAC address of the NSPanel.
+  std::mutex _firmware_refusal_mutex;
+  std::string _firmware_refusal; // The last refusal firmware_update() put in the web UI, to withdraw it when it no longer applies.
   MQTT_MANAGER_NSPANEL_MODEL _model;   // The model of the NSPanel.
   std::string _name;                   // Friendly name of the NSPanel.
   bool _is_us_panel;

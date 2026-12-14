@@ -2462,15 +2462,15 @@ std::string app_image(const std::string &version, uint16_t chip_id, bool hash_ap
   return image;
 }
 
-// Stages firmware.bin for the sonoff slot for the test's lifetime.
+// Stages firmware.bin for a model's slot (sonoff unless said otherwise) for the test's lifetime.
 struct StagedFirmware {
   std::filesystem::path directory;
   std::string previous_directory;
 
-  explicit StagedFirmware(const std::string &image) {
+  explicit StagedFirmware(const std::string &image, const std::string &model_id = "sonoff") {
     directory = std::filesystem::temp_directory_path() / fmt::format("nspm-staged-fw-{}-{}", ::getpid(), reinterpret_cast<uintptr_t>(this));
-    std::filesystem::create_directories(directory / "sonoff");
-    std::ofstream(directory / "sonoff" / "firmware.bin", std::ios::binary) << image;
+    std::filesystem::create_directories(directory / model_id);
+    std::ofstream(directory / model_id / "firmware.bin", std::ios::binary) << image;
     previous_directory = MqttManagerConfig::firmware_directory;
     MqttManagerConfig::firmware_directory = directory.string() + "/";
     MqttManagerConfig::update_firmware_checksum();
@@ -2656,4 +2656,217 @@ TEST_F(NSPanelTest, status_json_carries_the_staged_build) {
   EXPECT_EQ(json.at("staged_build").at("version"), "build-staged");
   EXPECT_EQ(json.at("staged_build").at("image_sha256"), STAGED_SHA_HEX);
   EXPECT_TRUE(json.at("build").is_null());
+}
+
+// The firmware size gate. A panel refuses an image larger than its update slot before it erases anything; the manager
+// checks first so that the user is told why nothing happens.
+namespace {
+
+constexpr uint64_t SONOFF_V1_SLOT = 0x1B0000;
+constexpr uint64_t SONOFF_V2_SMALL_SLOT = 0x1EC000;
+
+std::string firmware_of_size(uint64_t size) {
+  return std::string(size, 'x');
+}
+
+// A status report carrying only the slot facts: the chip, and the slot size (0 leaves the field unset, as older firmware does).
+std::string report_with_slot(const std::string &mac, const std::string &chip, uint32_t slot_size) {
+  NSPanelStatusReport report;
+  report.set_mac_address(mac);
+  report.mutable_build()->set_chip(chip);
+  if (slot_size != 0) {
+    report.mutable_build()->set_update_slot_size(slot_size);
+  }
+  return report.SerializeAsString();
+}
+
+} // namespace
+
+class FirmwareSlotGateTest : public NSPanelTest {
+protected:
+  // Registers a panel of `model`, reporting `chip` and `slot_size` in its status report.
+  void register_with_slot(const std::string &model, const std::string &chip, uint32_t slot_size) {
+    load_panel();
+    ASSERT_TRUE(register_panel(nullptr, model));
+    panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report_with_slot(PANEL_MAC, chip, slot_size));
+    commands_sent(); // Whatever registering published.
+  }
+
+  // Whether `command` (firmware_update or firmware_update_force) was published to the panel.
+  bool update_sent(const std::string &command = "firmware_update") {
+    for (auto &sent : commands_sent()) {
+      if (sent.at("command") == command) {
+        return true;
+      }
+    }
+    return false;
+  }
+};
+
+TEST_F(FirmwareSlotGateTest, an_image_that_fits_the_reported_slot_is_sent) {
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT - 4096));
+  register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
+
+  EXPECT_FALSE(panel->check_firmware_fits().has_value());
+  EXPECT_TRUE(panel->firmware_update(false));
+  EXPECT_TRUE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_image_exactly_as_large_as_the_slot_is_sent) {
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT));
+  register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
+
+  EXPECT_FALSE(panel->check_firmware_fits().has_value());
+  EXPECT_TRUE(panel->firmware_update(false));
+  EXPECT_TRUE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_image_one_byte_too_large_is_refused_and_says_so) {
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 1));
+  register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
+
+  auto reason = panel->check_firmware_fits();
+  ASSERT_TRUE(reason.has_value());
+  EXPECT_NE(reason->find(PANEL_NAME), std::string::npos) << *reason;
+  EXPECT_NE(reason->find(std::to_string(SONOFF_V1_SLOT + 1)), std::string::npos) << *reason;
+  EXPECT_NE(reason->find(std::to_string(SONOFF_V1_SLOT)), std::string::npos) << *reason;
+  EXPECT_EQ(reason->find("assumed"), std::string::npos) << "the slot was reported, not assumed: " << *reason;
+
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_FALSE(update_sent());
+  EXPECT_FALSE(panel->firmware_update(true)) << "a forced update needs the same room";
+  EXPECT_FALSE(update_sent("firmware_update_force"));
+}
+
+TEST_F(FirmwareSlotGateTest, the_reported_slot_wins_over_the_v1_size) {
+  // After a repartition (the v2 table) the panel reports its real slots: 0x1F0000 and 0x1EC000.
+  {
+    StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 4096));
+    register_with_slot("sonoff", "esp32", SONOFF_V2_SMALL_SLOT);
+    EXPECT_TRUE(panel->firmware_update(false));
+    EXPECT_TRUE(update_sent());
+  }
+  StagedFirmware too_large(firmware_of_size(SONOFF_V2_SMALL_SLOT + 1));
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_FALSE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_unreported_slot_on_a_sonoff_panel_is_1728_kb) {
+  {
+    StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT));
+    register_with_slot("sonoff", "esp32", 0);
+    EXPECT_TRUE(panel->firmware_update(false));
+    EXPECT_TRUE(update_sent());
+  }
+  StagedFirmware too_large(firmware_of_size(SONOFF_V1_SLOT + 1));
+  auto reason = panel->check_firmware_fits();
+  ASSERT_TRUE(reason.has_value());
+  EXPECT_NE(reason->find("assumed"), std::string::npos) << *reason;
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_FALSE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, a_sonoff_panel_that_reports_no_build_at_all_is_1728_kb) {
+  // Firmware that predates the build info: it sends no status report build, and only sonoff panels run it.
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 1));
+  load_panel();
+  ASSERT_TRUE(register_panel(nullptr, "sonoff"));
+  commands_sent();
+
+  EXPECT_TRUE(panel->check_firmware_fits().has_value());
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_FALSE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_unreported_slot_on_other_models_is_not_checked) {
+  // The ESP32-P4 panel has 4 MB slots, the legacy ESP32-S3 custom PCB has its own table: 1728 KB means nothing there.
+  for (const std::string model : {"waveshare_p4", "custom"}) {
+    SCOPED_TRACE(model);
+    StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT * 2), model);
+    panel.reset();
+    register_with_slot(model, model == "custom" ? "esp32s3" : "esp32p4", 0);
+
+    EXPECT_FALSE(panel->check_firmware_fits().has_value());
+    EXPECT_TRUE(panel->firmware_update(false));
+    EXPECT_TRUE(update_sent());
+  }
+}
+
+TEST_F(FirmwareSlotGateTest, a_reported_slot_is_enforced_on_every_model) {
+  StagedFirmware staged(firmware_of_size(0x400001), "waveshare_p4");
+  register_with_slot("waveshare_p4", "esp32p4", 0x400000);
+
+  EXPECT_TRUE(panel->check_firmware_fits().has_value());
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_FALSE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_unrecognised_model_that_is_not_an_esp32_is_not_checked) {
+  // The manager registers a model id it does not know as sonoff. The chip says it is not one.
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT * 2));
+  register_with_slot("some_future_board", "esp32p4", 0);
+
+  EXPECT_FALSE(panel->check_firmware_fits().has_value());
+  EXPECT_TRUE(panel->firmware_update(false));
+  EXPECT_TRUE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, an_unknown_image_size_is_not_checked) {
+  // Nothing is staged for the sonoff slot, so the manager cannot tell what the panel would be sent.
+  load_panel();
+  ASSERT_TRUE(register_panel(nullptr, "sonoff"));
+  panel->mqtt_callback("nspanel/" + PANEL_MAC + "/status_report", report_with_slot(PANEL_MAC, "esp32", SONOFF_V1_SLOT));
+  commands_sent();
+  ASSERT_FALSE(MqttManagerConfig::get_firmware_size(MQTT_MANAGER_NSPANEL_MODEL::SONOFF).has_value());
+
+  EXPECT_FALSE(panel->check_firmware_fits().has_value());
+  EXPECT_TRUE(panel->firmware_update(false));
+  EXPECT_TRUE(update_sent());
+}
+
+TEST_F(FirmwareSlotGateTest, the_stomp_command_goes_through_the_gate) {
+  // The web UI's "Update firmware" (one panel, all panels, force) and the MCP's update_firmware are STOMP commands.
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 1));
+  register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
+
+  for (const char *body : {"firmware_update", "firmware_update_force"}) {
+    StompFrame frame;
+    frame.type = StompFrame::SEND;
+    frame.body = body;
+    panel->handle_stomp_command_callback(frame);
+  }
+  EXPECT_TRUE(commands_sent().empty());
+}
+
+TEST_F(FirmwareSlotGateTest, a_refused_panel_does_not_stop_the_others) {
+  // "Update all" sends one command per panel; each is gated on its own panel's slot.
+  const std::string other_mac = "C0:49:EF:00:01:02";
+  ScopedNSPanel other_row("Other panel", other_mac, panel_rooms().room_id);
+  StagedFirmware staged(firmware_of_size(SONOFF_V1_SLOT + 1));
+
+  register_with_slot("sonoff", "esp32", SONOFF_V1_SLOT);
+  NSPanel other(other_row.id);
+  nlohmann::json request = {{"mac_origin", other_mac}, {"friendly_name", "Other panel"}, {"model", "sonoff"}, {"version", "1.0"}, {"md5_firmware", "f"}, {"md5_data_file", "d"}, {"md5_tft_file", "t"}};
+  ASSERT_TRUE(other.register_to_manager(request));
+  other.mqtt_callback("nspanel/" + other_mac + "/status_report", report_with_slot(other_mac, "esp32", 0x1F0000));
+  nspm_test::mqtt_published_to("nspanel/" + other_mac + "/command");
+
+  EXPECT_FALSE(panel->firmware_update(false));
+  EXPECT_TRUE(other.firmware_update(false));
+  EXPECT_FALSE(update_sent());
+  EXPECT_FALSE(nspm_test::mqtt_published_to("nspanel/" + other_mac + "/command").empty());
+}
+
+TEST_F(FirmwareSlotGateTest, the_slot_size_is_in_the_register_request_and_the_build_json) {
+  load_panel();
+  nlohmann::json request = {{"mac_origin", PANEL_MAC}, {"friendly_name", PANEL_NAME}, {"model", "sonoff"}, {"version", "1.0"}, {"md5_firmware", "f"}, {"md5_data_file", "d"}, {"md5_tft_file", "t"}, {"build", build_json("aa")}};
+  request["build"]["update_slot_size"] = SONOFF_V2_SMALL_SLOT;
+  ASSERT_TRUE(panel->register_to_manager(request));
+  EXPECT_EQ(panel->get_build()->update_slot_size, SONOFF_V2_SMALL_SLOT);
+  EXPECT_EQ(panel->get_build_status_json().at("build").at("update_slot_size"), SONOFF_V2_SMALL_SLOT);
+
+  // Firmware that predates the field sends none.
+  request["build"].erase("update_slot_size");
+  ASSERT_TRUE(panel->register_to_manager(request));
+  EXPECT_EQ(panel->get_build()->update_slot_size, 0);
 }

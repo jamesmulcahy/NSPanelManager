@@ -191,6 +191,10 @@ public:
   // The identity of the staged firmware.bin of a model's slot. Unexpected when none is staged or it is not an app image.
   static std::expected<FirmwareBuildInfo, bool> get_firmware_build_info(MQTT_MANAGER_NSPANEL_MODEL model);
 
+  // The size in bytes of the staged firmware.bin of a model's slot, which is what a panel has to fit in its update slot.
+  // Unexpected when none is staged or its size could not be read.
+  static std::expected<uint64_t, bool> get_firmware_size(MQTT_MANAGER_NSPANEL_MODEL model);
+
   // The staged firmware.bin / data_file.bin of a model's slot. Unexpected when there is none.
   static std::expected<std::string, bool> get_firmware_checksum(MQTT_MANAGER_NSPANEL_MODEL model);
   static std::expected<std::string, bool> get_littlefs_checksum(MQTT_MANAGER_NSPANEL_MODEL model);
@@ -235,6 +239,7 @@ private:
   static inline std::unordered_map<std::string, std::string> _md5_checksum_firmware;
   static inline std::unordered_map<std::string, std::string> _md5_checksum_littlefs;
   static inline std::unordered_map<std::string, FirmwareBuildInfo> _firmware_build_info;
+  static inline std::unordered_map<std::string, uint64_t> _firmware_size;
   static inline std::string _md5_checksum_bundled_terminal_us;
   static inline std::string _md5_checksum_bundled_terminal_eu;
   static inline std::string _md5_checksum_terminal_us;
