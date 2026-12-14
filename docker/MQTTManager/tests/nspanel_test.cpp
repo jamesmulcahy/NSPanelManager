@@ -2851,10 +2851,16 @@ TEST_F(FirmwareSlotGateTest, a_refused_panel_does_not_stop_the_others) {
   other.mqtt_callback("nspanel/" + other_mac + "/status_report", report_with_slot(other_mac, "esp32", 0x1F0000));
   nspm_test::mqtt_published_to("nspanel/" + other_mac + "/command");
 
+  MQTT_Manager::test_take_published_messages(); // The capture is shared by every topic: take it once and sort it here.
   EXPECT_FALSE(panel->firmware_update(false));
   EXPECT_TRUE(other.firmware_update(false));
-  EXPECT_FALSE(update_sent());
-  EXPECT_FALSE(nspm_test::mqtt_published_to("nspanel/" + other_mac + "/command").empty());
+  bool refused_panel_told = false, other_panel_told = false;
+  for (auto &message : MQTT_Manager::test_take_published_messages()) {
+    refused_panel_told |= message.topic == "nspanel/" + PANEL_MAC + "/command";
+    other_panel_told |= message.topic == "nspanel/" + other_mac + "/command";
+  }
+  EXPECT_FALSE(refused_panel_told);
+  EXPECT_TRUE(other_panel_told);
 }
 
 TEST_F(FirmwareSlotGateTest, the_slot_size_is_in_the_register_request_and_the_build_json) {
