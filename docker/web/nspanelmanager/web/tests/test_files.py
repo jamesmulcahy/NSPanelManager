@@ -11,6 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
+from web.empty_littlefs import EMPTY_LITTLEFS
 from web.settings_helper import set_nspanel_setting_value
 
 from .harness import NSPMTestCase
@@ -160,7 +161,7 @@ class FirmwareTests(FileTestCase):
 
     def test_checksum_of_missing_image_is_not_found(self):
         panel = self.make_panel(self.make_room())
-        for url in (reverse("checksum_firmware"), reverse("checksum_data_file"), reverse("checksum_tft_file", kwargs={"panel_id": panel.id})):
+        for url in (reverse("checksum_firmware"), reverse("checksum_data_file") + "?model=waveshare_p4", reverse("checksum_tft_file", kwargs={"panel_id": panel.id})):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 404)
@@ -175,6 +176,25 @@ class DataFileTests(FileTestCase):
         self.assertEqual(self.client.get(reverse("download_data_file")).content, FIRMWARE)
         self.assertEqual(self.client.get(reverse("download_data_file"), HTTP_RANGE="bytes=0-16").content, FIRMWARE[:16])
         self.assertManagerReloaded(times=1)
+
+    def test_sonoff_without_a_staged_image_gets_an_empty_one(self):
+        # Firmware that keeps its settings on LittleFS writes whatever this answers over them, so it must be mountable.
+        for params in ({}, {"model": "sonoff"}):
+            with self.subTest(params=params):
+                download = self.client.get(reverse("download_data_file"), params)
+
+                self.assertEqual((download.status_code, download.content), (200, EMPTY_LITTLEFS))
+                self.assertEqual(self.client.get(reverse("checksum_data_file"), params).content.decode(), md5(EMPTY_LITTLEFS))
+
+    def test_empty_image_is_the_one_checked_against_littlefs(self):
+        # These exact bytes were mounted, written to and read back with the littlefs that old firmware builds use.
+        self.assertEqual(len(EMPTY_LITTLEFS), 8192)
+        self.assertEqual(md5(EMPTY_LITTLEFS), "199a5cf917959f455065b51a66e0594d")
+
+    def test_other_models_without_a_staged_image_get_not_found(self):
+        response = self.client.get(reverse("download_data_file"), {"model": "waveshare_p4"})
+
+        self.assertEqual((response.status_code, response.content), (404, b""))
 
 
 class TFTTests(FileTestCase):
