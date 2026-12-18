@@ -155,7 +155,8 @@ the firmware formats its spiffs partition on first boot.
 
 The firmware has served its web UI from the app image since NSPanelManager-firmware \`b314a06\`, so
 builds no longer make a LittleFS image and no \`data_file.bin\` ships: the firmware reports
-\`md5_littlefs\` as \`embedded\` and never downloads one.
+\`md5_littlefs\` as \`embedded\` and never downloads one. Older Sonoff firmware still does when it is
+updated, and gets the empty image in \`web/empty_littlefs.py\`.
 
 | File | Bytes | MD5 | SHA-256 |
 |---|---|---|---|
