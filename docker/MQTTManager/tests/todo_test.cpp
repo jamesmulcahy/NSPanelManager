@@ -116,14 +116,33 @@ TEST_F(TodoTest, loads_config_and_publishes_an_unavailable_state_until_home_assi
 }
 
 namespace {
-void set_entity_data(int id, const nlohmann::json &data) {
-  auto entity = database_manager::database.get<database_manager::Entity>(id);
-  entity.entity_data = data.dump();
-  database_manager::database.update(entity);
+// A list's row in web_todolist, as saving any of its entities in the web UI writes it.
+class ScopedTodoList {
+public:
+  explicit ScopedTodoList(database_manager::TodoList settings) : row(std::move(settings)) { row.id = database_manager::database.insert(row); }
+  ~ScopedTodoList() { database_manager::database.remove<database_manager::TodoList>(row.id); }
+  ScopedTodoList(const ScopedTodoList &) = delete;
+  ScopedTodoList &operator=(const ScopedTodoList &) = delete;
+  void save() { database_manager::database.update(row); }
+
+  database_manager::TodoList row;
+};
+
+database_manager::TodoList todo_list_settings(const std::string &home_assistant_name) {
+  database_manager::TodoList settings;
+  settings.home_assistant_name = home_assistant_name;
+  return settings;
 }
 } // namespace
 
-TEST_F(TodoTest, sound_settings_default_when_the_keys_are_absent) {
+TEST_F(TodoTest, sound_settings_default_when_the_list_has_no_row) {
+  ScopedTodoList other([] {
+    auto settings = todo_list_settings("todo.oliver_routine");
+    settings.added_sound = "other:d=8:c";
+    settings.pin_seconds = 5;
+    return settings;
+  }());
+  todo->reload_config();
   auto state = last_published_state();
   ASSERT_TRUE(state.has_value());
   EXPECT_EQ(state->added_sound(), "");
@@ -133,12 +152,12 @@ TEST_F(TodoTest, sound_settings_default_when_the_keys_are_absent) {
 }
 
 TEST_F(TodoTest, sound_settings_are_on_every_published_state) {
-  nlohmann::json data = django_todo_data("todo.alex_routine");
-  data["added_sound"] = "add:d=8,o=6,b=200:c,e";
-  data["reminder_sound"] = "rem:d=4,o=5,b=100:g";
-  data["reminder_interval_minutes"] = 30;
-  data["pin_seconds"] = 0;
-  set_entity_data(row->id, data);
+  ScopedTodoList list(todo_list_settings("todo.alex_routine"));
+  list.row.added_sound = "add:d=8,o=6,b=200:c,e";
+  list.row.reminder_sound = "rem:d=4,o=5,b=100:g";
+  list.row.reminder_interval_minutes = 30;
+  list.row.pin_seconds = 0;
+  list.save();
   todo->reload_config(); // As saving the entity in the web UI does.
 
   auto state = last_published_state();
@@ -158,12 +177,44 @@ TEST_F(TodoTest, sound_settings_are_on_every_published_state) {
   EXPECT_EQ(state->pin_seconds(), 0u);
 }
 
+TEST_F(TodoTest, a_list_in_two_rooms_has_the_same_sound_settings_in_both) {
+  ScopedTodoList list(todo_list_settings("todo.alex_routine"));
+  list.row.added_sound = "add:d=8,o=6,b=200:c,e";
+  list.save();
+  ScopedEntity office_row("todo", "Alex routine", django_todo_data("todo.alex_routine"), 6);
+  TodoEntity office(office_row.id); // Read when the entity is created
+  auto office_state = [&] {
+    auto messages = nspm_test::mqtt_published_to(office.get_mqtt_state_topic());
+    NSPanelEntityState state;
+    EXPECT_FALSE(messages.empty());
+    if (!messages.empty()) {
+      EXPECT_TRUE(state.ParseFromString(messages.back().payload));
+    }
+    return state.todo();
+  };
+  EXPECT_EQ(office_state().added_sound(), "add:d=8,o=6,b=200:c,e");
+
+  list.row.added_sound = "new:d=8:g";
+  list.row.reminder_interval_minutes = 45;
+  list.save();
+  // Reading a state takes every message published so far, so read each room's after its own reload.
+  todo->reload_config();
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->added_sound(), "new:d=8:g");
+  EXPECT_EQ(state->reminder_interval_seconds(), 45u * 60);
+  office.reload_config();
+  auto in_office = office_state();
+  EXPECT_EQ(in_office.added_sound(), "new:d=8:g");
+  EXPECT_EQ(in_office.reminder_interval_seconds(), 45u * 60);
+}
+
 TEST_F(TodoTest, saving_new_sound_settings_republishes_an_available_list_without_resubscribing) {
   receive_items({item("a", "One")});
   long handle = todo->get_subscription_handle();
-  nlohmann::json data = django_todo_data("todo.alex_routine");
-  data["reminder_interval_minutes"] = 5;
-  set_entity_data(row->id, data);
+  ScopedTodoList list(todo_list_settings("todo.alex_routine"));
+  list.row.reminder_interval_minutes = 5;
+  list.save();
   nspm_test::mqtt_published_to(todo->get_mqtt_state_topic());
   todo->reload_config();
 
@@ -175,37 +226,20 @@ TEST_F(TodoTest, saving_new_sound_settings_republishes_an_available_list_without
   EXPECT_EQ(state->reminder_interval_seconds(), 300u);
 }
 
-TEST_F(TodoTest, sound_settings_of_the_wrong_type_fall_back_to_the_defaults) {
-  nlohmann::json data = django_todo_data("todo.alex_routine");
-  data["added_sound"] = 5;
-  data["reminder_sound"] = nlohmann::json::array();
-  data["reminder_interval_minutes"] = "ten";
-  data["pin_seconds"] = 1.5;
-  set_entity_data(row->id, data);
-  todo->reload_config();
-
-  auto state = last_published_state();
-  ASSERT_TRUE(state.has_value());
-  EXPECT_EQ(state->added_sound(), "");
-  EXPECT_EQ(state->reminder_sound(), "");
-  EXPECT_EQ(state->reminder_interval_seconds(), 15u * 60);
-  EXPECT_EQ(state->pin_seconds(), 60u);
-}
-
 TEST_F(TodoTest, out_of_range_sound_settings_are_clamped) {
-  nlohmann::json data = django_todo_data("todo.alex_routine");
-  data["reminder_interval_minutes"] = 0;
-  data["pin_seconds"] = 100000;
-  set_entity_data(row->id, data);
+  ScopedTodoList list(todo_list_settings("todo.alex_routine"));
+  list.row.reminder_interval_minutes = 0;
+  list.row.pin_seconds = 100000;
+  list.save();
   todo->reload_config();
   auto state = last_published_state();
   ASSERT_TRUE(state.has_value());
   EXPECT_EQ(state->reminder_interval_seconds(), 60u);
   EXPECT_EQ(state->pin_seconds(), 600u);
 
-  data["reminder_interval_minutes"] = 9999;
-  data["pin_seconds"] = -3;
-  set_entity_data(row->id, data);
+  list.row.reminder_interval_minutes = 9999;
+  list.row.pin_seconds = -3;
+  list.save();
   todo->reload_config();
   state = last_published_state();
   ASSERT_TRUE(state.has_value());

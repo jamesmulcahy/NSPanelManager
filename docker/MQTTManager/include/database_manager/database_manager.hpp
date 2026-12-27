@@ -108,6 +108,16 @@ struct Entity {
   void set_entity_data_json(const nlohmann::json &json);
 };
 
+// The settings of a Home Assistant to-do list (Django's web_todolist), shared by its entities in every room.
+struct TodoList {
+  int id = 0;
+  std::string home_assistant_name;
+  std::string added_sound;    // RTTTL. Empty: no sound
+  std::string reminder_sound; // RTTTL. Empty: no reminder
+  int reminder_interval_minutes = 15;
+  int pin_seconds = 60;
+};
+
 // How long a query waits for the web interface to release its lock on the database before
 // failing with "database is locked". Matches the "timeout" the web interface uses (settings.py).
 static constexpr int DATABASE_BUSY_TIMEOUT_MS = 20000;
@@ -190,7 +200,14 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("entity_type", &Entity::entity_type),
                                                                               sqlite_orm::make_column("entity_data", &Entity::entity_data),
                                                                               sqlite_orm::make_column("room_id", &Entity::room_id),
-                                                                              sqlite_orm::make_column("room_order", &Entity::room_order)));
+                                                                              sqlite_orm::make_column("room_order", &Entity::room_order)),
+                                                       sqlite_orm::make_table("web_todolist",
+                                                                              sqlite_orm::make_column("id", &TodoList::id, sqlite_orm::primary_key().autoincrement()),
+                                                                              sqlite_orm::make_column("home_assistant_name", &TodoList::home_assistant_name),
+                                                                              sqlite_orm::make_column("added_sound", &TodoList::added_sound),
+                                                                              sqlite_orm::make_column("reminder_sound", &TodoList::reminder_sound),
+                                                                              sqlite_orm::make_column("reminder_interval_minutes", &TodoList::reminder_interval_minutes),
+                                                                              sqlite_orm::make_column("pin_seconds", &TodoList::pin_seconds)));
   // Without a busy timeout SQLite fails at once while the web interface is writing. A save
   // in the web interface is also what triggers a reload, so a reload often reads while the
   // write that triggered it is still committing. The failed reads used to return settings
