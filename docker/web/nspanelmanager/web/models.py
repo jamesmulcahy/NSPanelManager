@@ -136,6 +136,25 @@ class Entity(models.Model):
     entity_data = models.JSONField(default=dict)
 
 
+class TodoList(models.Model):
+    """The settings of a Home Assistant to-do list, the same in every room the list is in.
+
+    A list has one TODO Entity per room, which holds only the room and the place in it. Entity.friendly_name is a copy
+    of the name here, kept by the save (web/rest.py). The row outlives the entities, so a list that is added back
+    has its settings. MQTTManager reads this table.
+    """
+
+    home_assistant_name = models.CharField(max_length=255, unique=True)  # ex. "todo.house_chores"
+    friendly_name = models.CharField(max_length=255, default="")
+    added_sound = models.TextField(default="", blank=True)  # RTTTL. Empty: no sound
+    reminder_sound = models.TextField(default="", blank=True)  # RTTTL. Empty: no reminder
+    reminder_interval_minutes = models.IntegerField(default=15)
+    pin_seconds = models.IntegerField(default=60)
+
+    def __str__(self) -> str:
+        return self.home_assistant_name
+
+
 class Scene(models.Model):
     friendly_name = models.CharField(max_length=32)
     # The name of the scene in Home Assistant or OpenHAB

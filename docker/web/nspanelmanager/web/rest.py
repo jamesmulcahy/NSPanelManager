@@ -30,7 +30,7 @@ from .entity_data import (
 from . import room_layout
 from .rest_v2 import rtttl
 from .apps import send_mqttmanager_reload_command
-from .models import Entity, LightState, NSPanel, RelayGroup, Room, Scene, Settings
+from .models import Entity, LightState, NSPanel, RelayGroup, Room, Scene, Settings, TodoList
 
 ########################
 # Get entities section #
@@ -601,6 +601,9 @@ def place_new_row(row, room, data):
 
 def get_rest_entitiy_representation(entity_id):
     entity = Entity.objects.get(id=entity_id)
+    todo_settings = {}
+    if entity.entity_type == Entity.EntityType.TODO:
+        todo_settings = get_todo_list_settings(entity.entity_data.get("home_assistant_name"))
     return {
         "id": entity.id,
         "friendly_name": entity.friendly_name,
@@ -609,6 +612,7 @@ def get_rest_entitiy_representation(entity_id):
         "room_id": entity.room_id,
         "controller": entity.entity_data["controller"],
         **entity.entity_data,
+        **todo_settings,
     }
 
 
@@ -1188,6 +1192,8 @@ def put_cover_entity(request):
 
 def entities_todos(request):
     try:
+        if request.method == "GET":
+            return get_todo_lists()
         if request.method == "PUT":
             return put_todo_entity(request)
     except Exception as ex:
@@ -1196,14 +1202,44 @@ def entities_todos(request):
     return JsonResponse({"status": "error", "error": "Unsupported method"}, status=405)
 
 
-# The to-do sounds (TODO_SOUNDS_PLAN.md 3.1): key -> (kind, minimum, maximum). Optional in the payload; a key that
-# isn't sent keeps its stored value (or stays absent, which the manager reads as the default).
+# The to-do sounds: TodoList field -> (kind, minimum, maximum). They belong to the list, not to a room's entity.
+# Optional in the payload; a key that isn't sent keeps its stored value.
 TODO_SOUND_SETTINGS = {
     "added_sound": ("rtttl", None, None),
     "reminder_sound": ("rtttl", None, None),
     "reminder_interval_minutes": ("int", 1, 240),
     "pin_seconds": ("int", 0, 600),
 }
+
+
+def get_todo_list_settings(home_assistant_name):
+    """The shared sound settings of a list. Defaults for a list that has never been saved."""
+    todo_list = TodoList.objects.filter(home_assistant_name=home_assistant_name).first() or TodoList()
+    return {key: getattr(todo_list, key) for key in TODO_SOUND_SETTINGS}
+
+
+def get_todo_lists():
+    """Every list that has been added to a room, also if it has been removed from all of them since."""
+    rooms = {}
+    entities = Entity.objects.filter(entity_type=Entity.EntityType.TODO).select_related("room").order_by("room__displayOrder", "id")
+    for entity in entities:
+        in_rooms = rooms.setdefault(entity.entity_data.get("home_assistant_name"), [])
+        room = {"id": entity.room_id, "friendly_name": entity.room.friendly_name}
+        if room not in in_rooms:
+            in_rooms.append(room)
+    return JsonResponse(
+        {
+            "todo_lists": [
+                {
+                    "home_assistant_name": todo_list.home_assistant_name,
+                    "friendly_name": todo_list.friendly_name,
+                    **{key: getattr(todo_list, key) for key in TODO_SOUND_SETTINGS},
+                    "rooms": rooms.get(todo_list.home_assistant_name, []),
+                }
+                for todo_list in TodoList.objects.order_by("home_assistant_name")
+            ]
+        }
+    )
 
 
 def get_todo_sound_settings(data):
@@ -1285,10 +1321,19 @@ def put_todo_entity(request):
             **(new_todo.entity_data or {}),
             "controller": data["controller"],
             "home_assistant_name": home_assistant_name,
-            **sound_settings,
         }
-        place_new_row(new_todo, room, data)
-        new_todo.save()
+        with transaction.atomic():
+            TodoList.objects.update_or_create(
+                home_assistant_name=home_assistant_name,
+                defaults={"friendly_name": friendly_name, **sound_settings},
+            )
+            place_new_row(new_todo, room, data)
+            new_todo.save()
+            # The name is the list's too: rename its entities in the other rooms.
+            Entity.objects.filter(
+                entity_type=Entity.EntityType.TODO,
+                entity_data__home_assistant_name=home_assistant_name,
+            ).update(friendly_name=friendly_name)
         send_mqttmanager_reload_command()
 
         return JsonResponse({"status": "ok"}, status=200)

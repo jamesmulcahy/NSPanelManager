@@ -2,7 +2,7 @@ import Select, { type OptionProps } from "react-select";
 import { type ClassNamesConfig, type GroupBase } from "react-select";
 import { useAvailableEntitiesStore } from "../../../stores/AvailableEntitiesStore";
 import { type IOptionType } from "../../../stores/AvailableEntitiesStore";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { useRoomEntitiesStore } from "../../../stores/RoomEntitiesStore";
@@ -13,6 +13,17 @@ import { PiezoToggle, RtttlSoundField, type Preset } from "../../common/RtttlSou
 import { PRESETS } from "../../SettingsPage/buzzer";
 import { Notify } from "../..//NSPanelToastContainer";
 import { useNameSuggestion } from "../useNameSuggestion";
+
+/** A list as GET /rest/entities/todos has it. Its name and sounds are the same in every room. */
+interface TodoList {
+  home_assistant_name: string;
+  friendly_name: string;
+  added_sound: string;
+  reminder_sound: string;
+  reminder_interval_minutes: number;
+  pin_seconds: number;
+  rooms: { id: number; friendly_name: string }[];
+}
 
 // The to-do sounds (TODO_SOUNDS_PLAN.md 3.1). Blank sound = silent. The server checks the same limits.
 export const TODO_SOUND_DEFAULTS = { added_sound: "", reminder_sound: "", reminder_interval_minutes: 15, pin_seconds: 60 };
@@ -89,12 +100,16 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
   });
   const player = useRtttlPlayer();
   const [piezo, setPiezo] = useState(true);
+  // Null until loaded. A list can't be picked before that: saving it with this form's defaults would reset it everywhere.
+  const [lists, setLists] = useState<TodoList[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const {
     handleSubmit,
     register,
     reset,
     getValues,
     setValue,
+    control,
     formState: { isValid },
   } = form;
   const suggestName = useNameSuggestion({
@@ -104,6 +119,41 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
     getName: () => getValues("friendly_name"),
     setName: (name) => setValue("friendly_name", name, { shouldValidate: true, shouldDirty: true }),
   });
+
+  useEffect(() => {
+    let current = true;
+    fetch("/rest/entities/todos")
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (current) setLists(data.todo_lists);
+      })
+      .catch(() => {
+        if (current) setLoadError(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const findList = (name: string) => lists?.find((list) => list.home_assistant_name === name);
+  const rooms = findList(useWatch({ control, name: "home_assistant_name" }))?.rooms ?? [];
+
+  /** Shows the picked list's own name and sounds, or the defaults for one that isn't in NSPM yet. */
+  function pickList(option: IOptionType | null) {
+    const previous = findList(getValues("home_assistant_name"));
+    const picked = option ? findList(option.value) : undefined;
+    setValue("home_assistant_name", option ? option.value : "", { shouldValidate: true });
+    if (picked || previous) {
+      const { added_sound, reminder_sound, reminder_interval_minutes, pin_seconds } = picked ?? TODO_SOUND_DEFAULTS;
+      setValue("added_sound", added_sound, { shouldValidate: true });
+      setValue("reminder_sound", reminder_sound, { shouldValidate: true });
+      setValue("reminder_interval_minutes", reminder_interval_minutes, { shouldValidate: true });
+      setValue("pin_seconds", pin_seconds, { shouldValidate: true });
+      setValue("friendly_name", picked?.friendly_name ?? "", { shouldValidate: true });
+    }
+    if (!picked) suggestName(option);
+  }
 
   function getCookie(name: string) {
     let cookieValue = "";
@@ -177,10 +227,8 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
                 .getState()
                 .home_assistant_options.filter((option) => option.value.startsWith("todo."))}
               classNames={classNames}
-              onChange={(newValue) => {
-                suggestName(newValue);
-                setValue("home_assistant_name", newValue ? newValue.value : "", { shouldValidate: true });
-              }}
+              onChange={pickList}
+              isDisabled={lists === null}
               unstyled
               components={select_components}
               value={useAvailableEntitiesStore.getState().home_assistant_options.find((option) => option.value === getValues("home_assistant_name"))}
@@ -204,8 +252,17 @@ const MultiStep_AddEditEntity_Step3_Todo = ({
                 }),
               }}
             />
+            {loadError && (
+              <p role="alert" className="mt-2 text-sm text-error">
+                Couldn't load the to-do lists' settings, so the list can't be changed. Close this and try again.
+              </p>
+            )}
           </div>
         )}
+
+        <p className="mb-4 text-sm opacity-80">
+          The name and sounds apply everywhere this list appears{rooms.length > 0 ? `: ${rooms.map((room) => room.friendly_name).join(", ")}` : ""}.
+        </p>
 
         <div className="flex justify-center mb-4 duration-500 transition-transform ease-linear">
           {/* Name */}

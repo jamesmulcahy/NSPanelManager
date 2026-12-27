@@ -69,6 +69,7 @@ private:
   };
 
   bool _load_home_assistant_config();
+  // Reads the settings of _home_assistant_name, so call it after _load_home_assistant_config().
   void _load_sound_settings();
   void _subscribe();
   void _unsubscribe();
@@ -80,7 +81,7 @@ private:
   MQTT_MANAGER_ENTITY_CONTROLLER _controller = MQTT_MANAGER_ENTITY_CONTROLLER::HOME_ASSISTANT;
   std::string _home_assistant_name;
 
-  // Sound settings from entity_data, guarded by _mutex. Defaults apply when a key is absent.
+  // The list's sound settings (web_todolist), the same in every room, guarded by _mutex. Defaults apply without a row.
   std::string _added_sound;
   std::string _reminder_sound;
   int32_t _reminder_interval_minutes = 15;
