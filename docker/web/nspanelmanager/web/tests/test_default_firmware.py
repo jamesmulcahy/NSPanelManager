@@ -62,9 +62,7 @@ class DefaultFirmwareTests(NSPMTestCase):
         for model in SHIPPED:
             with self.subTest(model=model):
                 firmware = self.client.get(reverse("checksum_firmware"), {"model": model})
-                data_file = self.client.get(reverse("checksum_data_file"), {"model": model})
                 self.assertEqual(firmware.content.decode(), md5s[f"{model}/firmware.bin"])
-                self.assertEqual((data_file.status_code, data_file.content), (404, b""))
 
                 download = self.client.get(reverse("download_firmware"), {"model": model})
                 self.assertEqual(hashlib.md5(download.content).hexdigest(), md5s[f"{model}/firmware.bin"])

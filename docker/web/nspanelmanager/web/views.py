@@ -24,6 +24,7 @@ from web.settings_helper import (
 
 from . import board_models, display_mode
 from .apps import send_mqttmanager_reload_command
+from .empty_littlefs import EMPTY_LITTLEFS
 from .github_firmware import FirmwareError, StageLock
 from .models import (
     Entity,
@@ -542,6 +543,16 @@ def download_firmware(request):
         )
 
 
+def read_data_file(model):
+    """The model's LittleFS image, or None if it has none. Without a staged one, Sonoff panels get an empty image (see empty_littlefs.py)."""
+    fs = FileSystemStorage()
+    name = f"firmware/{model}/data_file.bin"
+    if fs.exists(name):
+        with fs.open(name) as data_file:
+            return data_file.read()
+    return EMPTY_LITTLEFS if model == "sonoff" else None
+
+
 def download_data_file(request):
     if "model" in request.GET:
         model = request.GET["model"]
@@ -551,19 +562,18 @@ def download_data_file(request):
         # As model was not specified, default to sonoff as that was the original model
         model = "sonoff"
 
-    fs = FileSystemStorage()
+    data = read_data_file(model)
+    if data is None:
+        return HttpResponse("", status=404)
+
     if "Range" in request.headers and request.headers["Range"].startswith("bytes="):
         parts = request.headers["Range"][6:].split("-")
         range_start = int(parts[0])
         range_end = int(parts[1])
         print(f"Received request for partial LittleFS download. Start: {range_start}, end: {range_end}")
-        data = fs.open(f"firmware/{model}/data_file.bin").read()
         return HttpResponse(data[range_start:range_end], content_type="application/octet-stream")
     else:
-        return HttpResponse(
-            fs.open(f"firmware/{model}/data_file.bin").read(),
-            content_type="application/octet-stream",
-        )
+        return HttpResponse(data, content_type="application/octet-stream")
 
 
 def download_tft(request, panel_id):
@@ -627,7 +637,8 @@ def checksum_data_file(request):
         # As model was not specified, default to sonoff as that was the original model
         model = "sonoff"
 
-    return checksum_response(get_file_md5sum(f"firmware/{model}/data_file.bin"))
+    data = read_data_file(model)
+    return checksum_response(hashlib.md5(data).hexdigest() if data is not None else None)
 
 
 def checksum_tft_file(request, panel_id):
