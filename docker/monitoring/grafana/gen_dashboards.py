@@ -14,6 +14,8 @@ OUT = pathlib.Path(__file__).parent
 DS = {"type": "prometheus", "uid": "${datasource}"}
 MGR = 'job="nspanelmanager",role="manager"'
 RI = "$__rate_interval"
+NETWORK = [{"type": "value", "options": {"0": {"text": "none", "color": "red"}, "1": {"text": "Wi-Fi"}, "2": {"text": "Ethernet"}}}]
+CLOCK = [{"type": "value", "options": {"0": {"text": "not set", "color": "orange"}, "1": {"text": "SNTP"}, "2": {"text": "manager"}}}]
 
 
 class Layout:
@@ -57,16 +59,25 @@ def row(L, title, collapsed=False):
     return p
 
 
+def collapsed_row(L, title, build):
+    """A closed row; build() returns its panels, which Grafana keeps inside the row and only queries once it is opened."""
+    p = row(L, title, collapsed=True)
+    after = L.y
+    p["panels"] = build()
+    L.y, L.x, L.row_h = after, 0, 0
+    return p
+
+
 def thresholds(steps):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for c, v in steps]}
 
 
-def stat(L, title, expr, unit="none", w=4, h=4, steps=None, desc="", decimals=None, mappings=None, legend=""):
+def stat(L, title, expr, unit="none", w=4, h=4, steps=None, desc="", decimals=None, mappings=None, legend="", text="auto"):
     p = {
         "type": "stat", "title": title, "description": desc, "datasource": DS, "id": L.id(), "gridPos": L.place(w, h),
         "targets": [target(expr, legend, instant=True)],
         "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                    "colorMode": "value" if steps else "none", "graphMode": "none", "textMode": "auto", "justifyMode": "auto"},
+                    "colorMode": "value" if steps else "none", "graphMode": "none", "textMode": text, "justifyMode": "auto"},
         "fieldConfig": {"defaults": {"unit": unit, "thresholds": thresholds(steps or [("text", None)]),
                                      "color": {"mode": "thresholds"}, "mappings": mappings or []}, "overrides": []},
     }
@@ -141,9 +152,9 @@ def fleet():
     P.append(stat(L, "Panels offline", 'sum(nspm_panels{state="offline"})', steps=[("green", None), ("orange", 1)], w=4))
     P.append(stat(L, "Updating", 'sum(nspm_panels{state=~"updating_.*"})', steps=[("text", None), ("blue", 1)], w=4))
     P.append(stat(L, "Behind staged firmware",
-                  'count((max by (panel, md5_firmware) (nspm_panel_info{model="sonoff"}) unless on(md5_firmware) label_replace(nspm_staged_image_info{type="firmware",variant="sonoff"}, "md5_firmware", "$1", "md5", "(.*)")) and on(panel) (max by (panel) (nspm_panel_up) == 1)) or vector(0)',
+                  'count((max by (panel, model, md5_firmware) (nspm_panel_info) unless on(model, md5_firmware) label_replace(label_replace(nspm_staged_image_info{type="firmware"}, "md5_firmware", "$1", "md5", "(.*)"), "model", "$1", "variant", "(.*)")) and on(panel) (max by (panel) (nspm_panel_up) == 1)) or vector(0)',
                   steps=[("green", None), ("orange", 1)], w=4,
-                  desc="Panels that are up and whose running sonoff firmware md5 differs from the manager's staged image."))
+                  desc="Panels that are up and whose running firmware md5 differs from the image staged for their model."))
     P.append(stat(L, "Panels with updates pending", 'count(max by (panel) (nspm_panel_update_pending) == 1) or vector(0)', steps=[("green", None), ("orange", 1)], w=4,
                   desc="Panels with at least one image (firmware, LittleFS or TFT) the manager says is newer than what the panel runs."))
     P.append(stat(L, "Manager warnings", 'sum(nspm_warnings_active) or vector(0)', steps=[("green", None), ("orange", 1)], w=4))
@@ -158,7 +169,7 @@ def fleet():
     })
 
     P.append(table(L, "Panels", [
-        target('max by (panel, ip, md5_firmware, md5_littlefs, md5_tft) (nspm_panel_info)', "", "A", True, "table"),
+        target('max by (panel, model, interface, ip, md5_firmware, md5_littlefs, md5_tft) (nspm_panel_info)', "", "A", True, "table"),
         target("max by (panel) (nspm_panel_up)", "", "B", True, "table"),
         target("max by (panel) (nspm_panel_wifi_rssi_dbm)", "", "C", True, "table"),
         target("max by (panel) (nspm_panel_temperature_celsius)", "", "D", True, "table"),
@@ -170,11 +181,11 @@ def fleet():
             {"id": "merge", "options": {}},
             {"id": "organize", "options": {
                 "excludeByName": {"Time": True},
-                "renameByName": {"panel": "Panel", "ip": "IP", "md5_firmware": "Firmware", "md5_littlefs": "LittleFS", "md5_tft": "TFT",
+                "renameByName": {"panel": "Panel", "model": "Model", "interface": "Network", "ip": "IP", "md5_firmware": "Firmware", "md5_littlefs": "LittleFS", "md5_tft": "TFT",
                                  "Value #B": "Up", "Value #C": "RSSI", "Value #D": "Temp", "Value #E": "Heap used",
                                  "Value #F": "Report age", "Value #G": "Metrics", "Value #A": "info"},
                 "indexByName": {"panel": 0, "Value #B": 1, "ip": 2, "Value #C": 3, "Value #D": 4, "Value #E": 5, "Value #F": 6,
-                                "Value #G": 7, "md5_firmware": 8, "md5_littlefs": 9, "md5_tft": 10}}},
+                                "Value #G": 7, "model": 8, "interface": 9, "md5_firmware": 10, "md5_littlefs": 11, "md5_tft": 12}}},
             {"id": "organize", "options": {"excludeByName": {"info": True}}},
         ],
         overrides=[
@@ -190,6 +201,8 @@ def fleet():
                 {"id": "thresholds", "value": thresholds([("green", None), ("orange", 120), ("red", 300)])}]},
             {"matcher": {"id": "byName", "options": "Metrics"}, "properties": [
                 {"id": "mappings", "value": [{"type": "value", "options": {"1": {"text": "yes"}}}, {"type": "special", "options": {"match": "null", "result": {"text": "–"}}}]}]},
+            {"matcher": {"id": "byRegexp", "options": "^(Up|RSSI|Temp|Heap used|Report age|Metrics|Network)$"}, "properties": [{"id": "custom.width", "value": 95}]},
+            {"matcher": {"id": "byRegexp", "options": "^(IP|Model)$"}, "properties": [{"id": "custom.width", "value": 125}]},
             {"matcher": {"id": "byRegexp", "options": "Firmware|LittleFS|TFT"}, "properties": [
                 {"id": "custom.width", "value": 110},
                 {"id": "mappings", "value": [{"type": "regex", "options": {"pattern": "^(.{8}).*$", "result": {"text": "$1"}}}]}]},
@@ -224,6 +237,58 @@ def fleet():
                 bars=True, legend_calcs=("sum", "max"), steps=[("green", None), ("red", 1)],
                 desc="Should stay empty. refused_unreadable: config.json could not be read at boot and is protected until saved from the web UI. "
                      "Boot load state: 1 = no config.json, 2 = unreadable."))
+
+    FP = 'job="nspanelmanager",role="panel"'
+    P.append(row(L, "Panel health (from the panels' own metrics)"))
+    P.append(stat(L, "Failed allocations (24h)", f"sum(increase(nspanel_heap_alloc_failures_total{{{FP}}}[24h]))", w=4, decimals=0,
+                  steps=[("green", None), ("orange", 1)], desc="Heap allocations that failed, on every panel and in every pool."))
+    P.append(stat(L, "Booted after failed allocation", f"sum(nspanel_boot_after_alloc_failure{{{FP}}})", w=4, steps=[("green", None), ("red", 1)],
+                  desc="Panels whose previous run ended after a failed heap allocation."))
+    P.append(stat(L, "MQTT disconnects (24h)", f"sum(increase(nspanel_mqtt_disconnects_by_reason_total{{{FP}}}[24h]))", w=4, decimals=0,
+                  desc="Includes every failed attempt to connect, so one long outage counts many times."))
+    P.append(stat(L, "MQTT messages lost (24h)",
+                  f"sum(increase(nspanel_mqtt_messages_dropped_total{{{FP}}}[24h])) + sum(increase(nspanel_mqtt_publish_async_dropped_total{{{FP}}}[24h]))",
+                  w=4, decimals=0, steps=[("green", None), ("orange", 1)], desc="Received messages panels could not deliver, plus queued publishes they never sent."))
+    P.append(stat(L, "Button events lost (24h)", f"sum(increase(nspanel_button_events_dropped_total{{{FP}}}[24h]))", w=4, decimals=0,
+                  steps=[("green", None), ("orange", 1)], desc="Presses or releases the button queue had no room for."))
+    P.append(stat(L, "Panels without a clock", f"count(nspanel_clock_source{{{FP}}} == 0) or vector(0)", w=4, steps=[("green", None), ("orange", 1)],
+                  desc="Panels whose wall clock has not been set since boot, by SNTP or by the manager."))
+    P.append(ts(L, "Failed allocations by panel (per hour)",
+                [target(f"sum by (panel, pool) (increase(nspanel_heap_alloc_failures_total{{{FP}}}[1h])) > 0", "{{panel}} {{pool}}")], bars=True,
+                legend_calcs=("max", "lastNotNull"), desc="Rolling one-hour count, by the pool the request was for. Only panels with failures are drawn."))
+    P.append(ts(L, "MQTT disconnects by panel (per hour)",
+                [target(f"sum by (panel) (increase(nspanel_mqtt_disconnects_by_reason_total{{{FP}}}[1h])) > 0", "{{panel}}")], bars=True,
+                legend_calcs=("max", "lastNotNull"), desc="Rolling one-hour count, failed connection attempts included. The panel dashboard has the reasons."))
+    P.append(ts(L, "Access point changes and Ethernet link losses (per hour)", [
+        target(f"sum by (panel, reason) (increase(nspanel_wifi_ap_changes_total{{{FP}}}[1h])) > 0", "{{panel}} {{reason}}"),
+        target(f"sum by (panel) (increase(nspanel_eth_link_downs_total{{{FP}}}[1h])) > 0", "{{panel}} Ethernet link lost", "B")], bars=True,
+        legend_calcs=("max", "lastNotNull"),
+        desc="Rolling one-hour count. Stalled: the panel left an access point the gateway did not answer through. Roamed: another one was much stronger."))
+    P.append(table(L, "Last reset, network and clock", [
+        target(f"max by (panel, reason) (nspanel_reset_reason{{{FP}}})", "", "A", True, "table"),
+        target(f"max by (panel) (nspanel_uptime_seconds{{{FP}}})", "", "B", True, "table"),
+        target(f"max by (panel) (nspanel_network_interface{{{FP}}})", "", "C", True, "table"),
+        target(f"max by (panel) (nspanel_clock_source{{{FP}}})", "", "D", True, "table"),
+    ], w=12, h=8, desc="Why each panel last reset, what carries its traffic, and what last set its clock.",
+        transformations=[
+            {"id": "merge", "options": {}},
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True, "Value #A": True},
+                "renameByName": {"panel": "Panel", "reason": "Last reset", "Value #B": "Uptime", "Value #C": "Network", "Value #D": "Clock"},
+                "indexByName": {"panel": 0, "reason": 1, "Value #B": 2, "Value #C": 3, "Value #D": 4}}},
+        ],
+        overrides=[
+            {"matcher": {"id": "byName", "options": "Uptime"}, "properties": [{"id": "unit", "value": "s"}]},
+            {"matcher": {"id": "byName", "options": "Network"}, "properties": [{"id": "mappings", "value": NETWORK}]},
+            {"matcher": {"id": "byName", "options": "Clock"}, "properties": [{"id": "mappings", "value": CLOCK}]},
+        ]))
+
+    P.append(collapsed_row(L, "Humidity and pressure (panels with those sensors)", lambda: [
+        ts(L, "Humidity", [target("max by (panel) (nspm_panel_humidity)", "{{panel}}")], unit="humidity", min0=False, legend_calcs=("min", "max", "lastNotNull"),
+           desc="From the status report. Empty until a panel reports humidity."),
+        ts(L, "Air pressure", [target("max by (panel) (nspm_panel_pressure)", "{{panel}}")], unit="pressurepa", min0=False,
+           legend_calcs=("min", "max", "lastNotNull"), desc="From the status report. Empty until a panel reports pressure."),
+    ]))
 
     P.append(row(L, "Manager: MQTT"))
     P.append(stat(L, "Broker connected", f"max(nspm_mqtt_connected{{{MGR}}})", w=4,
@@ -294,6 +359,7 @@ def fleet():
         target(f"sum(increase(nspm_home_assistant_reconnects_total{{{MGR}}}[1h]))", "HA reconnects"),
         target(f"sum(increase(nspm_home_assistant_auth_failures_total{{{MGR}}}[1h]))", "HA auth failures", "B"),
         target(f"sum(increase(nspm_openhab_reconnects_total{{{MGR}}}[1h]))", "OpenHAB reconnects", "C"),
+        target(f"sum(increase(nspm_openhab_auth_failures_total{{{MGR}}}[1h]))", "OpenHAB auth failures", "D"),
     ], bars=True, legend_calcs=("sum",)))
 
     P.append(row(L, "Manager: config, updates, services"))
@@ -315,7 +381,7 @@ def fleet():
                 unit="percentunit", legend_calcs=("lastNotNull",), desc="Only panels with an update in progress are drawn."))
     P.append(ts(L, "Register requests (per hour)",
                 [target(f"sum by (panel) (increase(nspm_panel_register_requests_total{{{MGR}}}[1h]))", "{{panel}}")], bars=True, stack=True,
-                desc="A panel sends register_request when it boots, so this is effectively a reboot count.", legend_calcs=("sum",)))
+                desc="A panel sends register_request on every MQTT connect, so this counts reconnects, not only reboots.", legend_calcs=("sum",)))
     P.append(ts(L, "Config bytes sent (per hour)",
                 [target(f"sum by (panel) (increase(nspm_panel_config_bytes_total{{{MGR}}}[1h]))", "{{panel}}")], unit="bytes", bars=True, stack=True,
                 legend_calcs=("sum",)))
@@ -361,6 +427,20 @@ def panel_detail():
     P.append(stat(L, "Log lines dropped (24h)", f"sum by (panel) (increase(nspanel_log_lines_dropped_total{{{SP}}}[24h]))", w=4, decimals=0,
                   legend="{{panel}}", steps=[("green", None), ("orange", 1)]))
 
+    P.append(stat(L, "Last reset", f"max by (panel, reason) (nspanel_reset_reason{{{SP}}})", w=4, legend="{{panel}}: {{reason}}", text="name",
+                  desc="esp_reset_reason() at boot: poweron, sw (a requested restart, updates included), panic, a watchdog, brownout, ..."))
+    P.append(stat(L, "Network", f"max by (panel) (nspanel_network_interface{{{SP}}})", w=4, legend="{{panel}}", mappings=NETWORK,
+                  desc="The interface carrying the panel's traffic."))
+    P.append(stat(L, "Clock set by", f"max by (panel) (nspanel_clock_source{{{SP}}})", w=4, legend="{{panel}}", mappings=CLOCK,
+                  desc="What last set the wall clock. The manager only does so while SNTP has not synced recently."))
+    P.append(stat(L, "Failed allocations (24h)", f"sum by (panel) (increase(nspanel_heap_alloc_failures_total{{{SP}}}[24h]))", w=4, decimals=0,
+                  legend="{{panel}}", steps=[("green", None), ("orange", 1)]))
+    P.append(stat(L, "Booted after failed allocation", f"max by (panel) (nspanel_boot_after_alloc_failure{{{SP}}})", w=4, legend="{{panel}}",
+                  steps=[("green", None), ("red", 1)], mappings=[{"type": "value", "options": {"0": {"text": "no"}, "1": {"text": "yes"}}}],
+                  desc="Whether the previous run ended after a failed heap allocation."))
+    P.append(stat(L, "Button events lost (24h)", f"sum by (panel) (increase(nspanel_button_events_dropped_total{{{SP}}}[24h]))", w=4, decimals=0,
+                  legend="{{panel}}", steps=[("green", None), ("orange", 1)], desc="Presses or releases the button queue had no room for."))
+
     P.append(row(L, "MQTT task"))
     P.append(ts(L, "Handler time p95 by handler", by_quantile("nspanel_mqtt_handler_duration_seconds", "handler", SP), unit="s",
                 desc="All handlers run one after another on the esp-mqtt task; a slow one delays everything behind it."))
@@ -379,16 +459,61 @@ def panel_detail():
         target(f"sum by (panel, reason) (increase(nspanel_mqtt_publish_failures_total{{{SP}}}[1h]))", "{{panel}} publish failed ({{reason}})", "C"),
     ], bars=True, legend_calcs=("sum",)))
 
+    P.append(ts(L, "MQTT disconnects by reason (per hour)",
+                [target(f"sum by (reason) (increase(nspanel_mqtt_disconnects_by_reason_total{{{SP}}}[1h])) > 0", "{{reason}}")], bars=True, stack=True,
+                legend_calcs=("max", "lastNotNull"), desc="Rolling one-hour count. Failed attempts to connect are included."))
+    P.append(ts(L, "Length of the last MQTT connection", [target(f"max by (panel) (nspanel_mqtt_last_connection_seconds{{{SP}}})", "{{panel}}")], unit="s",
+                legend_calcs=("min", "lastNotNull"), desc="How long the last connection that came up lasted before it dropped. 0 until one has dropped since boot."))
+
+    P.append(row(L, "MQTT subscriptions and delivery"))
+    P.append(ts(L, "Messages received/s", [
+        target(f"sum by (panel) (rate(nspanel_mqtt_messages_received_total{{{SP}}}[{RI}]))", "{{panel}} received"),
+        target(f"sum by (panel) (rate(nspanel_mqtt_state_coalesced_total{{{SP}}}[{RI}]))", "{{panel}} coalesced", "B"),
+        target(f"sum by (panel) (rate(nspanel_mqtt_replays_skipped_total{{{SP}}}[{RI}]))", "{{panel}} replays skipped", "C")], unit="reqps",
+        desc="Coalesced: a state value replaced by a newer one before it was delivered. Replays skipped: retained values after a reconnect that had not changed."))
+    P.append(ts(L, "Messages dropped (per hour)",
+                [target(f"sum by (panel, reason) (increase(nspanel_mqtt_messages_dropped_total{{{SP}}}[1h]))", "{{panel}} {{reason}}")], bars=True,
+                legend_calcs=("max", "lastNotNull"), desc="Should stay at 0. Too large, cut short by a disconnect, or no room in the command queue."))
+    P.append(ts(L, "Waiting for delivery", [target(f"max by (panel, kind) (nspanel_mqtt_deliveries_pending{{{SP}}})", "{{panel}} {{kind}}")],
+                legend_calcs=("max", "lastNotNull"), desc="Messages received and not yet handed to their holders. A growing value means mqtt_dispatch is behind."))
+    P.append(ts(L, "Subscriptions", [
+        target(f"max by (panel, state) (nspanel_mqtt_subscriptions{{{SP}}})", "{{panel}} {{state}}"),
+        target(f"max by (panel) (nspanel_mqtt_subscription_holders{{{SP}}})", "{{panel}} holders", "B")], legend_calcs=("max", "lastNotNull"),
+        desc="Filters subscribed at the broker, and the handles held on them. Lingering: released, but kept for 60 s in case they are wanted again."))
+    P.append(ts(L, "Subscribe requests (per hour)",
+                [target(f"sum by (panel, op) (increase(nspanel_mqtt_subscribe_requests_total{{{SP}}}[1h]))", "{{panel}} {{op}}")], bars=True,
+                legend_calcs=("max", "lastNotNull"), desc="SUBSCRIBE and UNSUBSCRIBE packets, retries included."))
+    P.append(ts(L, "Subscribe retries and timeouts (per hour)", [
+        target(f"sum by (panel, op) (increase(nspanel_mqtt_subscribe_retries_total{{{SP}}}[1h]))", "{{panel}} {{op}} retries"),
+        target(f"sum by (panel, op) (increase(nspanel_mqtt_subscribe_timeouts_total{{{SP}}}[1h]))", "{{panel}} {{op}} timeouts", "B")], bars=True,
+        legend_calcs=("max", "lastNotNull"), desc="Timeout: no ack within 60 s. Retry: sent again after a failed send, a rejection or a timeout."))
+    P.append(ts(L, "State cache size", [target(f"max by (panel) (nspanel_mqtt_cache_bytes{{{SP}}})", "{{panel}}")], unit="bytes", w=8,
+                legend_calcs=("max", "lastNotNull"), desc="The last value of every state topic something holds, or held in the last 60 s."))
+    P.append(ts(L, "State cache entries", [target(f"max by (panel) (nspanel_mqtt_cache_entries{{{SP}}})", "{{panel}}")], w=8,
+                legend_calcs=("max", "lastNotNull")))
+    P.append(ts(L, "Peak dispatch stack by handler", [target(f"max by (panel, handler) (nspanel_mqtt_handler_stack_peak_bytes{{{SP}}}) > 0", "{{panel}} {{handler}}")],
+                unit="bytes", w=8, legend_calcs=("lastNotNull",),
+                desc="Stack mqtt_dispatch had used when this handler pushed it to a new peak. Handlers that never set a peak are not drawn."))
+
+    P.append(row(L, "MQTT async publish"))
+    P.append(ts(L, "Queued to published", quantiles("nspanel_mqtt_publish_async_wait_seconds", "", SP, ""), unit="s", w=8,
+                desc="From publish_async() queueing a message to the publish returning: the delay it takes off its callers."))
+    P.append(ts(L, "Messages never sent (per hour)",
+                [target(f"sum by (panel, reason) (increase(nspanel_mqtt_publish_async_dropped_total{{{SP}}}[1h]))", "{{panel}} {{reason}}")], bars=True, w=8,
+                legend_calcs=("max", "lastNotNull"), desc="full: no room in the queue. stale: queued longer than its deadline. disconnected, nomem: as named."))
+    P.append(ts(L, "Async queue high-water", [target(f"max by (panel) (nspanel_mqtt_publish_async_queue_high_water{{{SP}}})", "{{panel}}")], w=8,
+                legend_calcs=("max", "lastNotNull"), steps=[("green", None), ("orange", 16)], desc="Most messages waiting at once since boot. The queue holds 16."))
+
     P.append(row(L, "Timers (esp_timer task)"))
     P.append(ts(L, "esp_timer callback p95 by callback", by_quantile("nspanel_esp_timer_callback_duration_seconds", "callback", SP), unit="s",
                 desc="All esp_timer callbacks share one task with the Wi-Fi driver's timers. status_update publishes over MQTT from here (FIXES_PENDING.md)."))
     P.append(ts(L, "esp_timer callback p99 by callback",
                 by_quantile("nspanel_esp_timer_callback_duration_seconds", "callback", SP, 0.99), unit="s"))
 
-    P.append(row(L, "Wi-Fi"))
+    P.append(row(L, "Network and clock"))
     P.append(ts(L, "RSSI", [target(f"max by (panel) (nspm_panel_wifi_rssi_dbm{{{S}}})", "{{panel}}")], unit="dBm", min0=False,
                 legend_calcs=("min", "mean", "lastNotNull")))
-    P.append(ts(L, "Disconnects by reason (per hour)",
+    P.append(ts(L, "Wi-Fi disconnects by reason (per hour)",
                 [target(f"sum by (reason) (increase(nspanel_wifi_disconnects_total{{{SP}}}[1h]))", "{{reason}}")], bars=True, stack=True,
                 legend_calcs=("sum",)))
     P.append(ts(L, "Time in modem sleep", [target(
@@ -398,8 +523,16 @@ def panel_detail():
     P.append(ts(L, "Temperature", [target(f"max by (panel) (nspm_panel_temperature_celsius{{{S}}})", "{{panel}}")], unit="celsius", min0=False,
                 legend_calcs=("min", "max", "lastNotNull")))
     P.append(ts(L, "Power-save set failures (per hour)",
-                [target(f"sum by (panel) (increase(nspanel_wifi_power_save_set_failures_total{{{SP}}}[1h]))", "{{panel}}")], bars=True, w=24, h=6,
+                [target(f"sum by (panel) (increase(nspanel_wifi_power_save_set_failures_total{{{SP}}}[1h]))", "{{panel}}")], bars=True, w=8,
                 desc="esp_wifi_set_ps() calls that failed when the screensaver switched modem sleep on or off.", legend_calcs=("sum",)))
+
+    P.append(ts(L, "Access point changes, Ethernet link losses (per hour)", [
+        target(f"sum by (panel, reason) (increase(nspanel_wifi_ap_changes_total{{{SP}}}[1h]))", "{{panel}} {{reason}}"),
+        target(f"sum by (panel) (increase(nspanel_eth_link_downs_total{{{SP}}}[1h]))", "{{panel}} Ethernet link lost", "B")], bars=True, w=8,
+        legend_calcs=("max", "lastNotNull"),
+        desc="Stalled: the panel left an access point the gateway did not answer through. Roamed: another one was much stronger."))
+    P.append(ts(L, "Clock sets (per hour)", [target(f"sum by (panel, source) (increase(nspanel_clock_sets_total{{{SP}}}[1h]))", "{{panel}} {{source}}")],
+                bars=True, w=8, legend_calcs=("max", "lastNotNull"), desc="Every time SNTP or the manager set the wall clock."))
 
     P.append(row(L, "Logging and memory"))
     P.append(ts(L, "Log call duration", quantiles("nspanel_log_call_duration_seconds", "", SP, ""), unit="s", w=8))
@@ -423,6 +556,12 @@ def panel_detail():
         f"1 - max by (panel, pool) (nspanel_heap_free_bytes{{{SP}}}) / max by (panel, pool) (nspanel_heap_size_bytes{{{SP}}})", "{{panel}} {{pool}}")],
         unit="percentunit", w=24, h=7, legend_calcs=("max", "lastNotNull"),
         desc="Used fraction of each heap pool. Internal should match the status report's heap_used_pct; PSRAM is the large, mostly idle pool."))
+
+    P.append(ts(L, "Failed allocations by pool (per hour)",
+                [target(f"sum by (panel, pool) (increase(nspanel_heap_alloc_failures_total{{{SP}}}[1h]))", "{{panel}} {{pool}}")], bars=True,
+                legend_calcs=("max", "lastNotNull"), desc="Rolling one-hour count, by the pool the request was for. Compare with the largest free block."))
+    P.append(ts(L, "Size of the last failed allocation", [target(f"max by (panel) (nspanel_heap_alloc_failure_last_size_bytes{{{SP}}}) > 0", "{{panel}}")],
+                unit="bytes", legend_calcs=("max", "lastNotNull"), desc="Not drawn until an allocation has failed since boot."))
 
     P.append(row(L, "config.json (LittleFS)"))
     P.append(stat(L, "Boot load", f"max by (panel) (nspanel_config_load_state{{{SP}}})", w=4, legend="{{panel}}",
@@ -468,6 +607,96 @@ def panel_detail():
         target(f"max by (panel) (nspanel_task_scan_seconds{{{SP}}})", "{{panel}} scan time", "B")],
         w=24, h=6, min0=True, legend_calcs=("max", "lastNotNull"),
         desc="Tasks in the system, and how long the scrape spent reading their stacks (the scan briefly suspends the scheduler)."))
+
+    P.append(row(L, "Last firmware update"))
+    P.append(ts(L, "Time by phase", [target(f"max by (panel, phase) (nspanel_firmware_update_last_phase_milliseconds{{{SP}}})", "{{panel}} {{phase}}")],
+                unit="ms", legend_calcs=("lastNotNull",),
+                desc="In order: erase (the inactive slot), connect, transfer (download and flash writes), finish (verify, switch partition). Kept across reboots."))
+    P.append(ts(L, "Image size", [target(f"max by (panel) (nspanel_firmware_update_last_image_bytes{{{SP}}})", "{{panel}}")], unit="bytes", min0=False,
+                legend_calcs=("lastNotNull",)))
+
+    P.append(collapsed_row(L, "Nextion serial window (idle on LVGL firmware)", lambda: [
+        ts(L, "Commands/s", [target(f"sum by (panel) (rate(nspanel_nextion_commands_total{{{SP}}}[{RI}]))", "{{panel}}")], unit="reqps"),
+        ts(L, "Errors, missing and unexpected replies (per hour)", [
+            target(f"sum by (panel) (increase(nspanel_nextion_command_errors_total{{{SP}}}[1h]))", "{{panel}} errors"),
+            target(f"sum by (panel, reason) (increase(nspanel_nextion_commands_unanswered_total{{{SP}}}[1h]))", "{{panel}} unanswered ({{reason}})", "B"),
+            target(f"sum by (panel) (increase(nspanel_nextion_unsolicited_replies_total{{{SP}}}[1h]))", "{{panel}} unsolicited", "C"),
+            target(f"sum by (panel) (increase(nspanel_nextion_window_resets_total{{{SP}}}[1h]))", "{{panel}} window resets", "D")], bars=True,
+            legend_calcs=("max", "lastNotNull")),
+        ts(L, "Wait for room p95 by class", by_quantile("nspanel_nextion_window_wait_seconds", "class", SP), unit="s",
+           desc="Time a write waited for room in the display's buffer. Bulk writes are album art."),
+        ts(L, "Waits and timeouts (per hour)", [
+            target(f"sum by (panel) (increase(nspanel_nextion_window_waits_total{{{SP}}}[1h]))", "{{panel}} waits"),
+            target(f"sum by (panel) (increase(nspanel_nextion_window_wait_timeouts_total{{{SP}}}[1h]))", "{{panel}} timeouts", "B")], bars=True,
+            legend_calcs=("max", "lastNotNull")),
+        ts(L, "Window and bytes in flight", [
+            target(f"max by (panel, class) (nspanel_nextion_window_bytes{{{SP}}})", "{{panel}} window ({{class}})"),
+            target(f"max by (panel) (nspanel_nextion_window_inflight_bytes{{{SP}}})", "{{panel}} in flight", "B")], unit="bytes",
+            legend_calcs=("max", "lastNotNull")),
+        ts(L, "Longest wait since boot", [target(f"max by (panel) (nspanel_nextion_window_wait_max_milliseconds{{{SP}}})", "{{panel}}")], unit="ms",
+           legend_calcs=("lastNotNull",)),
+    ]))
+
+    P.append(collapsed_row(L, "Voice recorder (custom_pcb panels)", lambda: [
+        ts(L, "Recordings (per hour)", [
+            target(f"sum by (outcome) (increase(nspanel_voice_recordings_total{{{SP}}}[1h]))", "{{outcome}}"),
+            target(f"sum(increase(nspanel_voice_recordings_limit_total{{{SP}}}[1h]))", "hit the length limit", "B")], bars=True,
+            legend_calcs=("max", "lastNotNull"), desc="How each recording ended. A recording that hit the length limit also counts under its outcome."),
+        ts(L, "Recorded audio (per hour)", [target(f"sum by (panel) (increase(nspanel_voice_recorded_seconds_total{{{SP}}}[1h]))", "{{panel}}")], unit="s",
+           bars=True, legend_calcs=("max", "lastNotNull")),
+        ts(L, "Downloads by status (per hour)", [target(f"sum by (status) (increase(nspanel_voice_http_requests_total{{{SP}}}[1h]))", "{{status}}")],
+           bars=True, w=8, legend_calcs=("max", "lastNotNull")),
+        ts(L, "Bytes served/s", [target(f"sum by (panel) (rate(nspanel_voice_http_bytes_total{{{SP}}}[{RI}]))", "{{panel}}")], unit="Bps", w=8),
+        ts(L, "Problems (per hour)", [
+            target(f"sum by (panel) (increase(nspanel_voice_announce_failures_total{{{SP}}}[1h]))", "{{panel}} announce failed"),
+            target(f"sum by (panel) (increase(nspanel_voice_http_aborted_total{{{SP}}}[1h]))", "{{panel}} download aborted", "B"),
+            target(f"sum by (panel) (increase(nspanel_voice_sink_overruns_total{{{SP}}}[1h]))", "{{panel}} sink overrun", "C")], bars=True, w=8,
+            legend_calcs=("max", "lastNotNull")),
+    ]))
+
+    P.append(collapsed_row(L, "Screen recorder (custom_pcb panels)", lambda: [
+        ts(L, "Frames/s by result", [target(f"sum by (result) (rate(nspanel_screencast_frames_total{{{SP}}}[{RI}]))", "{{result}}")], unit="fps",
+           desc="sent: reached the client. skipped: shown but not encoded. torn: the display moved on mid-read. dropped: encoded, then lost to a slow client."),
+        ts(L, "JPEG encode time", quantiles("nspanel_screencast_encode_duration_seconds", "", SP, ""), unit="s"),
+        ts(L, "Buffer swap wait", quantiles("nspanel_screencast_swap_wait_seconds", "", SP, ""), unit="s",
+           desc="How long the display waited for the encoder to let go of a buffer (at most 30 ms)."),
+        ts(L, "Bytes sent/s", [target(f"sum by (panel) (rate(nspanel_screencast_bytes_total{{{SP}}}[{RI}]))", "{{panel}}")], unit="Bps"),
+        ts(L, "Send stalls (per hour)", [target(f"sum by (panel) (increase(nspanel_screencast_send_stalls_total{{{SP}}}[1h]))", "{{panel}}")], bars=True,
+           legend_calcs=("max", "lastNotNull"), desc="Sends that took over 200 ms."),
+        ts(L, "Streaming", [target(f"max by (panel) (nspanel_screencast_active{{{SP}}})", "{{panel}}")], legend_calcs=("lastNotNull",),
+           desc="1 while a client is streaming."),
+    ]))
+
+    P.append(collapsed_row(L, "Heap diagnostics (heap-hook builds only)", lambda: [
+        ts(L, "Live bytes by class", [target(f"sum by (panel, class) (nspanel_heap_alloc_live_bytes{{{SP}}})", "{{panel}} {{class}}")], unit="bytes",
+           legend_calcs=("max", "lastNotNull"),
+           desc="As requested by live allocations. movable: malloc()/new in internal RAM. pinned: explicit capabilities, internal RAM. psram: in PSRAM."),
+        ts(L, "Live allocations by class", [target(f"sum by (panel, class) (nspanel_heap_alloc_live_count{{{SP}}})", "{{panel}} {{class}}")],
+           legend_calcs=("max", "lastNotNull")),
+        ts(L, "Movable internal bytes by size bucket",
+           [target(f'sum by (panel, le) (nspanel_heap_alloc_live_bytes{{{SP},class="movable"}})', "{{panel}} up to {{le}} B")], unit="bytes",
+           legend_calcs=("max", "lastNotNull"), desc="The buckets are separate, not cumulative as in a Prometheus histogram."),
+        ts(L, "Allocations/s by class", [target(f"sum by (panel, class) (rate(nspanel_heap_alloc_total{{{SP}}}[{RI}]))", "{{panel}} {{class}}")], unit="cps"),
+        ts(L, "Movable bytes at the heap's low point, by threshold",
+           [target(f'max by (panel, threshold) (nspanel_heap_movable_at_low_bytes{{{SP},window="boot"}})', "{{panel}} over {{threshold}} B")], unit="bytes",
+           legend_calcs=("lastNotNull",),
+           desc="What a CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL of that value would have taken off internal RAM at its lowest since boot."),
+        ts(L, "Internal heap free at the low point",
+           [target(f"min by (panel, window) (nspanel_heap_free_at_low_bytes{{{SP}}})", "{{panel}} since {{window}}")], unit="bytes",
+           legend_calcs=("min", "lastNotNull")),
+        ts(L, "Tracking table", [
+            target(f"max by (panel) (nspanel_heap_hook_table_entries{{{SP}}})", "{{panel}} entries"),
+            target(f"max by (panel) (nspanel_heap_hook_table_capacity{{{SP}}})", "{{panel}} capacity", "B"),
+            target(f"max by (panel) (nspanel_heap_hook_active{{{SP}}})", "{{panel}} active", "C")], legend_calcs=("max", "lastNotNull"),
+            desc="Active is 0 if the table could not be allocated."),
+        ts(L, "What the tracking missed (per hour)", [
+            target(f"sum by (panel) (increase(nspanel_heap_hook_table_overflow_total{{{SP}}}[1h]))", "{{panel}} table full"),
+            target(f"sum by (panel) (increase(nspanel_heap_hook_unknown_free_total{{{SP}}}[1h]))", "{{panel}} unknown free", "B"),
+            target(f"sum by (panel) (increase(nspanel_heap_hook_skipped_cache_off_total{{{SP}}}[1h]))", "{{panel}} flash cache off", "C"),
+            target(f"sum by (panel) (increase(nspanel_heap_hook_early_total{{{SP}}}[1h]))", "{{panel}} before the table", "D"),
+            target(f"sum by (panel) (increase(nspanel_heap_hook_reuse_total{{{SP}}}[1h]))", "{{panel}} pointer reused", "E")], bars=True,
+            legend_calcs=("max", "lastNotNull"), desc="Live totals drift by these."),
+    ]))
 
     return dashboard("nspanel-panel", "NSPanel: Panel detail", P, [datasource_var(), var],
                      "Per-panel internals from the panel's own /metrics (metrics firmware only), plus manager-side status-report values.",
