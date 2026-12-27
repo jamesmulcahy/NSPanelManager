@@ -15,6 +15,7 @@
 #include <curl/easy.h>
 #include <database_manager/database_manager.hpp>
 #include <exception>
+#include <filesystem>
 #include <fmt/core.h>
 #include <fstream>
 #include <iterator>
@@ -227,6 +228,13 @@ void MqttManagerConfig::update_firmware_checksum() {
       MqttManagerConfig::_md5_checksum_firmware[id] = firmware_checksum.value();
       WebsocketServer::remove_warning(firmware_warning);
       SPDLOG_INFO("Firmware checksum for {}: {}", id, firmware_checksum.value());
+      std::error_code size_error;
+      const auto firmware_size = std::filesystem::file_size(slot + "firmware.bin", size_error);
+      if (size_error) {
+        MqttManagerConfig::_firmware_size.erase(id);
+      } else {
+        MqttManagerConfig::_firmware_size[id] = firmware_size;
+      }
       auto build_info = MqttManagerConfig::_read_firmware_build_info(slot + "firmware.bin");
       if (build_info) {
         SPDLOG_INFO("Firmware build for {}: version {}, image sha256 {}", id, build_info->version, build_info->image_sha256);
@@ -237,6 +245,7 @@ void MqttManagerConfig::update_firmware_checksum() {
     } else {
       MqttManagerConfig::_md5_checksum_firmware.erase(id);
       MqttManagerConfig::_firmware_build_info.erase(id);
+      MqttManagerConfig::_firmware_size.erase(id);
       if (info.firmware_bundled) {
         WebsocketServer::register_warning(WebsocketServer::ActiveWarningLevel::ERROR, firmware_warning);
         SPDLOG_ERROR("Failed to calculate checksum for {} firmware!", id);
@@ -471,6 +480,15 @@ std::expected<FirmwareBuildInfo, bool> MqttManagerConfig::get_firmware_build_inf
     return std::unexpected(false);
   }
   return info->second;
+}
+
+std::expected<uint64_t, bool> MqttManagerConfig::get_firmware_size(MQTT_MANAGER_NSPANEL_MODEL model) {
+  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_md5_checksum_files_mutex);
+  auto size = MqttManagerConfig::_firmware_size.find(std::string(nspanel_model_id(model)));
+  if (size == MqttManagerConfig::_firmware_size.end()) {
+    return std::unexpected(false);
+  }
+  return size->second;
 }
 
 std::expected<std::string, bool> MqttManagerConfig::get_littlefs_checksum(MQTT_MANAGER_NSPANEL_MODEL model) {

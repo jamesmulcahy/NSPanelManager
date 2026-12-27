@@ -233,6 +233,11 @@ message BuildInfo {
   string image_sha256 = 6;  // SHA-256 of the image in the running OTA partition (the .bin's last 32 bytes), 64 lowercase hex characters
   string chip = 7;          // "esp32", "esp32s3" or "esp32p4"
   string ota_partition = 8; // Label of the running partition: ota_0, ota_1 or factory
+  // Size in bytes of the OTA slot the next firmware update would be written to (the partition
+  // esp_ota_get_next_update_partition() returns). The manager refuses to send a larger image. 0 means the firmware does
+  // not report it (older firmware, or no slot found): the manager then assumes 1728 KB on an original_sonoff panel and
+  // does not check on any other model, whose partition tables differ.
+  uint32 update_slot_size = 9;
 }
 
 // The room's tiles in order (overview + tile pages). Retained on
