@@ -236,7 +236,7 @@
     {
       "type": "stat",
       "title": "Behind staged firmware",
-      "description": "Panels that are up and whose running sonoff firmware md5 differs from the manager's staged image.",
+      "description": "Panels that are up and whose running firmware md5 differs from the image staged for their model.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -254,7 +254,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count((max by (panel, md5_firmware) (nspm_panel_info{model=\"sonoff\"}) unless on(md5_firmware) label_replace(nspm_staged_image_info{type=\"firmware\",variant=\"sonoff\"}, \"md5_firmware\", \"$1\", \"md5\", \"(.*)\")) and on(panel) (max by (panel) (nspm_panel_up) == 1)) or vector(0)",
+          "expr": "count((max by (panel, model, md5_firmware) (nspm_panel_info) unless on(model, md5_firmware) label_replace(label_replace(nspm_staged_image_info{type=\"firmware\"}, \"md5_firmware\", \"$1\", \"md5\", \"(.*)\"), \"model\", \"$1\", \"variant\", \"(.*)\")) and on(panel) (max by (panel) (nspm_panel_up) == 1)) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "range": false,
@@ -523,7 +523,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (panel, ip, md5_firmware, md5_littlefs, md5_tft) (nspm_panel_info)",
+          "expr": "max by (panel, model, interface, ip, md5_firmware, md5_littlefs, md5_tft) (nspm_panel_info)",
           "legendFormat": "",
           "refId": "A",
           "range": false,
@@ -800,6 +800,30 @@
           {
             "matcher": {
               "id": "byRegexp",
+              "options": "^(Up|RSSI|Temp|Heap used|Report age|Metrics|Network)$"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(IP|Model)$"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
               "options": "Firmware|LittleFS|TFT"
             },
             "properties": [
@@ -838,6 +862,8 @@
             },
             "renameByName": {
               "panel": "Panel",
+              "model": "Model",
+              "interface": "Network",
               "ip": "IP",
               "md5_firmware": "Firmware",
               "md5_littlefs": "LittleFS",
@@ -859,9 +885,11 @@
               "Value #E": 5,
               "Value #F": 6,
               "Value #G": 7,
-              "md5_firmware": 8,
-              "md5_littlefs": 9,
-              "md5_tft": 10
+              "model": 8,
+              "interface": 9,
+              "md5_firmware": 10,
+              "md5_littlefs": 11,
+              "md5_tft": 12
             }
           }
         },
@@ -1615,7 +1643,7 @@
     },
     {
       "type": "row",
-      "title": "Manager: MQTT",
+      "title": "Panel health (from the panels' own metrics)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1628,8 +1656,8 @@
     },
     {
       "type": "stat",
-      "title": "Broker connected",
-      "description": "",
+      "title": "Failed allocations (24h)",
+      "description": "Heap allocations that failed, on every panel and in every pool.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1638,6 +1666,1016 @@
       "gridPos": {
         "x": 0,
         "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(nspanel_heap_alloc_failures_total{job=\"nspanelmanager\",role=\"panel\"}[24h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Booted after failed allocation",
+      "description": "Panels whose previous run ended after a failed heap allocation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 22,
+      "gridPos": {
+        "x": 4,
+        "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(nspanel_boot_after_alloc_failure{job=\"nspanelmanager\",role=\"panel\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "MQTT disconnects (24h)",
+      "description": "Includes every failed attempt to connect, so one long outage counts many times.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 23,
+      "gridPos": {
+        "x": 8,
+        "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(nspanel_mqtt_disconnects_by_reason_total{job=\"nspanelmanager\",role=\"panel\"}[24h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "MQTT messages lost (24h)",
+      "description": "Received messages panels could not deliver, plus queued publishes they never sent.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 24,
+      "gridPos": {
+        "x": 12,
+        "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(nspanel_mqtt_messages_dropped_total{job=\"nspanelmanager\",role=\"panel\"}[24h])) + sum(increase(nspanel_mqtt_publish_async_dropped_total{job=\"nspanelmanager\",role=\"panel\"}[24h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Button events lost (24h)",
+      "description": "Presses or releases the button queue had no room for.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 25,
+      "gridPos": {
+        "x": 16,
+        "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(nspanel_button_events_dropped_total{job=\"nspanelmanager\",role=\"panel\"}[24h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Panels without a clock",
+      "description": "Panels whose wall clock has not been set since boot, by SNTP or by the manager.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 26,
+      "gridPos": {
+        "x": 20,
+        "y": 72,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(nspanel_clock_source{job=\"nspanelmanager\",role=\"panel\"} == 0) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failed allocations by panel (per hour)",
+      "description": "Rolling one-hour count, by the pool the request was for. Only panels with failures are drawn.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 27,
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (panel, pool) (increase(nspanel_heap_alloc_failures_total{job=\"nspanelmanager\",role=\"panel\"}[1h])) > 0",
+          "legendFormat": "{{panel}} {{pool}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "MQTT disconnects by panel (per hour)",
+      "description": "Rolling one-hour count, failed connection attempts included. The panel dashboard has the reasons.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 28,
+      "gridPos": {
+        "x": 12,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (panel) (increase(nspanel_mqtt_disconnects_by_reason_total{job=\"nspanelmanager\",role=\"panel\"}[1h])) > 0",
+          "legendFormat": "{{panel}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Access point changes and Ethernet link losses (per hour)",
+      "description": "Rolling one-hour count. Stalled: the panel left an access point the gateway did not answer through. Roamed: another one was much stronger.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 29,
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (panel, reason) (increase(nspanel_wifi_ap_changes_total{job=\"nspanelmanager\",role=\"panel\"}[1h])) > 0",
+          "legendFormat": "{{panel}} {{reason}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (panel) (increase(nspanel_eth_link_downs_total{job=\"nspanelmanager\",role=\"panel\"}[1h])) > 0",
+          "legendFormat": "{{panel}} Ethernet link lost",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Last reset, network and clock",
+      "description": "Why each panel last reset, what carries its traffic, and what last set its clock.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 30,
+      "gridPos": {
+        "x": 12,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (panel, reason) (nspanel_reset_reason{job=\"nspanelmanager\",role=\"panel\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (panel) (nspanel_uptime_seconds{job=\"nspanelmanager\",role=\"panel\"})",
+          "legendFormat": "",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (panel) (nspanel_network_interface{job=\"nspanelmanager\",role=\"panel\"})",
+          "legendFormat": "",
+          "refId": "C",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (panel) (nspanel_clock_source{job=\"nspanelmanager\",role=\"panel\"})",
+          "legendFormat": "",
+          "refId": "D",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Panel",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Network"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "none",
+                        "color": "red"
+                      },
+                      "1": {
+                        "text": "Wi-Fi"
+                      },
+                      "2": {
+                        "text": "Ethernet"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Clock"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "not set",
+                        "color": "orange"
+                      },
+                      "1": {
+                        "text": "SNTP"
+                      },
+                      "2": {
+                        "text": "manager"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "panel": "Panel",
+              "reason": "Last reset",
+              "Value #B": "Uptime",
+              "Value #C": "Network",
+              "Value #D": "Clock"
+            },
+            "indexByName": {
+              "panel": 0,
+              "reason": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Humidity and pressure (panels with those sensors)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 24,
+        "h": 1
+      },
+      "id": 31,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Humidity",
+          "description": "From the status report. Empty until a panel reports humidity.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "id": 32,
+          "gridPos": {
+            "x": 0,
+            "y": 93,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "max by (panel) (nspm_panel_humidity)",
+              "legendFormat": "{{panel}}",
+              "refId": "A",
+              "range": true,
+              "instant": false
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "min",
+                "max",
+                "lastNotNull"
+              ],
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "humidity",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": true,
+                "axisSoftMin": null,
+                "drawStyle": "line",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "gradientMode": "none",
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "color": {
+                "mode": "palette-classic-by-name"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Air pressure",
+          "description": "From the status report. Empty until a panel reports pressure.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "id": 33,
+          "gridPos": {
+            "x": 12,
+            "y": 93,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "max by (panel) (nspm_panel_pressure)",
+              "legendFormat": "{{panel}}",
+              "refId": "A",
+              "range": true,
+              "instant": false
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "min",
+                "max",
+                "lastNotNull"
+              ],
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "pressurepa",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": true,
+                "axisSoftMin": null,
+                "drawStyle": "line",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "gradientMode": "none",
+                "axisBorderShow": false,
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "color": {
+                "mode": "palette-classic-by-name"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Manager: MQTT",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 24,
+        "h": 1
+      },
+      "id": 34,
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Broker connected",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 35,
+      "gridPos": {
+        "x": 0,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -1713,10 +2751,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 22,
+      "id": 36,
       "gridPos": {
         "x": 4,
-        "y": 72,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -1779,10 +2817,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 23,
+      "id": 37,
       "gridPos": {
         "x": 8,
-        "y": 72,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -1845,10 +2883,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 24,
+      "id": 38,
       "gridPos": {
         "x": 12,
-        "y": 72,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -1914,10 +2952,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 25,
+      "id": 39,
       "gridPos": {
         "x": 16,
-        "y": 72,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -1979,10 +3017,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 26,
+      "id": 40,
       "gridPos": {
         "x": 20,
-        "y": 72,
+        "y": 94,
         "w": 4,
         "h": 4
       },
@@ -2040,10 +3078,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 27,
+      "id": 41,
       "gridPos": {
         "x": 0,
-        "y": 76,
+        "y": 98,
         "w": 12,
         "h": 8
       },
@@ -2120,10 +3158,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 28,
+      "id": 42,
       "gridPos": {
         "x": 12,
-        "y": 76,
+        "y": 98,
         "w": 12,
         "h": 8
       },
@@ -2200,10 +3238,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 29,
+      "id": 43,
       "gridPos": {
         "x": 0,
-        "y": 84,
+        "y": 106,
         "w": 12,
         "h": 8
       },
@@ -2280,10 +3318,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 30,
+      "id": 44,
       "gridPos": {
         "x": 12,
-        "y": 84,
+        "y": 106,
         "w": 12,
         "h": 8
       },
@@ -2360,10 +3398,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 31,
+      "id": 45,
       "gridPos": {
         "x": 0,
-        "y": 92,
+        "y": 114,
         "w": 12,
         "h": 8
       },
@@ -2450,10 +3488,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 32,
+      "id": 46,
       "gridPos": {
         "x": 12,
-        "y": 92,
+        "y": 114,
         "w": 12,
         "h": 8
       },
@@ -2551,10 +3589,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 33,
+      "id": 47,
       "gridPos": {
         "x": 0,
-        "y": 100,
+        "y": 122,
         "w": 6,
         "h": 8
       },
@@ -2631,10 +3669,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 34,
+      "id": 48,
       "gridPos": {
         "x": 6,
-        "y": 100,
+        "y": 122,
         "w": 6,
         "h": 8
       },
@@ -2711,10 +3749,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 35,
+      "id": 49,
       "gridPos": {
         "x": 12,
-        "y": 100,
+        "y": 122,
         "w": 6,
         "h": 8
       },
@@ -2800,10 +3838,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 36,
+      "id": 50,
       "gridPos": {
         "x": 18,
-        "y": 100,
+        "y": 122,
         "w": 6,
         "h": 8
       },
@@ -2877,11 +3915,11 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 108,
+        "y": 130,
         "w": 24,
         "h": 1
       },
-      "id": 37,
+      "id": 51,
       "panels": []
     },
     {
@@ -2892,10 +3930,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 38,
+      "id": 52,
       "gridPos": {
         "x": 0,
-        "y": 109,
+        "y": 131,
         "w": 6,
         "h": 4
       },
@@ -2979,10 +4017,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 39,
+      "id": 53,
       "gridPos": {
         "x": 6,
-        "y": 109,
+        "y": 131,
         "w": 6,
         "h": 4
       },
@@ -3057,10 +4095,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 40,
+      "id": 54,
       "gridPos": {
         "x": 12,
-        "y": 109,
+        "y": 131,
         "w": 6,
         "h": 4
       },
@@ -3118,10 +4156,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 41,
+      "id": 55,
       "gridPos": {
         "x": 18,
-        "y": 109,
+        "y": 131,
         "w": 6,
         "h": 4
       },
@@ -3184,10 +4222,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 42,
+      "id": 56,
       "gridPos": {
         "x": 0,
-        "y": 113,
+        "y": 135,
         "w": 12,
         "h": 8
       },
@@ -3264,10 +4302,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 43,
+      "id": 57,
       "gridPos": {
         "x": 12,
-        "y": 113,
+        "y": 135,
         "w": 12,
         "h": 8
       },
@@ -3343,10 +4381,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 44,
+      "id": 58,
       "gridPos": {
         "x": 0,
-        "y": 121,
+        "y": 143,
         "w": 12,
         "h": 8
       },
@@ -3423,10 +4461,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 45,
+      "id": 59,
       "gridPos": {
         "x": 12,
-        "y": 121,
+        "y": 143,
         "w": 12,
         "h": 8
       },
@@ -3503,10 +4541,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 46,
+      "id": 60,
       "gridPos": {
         "x": 0,
-        "y": 129,
+        "y": 151,
         "w": 12,
         "h": 8
       },
@@ -3616,10 +4654,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 47,
+      "id": 61,
       "gridPos": {
         "x": 12,
-        "y": 129,
+        "y": 151,
         "w": 12,
         "h": 8
       },
@@ -3654,6 +4692,17 @@
           "expr": "sum(increase(nspm_openhab_reconnects_total{job=\"nspanelmanager\",role=\"manager\"}[1h]))",
           "legendFormat": "OpenHAB reconnects",
           "refId": "C",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(nspm_openhab_auth_failures_total{job=\"nspanelmanager\",role=\"manager\"}[1h]))",
+          "legendFormat": "OpenHAB auth failures",
+          "refId": "D",
           "range": true,
           "instant": false
         }
@@ -3714,11 +4763,11 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 137,
+        "y": 159,
         "w": 24,
         "h": 1
       },
-      "id": 48,
+      "id": 62,
       "panels": []
     },
     {
@@ -3729,10 +4778,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 49,
+      "id": 63,
       "gridPos": {
         "x": 0,
-        "y": 138,
+        "y": 160,
         "w": 12,
         "h": 8
       },
@@ -3831,10 +4880,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 50,
+      "id": 64,
       "gridPos": {
         "x": 12,
-        "y": 138,
+        "y": 160,
         "w": 12,
         "h": 8
       },
@@ -3909,10 +4958,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 51,
+      "id": 65,
       "gridPos": {
         "x": 0,
-        "y": 146,
+        "y": 168,
         "w": 12,
         "h": 8
       },
@@ -3989,10 +5038,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 52,
+      "id": 66,
       "gridPos": {
         "x": 12,
-        "y": 146,
+        "y": 168,
         "w": 12,
         "h": 8
       },
@@ -4069,10 +5118,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 53,
+      "id": 67,
       "gridPos": {
         "x": 0,
-        "y": 154,
+        "y": 176,
         "w": 12,
         "h": 8
       },
@@ -4147,10 +5196,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 54,
+      "id": 68,
       "gridPos": {
         "x": 12,
-        "y": 154,
+        "y": 176,
         "w": 12,
         "h": 8
       },
@@ -4227,10 +5276,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 55,
+      "id": 69,
       "gridPos": {
         "x": 0,
-        "y": 162,
+        "y": 184,
         "w": 12,
         "h": 8
       },
@@ -4307,10 +5356,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 56,
+      "id": 70,
       "gridPos": {
         "x": 12,
-        "y": 162,
+        "y": 184,
         "w": 12,
         "h": 8
       },
@@ -4380,15 +5429,15 @@
     {
       "type": "timeseries",
       "title": "Register requests (per hour)",
-      "description": "A panel sends register_request when it boots, so this is effectively a reboot count.",
+      "description": "A panel sends register_request on every MQTT connect, so this counts reconnects, not only reboots.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 57,
+      "id": 71,
       "gridPos": {
         "x": 0,
-        "y": 170,
+        "y": 192,
         "w": 12,
         "h": 8
       },
@@ -4463,10 +5512,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 58,
+      "id": 72,
       "gridPos": {
         "x": 12,
-        "y": 170,
+        "y": 192,
         "w": 12,
         "h": 8
       },
@@ -4541,10 +5590,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 59,
+      "id": 73,
       "gridPos": {
         "x": 0,
-        "y": 178,
+        "y": 200,
         "w": 12,
         "h": 8
       },
@@ -4624,10 +5673,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 60,
+      "id": 74,
       "gridPos": {
         "x": 12,
-        "y": 178,
+        "y": 200,
         "w": 12,
         "h": 8
       },
@@ -4702,10 +5751,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 61,
+      "id": 75,
       "gridPos": {
         "x": 0,
-        "y": 186,
+        "y": 208,
         "w": 12,
         "h": 8
       },
@@ -4804,10 +5853,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 62,
+      "id": 76,
       "gridPos": {
         "x": 12,
-        "y": 186,
+        "y": 208,
         "w": 12,
         "h": 8
       },
@@ -4884,10 +5933,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 63,
+      "id": 77,
       "gridPos": {
         "x": 0,
-        "y": 194,
+        "y": 216,
         "w": 12,
         "h": 8
       },
@@ -4962,11 +6011,11 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 202,
+        "y": 224,
         "w": 24,
         "h": 1
       },
-      "id": 64,
+      "id": 78,
       "panels": []
     },
     {
@@ -4977,10 +6026,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 65,
+      "id": 79,
       "gridPos": {
         "x": 0,
-        "y": 203,
+        "y": 225,
         "w": 8,
         "h": 8
       },
@@ -5057,10 +6106,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 66,
+      "id": 80,
       "gridPos": {
         "x": 8,
-        "y": 203,
+        "y": 225,
         "w": 8,
         "h": 8
       },
@@ -5137,10 +6186,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "id": 67,
+      "id": 81,
       "gridPos": {
         "x": 16,
-        "y": 203,
+        "y": 225,
         "w": 8,
         "h": 8
       },
