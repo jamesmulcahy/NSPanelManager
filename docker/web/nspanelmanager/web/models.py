@@ -45,6 +45,10 @@ class Room(models.Model):
     home_assistant_link = models.CharField(max_length=8, choices=HomeAssistantLink.choices, default=HomeAssistantLink.UNSET)
     # The HA area_id (not its name, which can be renamed). Empty unless home_assistant_link is "linked".
     home_assistant_area_id = models.CharField(max_length=255, default="", blank=True)
+    # The HA label that puts scripts and scenes in this room (web/room_label_sync.py): its label_id, and the name
+    # NSPM last gave it. The name tells a room renamed here from a label the user renamed in HA.
+    home_assistant_label_id = models.CharField(max_length=255, default="", db_default="", blank=True)
+    home_assistant_label_name = models.CharField(max_length=255, default="", db_default="", blank=True)
     # Tiles per page on the panel (D11). The panel pages the room's tiles in room order.
     tile_density = models.IntegerField(choices=[(4, "4"), (6, "6"), (8, "8")], default=6, db_default=6)
     # False: the order of the room's tiles is computed (web/room_layout.py). True: Entity.room_order and Scene.room_order, as the user set them.
@@ -156,13 +160,15 @@ class TodoList(models.Model):
 
 
 class Scene(models.Model):
-    friendly_name = models.CharField(max_length=32)
+    friendly_name = models.CharField(max_length=64)
     # The name of the scene in Home Assistant or OpenHAB
-    backend_name = models.CharField(max_length=32, null=True, default=None)
+    backend_name = models.CharField(max_length=255, null=True, default=None)
     scene_type = models.CharField(max_length=64)
     room = models.ForeignKey(Room, null=True, blank=True, on_delete=models.CASCADE)
     # Position in the room's tile order, written by web/room_layout.py. None: not placed yet.
     room_order = models.IntegerField(null=True)
+    # True: made from a Home Assistant label by web/room_label_sync.py, which renames and deletes only these.
+    label_synced = models.BooleanField(default=False, db_default=False)
 
 
 class LightState(models.Model):

@@ -57,6 +57,7 @@ export type EntityCandidate = components["schemas"]["EntityCandidate"];
 export type EntityCandidates = components["schemas"]["EntityCandidates"];
 export type ImportItem = components["schemas"]["ImportItemRequest"];
 export type ImportResult = components["schemas"]["ImportResult"];
+export type RoomLabelSyncResult = components["schemas"]["RoomLabelSyncResult"];
 
 export type RoomLayout = components["schemas"]["RoomLayout"];
 export type RoomLayoutUpdateRequest = components["schemas"]["RoomLayoutUpdateRequest"];

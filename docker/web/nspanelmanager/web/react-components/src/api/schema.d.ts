@@ -116,6 +116,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/v2/home_assistant/room_labels/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create the rooms' labels in Home Assistant and bring the tiles of labelled scripts and scenes up to date. */
+        post: operations["sync_home_assistant_room_labels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/v2/home_assistant/room_links": {
         parameters: {
             query?: never;
@@ -837,6 +854,13 @@ export interface components {
             /** @description Leading and trailing whitespace is removed. */
             friendly_name: string;
         };
+        RoomLabelSyncResult: {
+            created: components["schemas"]["SyncedTile"][];
+            renamed: components["schemas"]["SyncedTile"][];
+            removed: components["schemas"]["SyncedTile"][];
+            /** @description Room labels that could not be created or renamed in Home Assistant. The tiles of the other rooms are still synced. */
+            label_errors: string[];
+        };
         /** @description A room's layout. order is the order of the tiles on the panel, which pages them density at a time. */
         RoomLayout: {
             /**
@@ -1139,6 +1163,11 @@ export interface components {
             /** @description The staged image's appended SHA-256 (hex); null if unknown. */
             image_sha256: string | null;
             changed: boolean;
+        };
+        SyncedTile: {
+            entity_id: string;
+            name: string;
+            room_name: string;
         };
         /**
          * @description * `color_temp` - color_temp
@@ -1459,6 +1488,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeAssistantLabel"][];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeAssistantDetail"];
+                };
+            };
+        };
+    };
+    sync_home_assistant_room_labels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLabelSyncResult"];
                 };
             };
             502: {

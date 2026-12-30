@@ -63,6 +63,10 @@ void HomeAssistantScene::activate(std::expected<int32_t, EntityManager::EntityEr
       if (scene_room.has_value()) {
         context["scene_room_id"] = this->_room_id;
         context["scene_room_name"] = (*scene_room)->get_name();
+        std::string area_id = (*scene_room)->get_home_assistant_area_id();
+        if (!area_id.empty()) {
+          context["scene_room_area_id"] = area_id;
+        }
       }
     }
 

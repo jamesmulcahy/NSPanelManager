@@ -72,6 +72,8 @@ struct Room {
   bool custom_order = false;
   std::string light_group_a_name = "Ceiling";
   std::string light_group_b_name = "Table";
+  // The Home Assistant area the room is linked to, empty if none. Scripts run from the room's tiles get it.
+  std::string home_assistant_area_id;
 };
 
 struct Scene {
@@ -177,7 +179,8 @@ static inline auto make_database() {
                                                                               sqlite_orm::make_column("tile_density", &Room::tile_density),
                                                                               sqlite_orm::make_column("custom_order", &Room::custom_order),
                                                                               sqlite_orm::make_column("light_group_a_name", &Room::light_group_a_name),
-                                                                              sqlite_orm::make_column("light_group_b_name", &Room::light_group_b_name)),
+                                                                              sqlite_orm::make_column("light_group_b_name", &Room::light_group_b_name),
+                                                                              sqlite_orm::make_column("home_assistant_area_id", &Room::home_assistant_area_id)),
                                                        sqlite_orm::make_table("web_scene",
                                                                               sqlite_orm::make_column("id", &Scene::id, sqlite_orm::primary_key().autoincrement()),
                                                                               sqlite_orm::make_column("room_id", &Scene::room_id),

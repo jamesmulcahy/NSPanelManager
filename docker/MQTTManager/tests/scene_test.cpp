@@ -69,6 +69,22 @@ TEST_F(HomeAssistantSceneTest, activating_a_script_passes_the_rooms_to_it) {
                                                                      }));
 }
 
+TEST_F(HomeAssistantSceneTest, script_gets_the_home_assistant_area_of_the_scenes_room) {
+  int bedroom_id = nspm_test::create_room("Scene test bedroom");
+  auto room = database_manager::database.get<database_manager::Room>(bedroom_id);
+  room.home_assistant_area_id = "olivers_bedroom";
+  database_manager::database.update(room);
+  EntityManager::load_rooms();
+  ScopedScene row("home_assistant", "Clean room", "script.clean_room", bedroom_id);
+  HomeAssistantScene scene(row.id);
+
+  scene.activate(kitchen_id);
+
+  auto context = home_assistant_service_calls().at(0)["service_data"]["variables"]["nspanelmanager"];
+  EXPECT_EQ(context["scene_room_area_id"], "olivers_bedroom");
+  EXPECT_EQ(context["triggering_room_id"], kitchen_id);
+}
+
 TEST_F(HomeAssistantSceneTest, global_script_without_triggering_room_only_names_the_scene) {
   ScopedScene row("home_assistant", "All off", "script.all_off", std::nullopt);
   HomeAssistantScene scene(row.id);

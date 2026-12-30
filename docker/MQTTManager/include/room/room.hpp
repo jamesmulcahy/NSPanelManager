@@ -44,6 +44,11 @@ public:
   std::string get_name();
 
   /**
+   * Get the id of the Home Assistant area the room is linked to. Empty if it isn't linked.
+   */
+  std::string get_home_assistant_area_id();
+
+  /**
    * Get the display order of the room.
    */
   uint32_t get_display_order();
@@ -171,6 +176,7 @@ private:
 
   uint16_t _id;
   std::string _name;
+  std::string _home_assistant_area_id;
   std::string _mqtt_state_topic;
   std::string _mqtt_temperature_state_topic;
 

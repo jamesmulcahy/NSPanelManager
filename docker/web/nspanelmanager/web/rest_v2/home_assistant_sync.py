@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from web.apps import send_mqttmanager_reload_command
 from web.entity_data import NSPM_TYPE_BY_HA_DOMAIN, build_entity_data_from_state, is_light_group, ha_domain
 from web.entity_names import suggest_entity_name
-from web import room_layout
+from web import room_label_sync, room_layout
 from web.ha_area_matching import suggest_area
 from web.home_assistant_api import HomeAssistantError, fetch_home_assistant_registry
 from web.models import Entity, IgnoredHomeAssistantArea, Room, Settings
@@ -203,6 +203,7 @@ class RoomLinksView(APIView):
             Room.objects.bulk_update([rooms[i] for i in ids], ["home_assistant_link", "home_assistant_area_id"])
 
         logger.info("Home Assistant room links updated for room ids: %s", sorted(ids))
+        send_mqttmanager_reload_command()  # Scripts are told the area of the scene's room.
         result = [{"room_id": i, "link": rooms[i].home_assistant_link, "area_id": rooms[i].home_assistant_area_id} for i in ids]
         return Response(RoomLinkResultSerializer(result, many=True).data)
 
@@ -533,3 +534,32 @@ class ImportView(APIView):
         if created:
             send_mqttmanager_reload_command()
         return Response(ImportResultSerializer({"created": created, "skipped": skipped}).data, status=status.HTTP_201_CREATED)
+
+
+# ---------------------------------------------------------------------------------------------- room labels
+
+
+class SyncedTileSerializer(serializers.Serializer):
+    entity_id = serializers.CharField()
+    name = serializers.CharField()
+    room_name = serializers.CharField()
+
+
+class RoomLabelSyncResultSerializer(serializers.Serializer):
+    created = SyncedTileSerializer(many=True)
+    renamed = SyncedTileSerializer(many=True)
+    removed = SyncedTileSerializer(many=True)
+    label_errors = serializers.ListField(child=serializers.CharField(), help_text="Room labels that could not be created or renamed in Home Assistant. The tiles of the other rooms are still synced.")
+
+
+class RoomLabelSyncView(APIView):
+    http_method_names = ["post", "head"]
+
+    @extend_schema(request=None, responses={200: RoomLabelSyncResultSerializer, 502: HomeAssistantDetailSerializer}, operation_id="sync_home_assistant_room_labels")
+    def post(self, request):
+        """Create the rooms' labels in Home Assistant and bring the tiles of labelled scripts and scenes up to date."""
+        try:
+            result = room_label_sync.sync()
+        except HomeAssistantError as e:
+            raise HomeAssistantUnavailable(str(e)) from e
+        return Response(RoomLabelSyncResultSerializer(result).data)
