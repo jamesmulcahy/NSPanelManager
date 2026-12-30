@@ -259,6 +259,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/HomeAssistantDetail'
           description: ''
+  /rest/v2/home_assistant/room_labels/sync:
+    post:
+      operationId: sync_home_assistant_room_labels
+      description: Create the rooms' labels in Home Assistant and bring the tiles
+        of labelled scripts and scenes up to date.
+      tags:
+      - home_assistant
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomLabelSyncResult'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeAssistantDetail'
+          description: ''
   /rest/v2/home_assistant/room_links:
     get:
       operationId: list_room_links
@@ -1977,6 +1999,32 @@ components:
       required:
       - area_id
       - friendly_name
+    RoomLabelSyncResult:
+      type: object
+      properties:
+        created:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncedTile'
+        renamed:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncedTile'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncedTile'
+        label_errors:
+          type: array
+          items:
+            type: string
+          description: Room labels that could not be created or renamed in Home Assistant.
+            The tiles of the other rooms are still synced.
+      required:
+      - created
+      - label_errors
+      - removed
+      - renamed
     RoomLayout:
       type: object
       description: A room's layout. order is the order of the tiles on the panel,
@@ -2905,6 +2953,19 @@ components:
       - changed
       - image_sha256
       - version
+    SyncedTile:
+      type: object
+      properties:
+        entity_id:
+          type: string
+        name:
+          type: string
+        room_name:
+          type: string
+      required:
+      - entity_id
+      - name
+      - room_name
     TurnOnBehaviorEnum:
       enum:
       - color_temp

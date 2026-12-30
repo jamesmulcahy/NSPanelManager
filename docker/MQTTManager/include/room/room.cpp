@@ -115,6 +115,7 @@ void Room::reload_config() {
     try {
       auto db_room = database_manager::database.get<database_manager::Room>(this->_id);
       this->_name = db_room.friendly_name;
+      this->_home_assistant_area_id = db_room.home_assistant_area_id;
       this->_display_order = db_room.display_order;
       this->_mqtt_state_topic = fmt::format("nspanel/mqttmanager_{}/room/{}/state", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS), this->_id);
       this->_mqtt_temperature_state_topic = fmt::format("nspanel/mqttmanager_{}/room/{}/temperature_state", MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::MANAGER_ADDRESS), this->_id);
@@ -187,6 +188,10 @@ uint16_t Room::get_id() {
 
 std::string Room::get_name() {
   return this->_name;
+}
+
+std::string Room::get_home_assistant_area_id() {
+  return this->_home_assistant_area_id;
 }
 
 uint32_t Room::get_display_order() {

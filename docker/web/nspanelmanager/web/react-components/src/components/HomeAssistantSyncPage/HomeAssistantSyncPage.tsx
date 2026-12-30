@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EntitiesStep from "./EntitiesStep";
+import LabelledTiles from "./LabelledTiles";
 import RoomsStep from "./RoomsStep";
 
 type Step = "rooms" | "entities";
@@ -15,6 +16,7 @@ export default function HomeAssistantSyncPage() {
           Back to rooms
         </a>
       </div>
+      <LabelledTiles />
       <div role="tablist" className="tabs tabs-box tabs-lg my-4">
         <button type="button" role="tab" aria-selected={step === "rooms"} className={`tab font-semibold ${step === "rooms" ? "tab-active" : ""}`} onClick={() => setStep("rooms")}>
           1. Rooms

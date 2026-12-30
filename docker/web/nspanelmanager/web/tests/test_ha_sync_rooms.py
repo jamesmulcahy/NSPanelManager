@@ -358,10 +358,11 @@ class RoomLinksPutTests(HASyncTestCase):
                 self.assertEqual(self.put_json(self.url, [body]).status_code, 400)
         self.assertEqual(self.put_json(self.url, {"room_id": a.id}).status_code, 400)
 
-    def test_does_not_reload_manager(self):
+    def test_reloads_manager(self):
+        # MQTTManager tells scripts the area of the room their tile is in.
         a = self.make_room("A")
         self.put_json(self.url, [{"room_id": a.id, "link": "none"}])
-        self.assertManagerNotReloaded()
+        self.assertManagerReloaded(times=1)
 
 
 class IgnoredAreasTests(HASyncTestCase):

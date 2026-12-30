@@ -13,3 +13,4 @@ sqlparse==0.6.1
 gunicorn==27.0.1
 supervisor==4.3.0
 urllib3==2.8.0
+websocket-client==1.8.0
