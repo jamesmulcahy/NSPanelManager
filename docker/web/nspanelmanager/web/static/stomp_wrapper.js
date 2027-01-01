@@ -1,8 +1,23 @@
 var stomp_subscription_callbacks = {};
 var stomp_subscription_destinations = {};
 var last_stomp_messages = {};
+
+// Only show the connection notification if the connection stays down. Reconnecting after the page was hidden is normally faster than this.
+var stomp_disconnected_notice_timer = null;
+function show_stomp_disconnected_notice() {
+  if (stomp_disconnected_notice_timer === null) {
+    stomp_disconnected_notice_timer = setTimeout(() => $("#ws_connection_in_progress_notification").removeClass("hidden"), 5000);
+  }
+}
+
+function cancel_stomp_disconnected_notice() {
+  clearTimeout(stomp_disconnected_notice_timer);
+  stomp_disconnected_notice_timer = null;
+}
+
 function stomp_connected_callback() {
   console.log("Connected to STOMP. Resubscribing...");
+  cancel_stomp_disconnected_notice();
   $("#ws_connection_in_progress_notification").addClass("hidden");
 
   // Resubscribe to all subscriptions
@@ -25,7 +40,7 @@ function stomp_send(destination, message) {
 
 function stomp_disconnected_callback() {
   console.log("Disconnected from STOMP.");
-  $("#ws_connection_in_progress_notification").removeClass("hidden");
+  show_stomp_disconnected_notice();
 }
 
 function stomp_websocket_close_callback() {
@@ -35,7 +50,7 @@ function stomp_websocket_close_callback() {
 
 function stomp_websocket_error_callback() {
   console.log("Disconnected from STOMP (websocket error).");
-  $("#ws_connection_in_progress_notification").removeClass("hidden");
+  show_stomp_disconnected_notice();
 }
 
 function stomp_error_callback(error) {
@@ -126,7 +141,45 @@ stomp_client.onWebSocketError = stomp_websocket_error_callback;
 stomp_client.onStompError = stomp_error_callback;
 stomp_client.stompVersions = new StompJs.Versions([]); // Set empty versions as to not set the "Sec-WebSocket-Protocol" header as that causes chrome to fail to connect.
 
+// Stay disconnected while nobody sees the page. Otherwise every update sent in the meantime is replayed when the page is shown again.
+// The manager never answers a STOMP DISCONNECT, so only a forced deactivate closes the connection. It also drops messages not yet processed.
+// react-components/src/lib/pageActivity.ts does the same for the React components' connection.
+function stomp_pause() {
+  cancel_stomp_disconnected_notice();
+  stomp_client.deactivate({ force: true });
+}
+
+function stomp_resume() {
+  cancel_stomp_disconnected_notice();
+  stomp_client.deactivate({ force: true }).then(() => {
+    if (!document.hidden) {
+      stomp_client.activate();
+    }
+  });
+}
+
 $(document).ready(() => {
   // Only connect once the whole document has loaded and all callbacks has been registered
-  stomp_client.activate();
+  if (!document.hidden) {
+    stomp_client.activate();
+  }
+
+  var last_activity_check = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    last_activity_check = Date.now();
+    if (document.hidden) {
+      stomp_pause();
+    } else {
+      stomp_resume();
+    }
+  });
+
+  // A computer may go to sleep without the page being hidden first. The timer then runs much later than it should.
+  setInterval(() => {
+    var was_asleep = Date.now() - last_activity_check > 15000;
+    last_activity_check = Date.now();
+    if (was_asleep && !document.hidden) {
+      stomp_resume();
+    }
+  }, 1000);
 });

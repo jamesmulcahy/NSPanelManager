@@ -14,23 +14,30 @@ interface INSpanelLogData {
 
 export default function NSPanelLogs({ nspanel_mac }: { nspanel_mac: string }) {
   const { status: settingsStatus, fetchData: fetchSettingsData } = useSettingsStore();
-  const { status: stompStatus } = useStompStore();
+  const { status: stompStatus, resumes } = useStompStore();
   const [logs, setLogs] = useState<INSpanelLogData[]>([]);
   const [hasSubscribed, setHasSubscribed] = useState(false);
   const [hasDownloadedLogs, setHasDownloadedLogs] = useState(false);
   const logIdRef = useRef(0);
+  const backlogResumesRef = useRef(0); // The value of "resumes" that the backlog was last fetched for
   const maxLogs = useSettingsStore((s) => s.settings?.max_live_log_messages ?? 50);
 
   const nspanel_backlog_callback = (message: any) => {
     useStompStore.getState().unsubscribe(`nspanel/${nspanel_mac}/log_backlog`, nspanel_backlog_callback);
-    if (logs.length === 0) {
+    const resumed = backlogResumesRef.current !== useStompStore.getState().resumes;
+    backlogResumesRef.current = useStompStore.getState().resumes;
+    if ((logs.length === 0 || resumed) && message.body) {
       const data = JSON.parse(message.body);
-      setLogs(() => {
+      setLogs((prevLogs) => {
+        // The manager keeps fewer lines than are shown here, so keep the older ones that are already on screen.
+        const key = (log: INSpanelLogData) => `${log.time} ${log.level} ${log.message}`;
+        const backlogKeys = new Set(data.logs.map(key));
+        const next = [...data.logs, ...prevLogs.filter((log) => !backlogKeys.has(key(log)))];
         for (const log of data.logs) {
           log.id = logIdRef.current++;
         }
         const maxLogs = useSettingsStore.getState().settings?.max_live_log_messages ?? 50;
-        return data.logs.length > maxLogs ? data.logs.slice(0, maxLogs) : data.logs;
+        return next.length > maxLogs ? next.slice(0, maxLogs) : next;
       });
     }
   };
@@ -63,6 +70,13 @@ export default function NSPanelLogs({ nspanel_mac }: { nspanel_mac: string }) {
       setHasSubscribed(true);
     }
   }, [settingsStatus, fetchSettingsData, stompStatus, nspanel_mac, logs]);
+
+  useEffect(() => {
+    // Lines logged while the page was inactive were missed. The backlog has them.
+    if (stompStatus == "connected" && hasSubscribed && backlogResumesRef.current !== resumes) {
+      useStompStore.getState().subscribe(`nspanel/${nspanel_mac}/log_backlog`, nspanel_backlog_callback);
+    }
+  }, [stompStatus, resumes]);
 
   useEffect(() => {
     setLogs((prevLogs) => prevLogs.slice(0, maxLogs));

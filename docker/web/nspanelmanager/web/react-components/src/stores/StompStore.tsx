@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { RxStomp, RxStompConfig, Versions, type IMessage } from "@stomp/rx-stomp";
 import { Notify, RemoveNotification } from "../components/NSPanelToastContainer";
 import type { Subscription } from "rxjs";
+import { watchPageActivity } from "../lib/pageActivity";
 
 export interface IMqttManagerWarningData {
   level: "error" | "warning" | "info" | "debug";
@@ -23,6 +24,14 @@ const rxStompConfig: RxStompConfig = {
   stompVersions: new Versions([]),
 };
 
+// How long the connection may be down before the user is told. Reconnecting after the page was hidden is normally faster than this.
+const DISCONNECTED_NOTICE_DELAY_MS = 5000;
+let disconnectedNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+const cancelDisconnectedNotice = () => {
+  clearTimeout(disconnectedNoticeTimer);
+  disconnectedNoticeTimer = undefined;
+};
+
 interface ISubscriptionData {
   topic: string;
   last_message?: IMessage;
@@ -32,6 +41,8 @@ interface ISubscriptionData {
 
 export interface IStompStore {
   status: "none" | "connecting" | "connected" | "disconnected";
+  // Counts the times the page became active again. Messages sent while it was inactive were missed, except the latest one of each retained topic.
+  resumes: number;
   stompClient: RxStomp | null;
   mqttmanager_warnings: IMqttManagerWarningData[];
   connect: () => void;
@@ -43,23 +54,49 @@ export interface IStompStore {
 
 export const useStompStore = create<IStompStore>((set, get) => ({
   status: "none",
+  resumes: 0,
   stompClient: null as RxStomp | null,
   mqttmanager_warnings: [],
   connect: () => {
     set({ status: "connecting" });
     if (!get().stompClient) {
       set({ stompClient: new RxStomp() });
+      // Stay disconnected while nobody sees the page. Otherwise every update sent in the meantime is replayed when the page is shown again.
+      // The manager never answers a STOMP DISCONNECT, so only a forced deactivate closes the connection. It also drops messages not yet processed.
+      watchPageActivity(
+        () => {
+          cancelDisconnectedNotice();
+          set({ status: "connecting" });
+          get().stompClient?.deactivate({ force: true });
+        },
+        () => {
+          cancelDisconnectedNotice();
+          set({ status: "connecting", resumes: get().resumes + 1 });
+          get()
+            .stompClient?.deactivate({ force: true })
+            .then(() => {
+              if (!document.hidden) {
+                get().stompClient?.activate();
+              }
+            });
+        },
+      );
     }
 
     get().stompClient?.configure(rxStompConfig);
-    get().stompClient?.activate();
+    if (!document.hidden) {
+      get().stompClient?.activate();
+    }
     get().stompClient?.connected$.subscribe(() => {
+      cancelDisconnectedNotice();
       set({ status: "connected" });
       RemoveNotification("stomp_disconnected");
     });
     get().stompClient?.webSocketErrors$.subscribe(() => {
       set({ status: "disconnected" });
-      Notify({ message: "Disconnected from MQTTManager.", level: "error", toast_id: "stomp_disconnected" });
+      disconnectedNoticeTimer ??= setTimeout(() => {
+        Notify({ message: "Disconnected from MQTTManager.", level: "error", toast_id: "stomp_disconnected" });
+      }, DISCONNECTED_NOTICE_DELAY_MS);
     });
 
     get().subscribe("mqttmanager/warnings", (message) => {
